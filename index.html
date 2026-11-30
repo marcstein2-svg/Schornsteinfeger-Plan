@@ -1783,6 +1783,15 @@
     .sp-auto-works { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; }
     .sp-chip { min-height: 36px; padding: 4px 12px; border: 1px solid #c9ced2; border-radius: 999px; background: #fff; font: inherit; font-size: .8rem; font-weight: 700; color: var(--text); cursor: pointer; }
     .sp-chip.on { border-color: var(--gold); background: #fbf5e7; }
+    .sp-grp-list { display: grid; gap: 8px; margin-bottom: 4px; }
+    .sp-grp-row { border: 1px solid #e3e6e8; border-radius: 12px; padding: 8px 10px; }
+    .sp-grp-row.off { opacity: .5; }
+    .sp-grp-row.off .sp-grp-works { display: none; }
+    .sp-grp-head { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: .9rem; cursor: pointer; }
+    .sp-grp-head input { width: 18px; height: 18px; flex: none; }
+    .sp-grp-works { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .sp-grp-works .sp-chip { min-height: 32px; }
+    .sp-grp-text { flex: 1 1 100%; min-height: 36px; padding: 4px 10px; border: 1px solid #c9ced2; border-radius: 10px; font: inherit; }
     .sp-travel { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-left: 4px; font-size: .78rem; font-weight: 700; color: #4f5962; }
     .sp-travel input { width: 58px; padding: 5px 6px; border: 1px solid #c9ced2; border-radius: 8px; font-size: 16px; text-align: center; }
     .sp-chip.on::before { content: "✓ "; }
@@ -8073,7 +8082,7 @@
   /* ================= Termine automatisch einplanen ================= */
   const AUTO_KEY = "schornstein-planer-auto-v1";
   const BREAK_FROM = 12 * 60 + 30, BREAK_TO = 13 * 60;   // Pause 12:30–13:00 Uhr
-  const autoState = { kunden: [], works: {}, groupNote: "" };
+  const autoState = { kunden: [], works: {}, groupNote: "", offered: new Set() };   // offered: Gruppenhäuser, die schon automatisch dazugenommen wurden (abgewählte kommen nicht wieder)
   const toMin = t => { const [h, m] = String(t || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
   const fromMin = n => `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
   function autoPrefs() { try { return JSON.parse(localStorage.getItem(AUTO_KEY) || "{}"); } catch { return {}; } }
@@ -8087,12 +8096,12 @@
     list.forEach(k => {
       if (!k.group || !window.SPKunden || !window.SPKunden.groupMembers) return;
       window.SPKunden.groupMembers(k.group).forEach(m => {
-        if (have.has(m.id)) return;
-        have.add(m.id); out.push(m); added++;
+        if (have.has(m.id) || autoState.offered.has(m.id)) return;
+        have.add(m.id); autoState.offered.add(m.id); out.push(m); added++;
         if (!autoState.works[m.id]) { const src = autoWork(k.id); autoState.works[m.id] = { ...src, tb: clampTravel(m.travelBefore), ta: clampTravel(m.travelAfter) }; }
       });
     });
-    autoState.groupNote = added ? (added === 1 ? "🏘 1 weiteres Haus derselben Gruppe wurde mit ausgewählt" : `🏘 ${added} weitere Häuser derselben Gruppe wurden mit ausgewählt`) + " – Häuser einer Gruppe kommen am selben Tag direkt hintereinander dran." : "";
+    autoState.groupNote = added ? (added === 1 ? "🏘 1 weiteres Haus derselben Gruppe wurde mit ausgewählt" : `🏘 ${added} weitere Häuser derselben Gruppe wurden mit ausgewählt`) + " – Tätigkeiten je Haus unten einstellen, nicht benötigte Häuser über „Kunden auswählen“ abwählen. Gruppenhäuser kommen am selben Tag direkt hintereinander dran." : (autoState.groupNote && !added ? autoState.groupNote : "");
     return out;
   }
   function autoWork(id) {
@@ -8174,7 +8183,7 @@
     $("spAutoRoute").checked = p.route !== false;
     $("spAutoDrive").checked = p.drive !== false;
     $("spAutoSpeed").value = p.speed || 40;
-    autoState.kunden = []; autoState.groupNote = "";
+    autoState.kunden = []; autoState.groupNote = ""; autoState.offered = new Set();
     autoState.works = {};
     $("spAutoModal").hidden = false;
     updateAuto();
@@ -10007,25 +10016,73 @@
     printDays([d], "done");
   }
 
-  /* Neuer Termin bei einem Kunden mit Gruppe: die anderen Häuser am selben Tag direkt anschließend mit einplanen */
-  function offerGroupSiblings(item) {
+  /* Neuer Termin bei einem Kunden mit Gruppe: die anderen Häuser am selben Tag direkt anschließend mit einplanen.
+     Je Haus kann gewählt werden, ob es mitkommt und welche Tätigkeiten dort gemacht werden (Vorbelegung = Tätigkeiten des ersten Hauses). */
+  function offerGroupSiblings(item, done) {
     const k = item.kid && window.SPKunden ? window.SPKunden.get(item.kid) : null;
-    if (!k || !k.group || !window.SPKunden.groupMembers) return [];
+    if (!k || !k.group || !window.SPKunden.groupMembers) return done([]);
     const ex = appointments();
     const sib = window.SPKunden.groupMembers(k.group).filter(m => m.id !== k.id && !ex.some(x => x.kid === m.id && x.date === item.date && !x.missed));
-    if (!sib.length) return [];
-    const lines = sib.map(m => "• " + (addrLine(m) || m.name)).join("\n");
-    if (!confirm(`🏘 Zu „${k.group}" gehören noch ${sib.length === 1 ? "1 weiteres Haus" : sib.length + " weitere Häuser"}:\n\n${lines}\n\nAm ${fmtDate(item.date)} direkt anschließend mit einplanen und zusammen anmelden?\n\n(OK = mit einplanen, Abbrechen = nur dieses Haus)`)) return [];
-    let t = toMin(item.time) + (Number(item.duration) || 15) + clampTravel(item.travelAfter);
-    const created = [], now = new Date().toISOString();
-    sib.forEach(m => {
-      const tb = clampTravel(m.travelBefore), ta = clampTravel(m.travelAfter), rt = retryInfo(m);
-      t += tb;
-      const it = { id: uuid(), date: item.date, time: fromMin(Math.min(t, 23 * 60 + 45)), customer: m.name, street: m.street, house: m.house, zip: m.zip, city: m.city, duration: Number(item.duration) || 15, notes: m.notes || "", works: Array.isArray(item.works) ? item.works.slice() : [], workOther: item.workOther || "", kid: m.id, knr: m.nr, ...(m.bossNote ? { bossNote: m.bossNote } : {}), ...(tb ? { travelBefore: tb } : {}), ...(ta ? { travelAfter: ta } : {}), ...(rt && !rt.exhausted ? { attempt: rt.attempt, prevId: rt.prevId } : {}), updatedAt: now };
-      created.push(it); t += it.duration + ta;
+    if (!sib.length) return done([]);
+    const KEYS = ["kehrung", "messung", "feststoff", "schau", "other"];
+    const base = Array.isArray(item.works) ? item.works : [];
+    const st = sib.map(m => ({ m, on: true, w: Object.fromEntries(KEYS.map(t => [t, base.includes(t)])), text: item.workOther || "" }));
+    const ov = document.createElement("div");
+    ov.className = "sp-modal-backdrop"; ov.style.zIndex = "10003";
+    const rowHtml = (r, i) => `<div class="sp-grp-row${r.on ? "" : " off"}" data-i="${i}">
+        <label class="sp-grp-head"><input type="checkbox" data-gon${r.on ? " checked" : ""}> <span>${esc(addrLine(r.m) || r.m.name)}</span></label>
+        <div class="sp-grp-works">${KEYS.map(t => `<button type="button" class="sp-chip${r.w[t] ? " on" : ""}" data-gw="${t}">${WORK_NAMES[t]}</button>`).join("")}
+        <input class="sp-grp-text" type="text" maxlength="40" placeholder="Eigener Text" aria-label="Sonstige Arbeit" value="${esc(r.text)}"${r.w.other ? "" : " hidden"}></div>
+      </div>`;
+    const draw = () => {
+      const n = st.filter(r => r.on).length;
+      ov.innerHTML = `<div class="sp-modal" role="dialog" aria-modal="true" aria-label="Weitere Häuser der Gruppe">
+        <h3 style="margin:0 0 4px">🏘 Gruppe „${esc(k.group)}"</h3>
+        <p class="sp-muted" style="margin:0 0 10px">Am ${esc(fmtDate(item.date))} direkt anschließend mit einplanen und zusammen anmelden. Je Haus wählen, was gemacht wird.</p>
+        <div class="sp-grp-list">${st.map(rowHtml).join("")}</div>
+        <div class="sp-modal-actions">
+          <button class="btn btn-light" type="button" data-gx="no">Nur dieses Haus</button>
+          <button class="btn btn-primary" type="button" data-gx="ok"${n ? "" : " disabled"}>${n === 0 ? "Kein Haus gewählt" : n === 1 ? "1 Haus einplanen" : n + " Häuser einplanen"}</button>
+        </div></div>`;
+    };
+    draw();
+    const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); };
+    const onKey = e => { if (e.key === "Escape") { close(); done([]); } };
+    document.addEventListener("keydown", onKey);
+    ov.addEventListener("click", e => {
+      const row = e.target.closest(".sp-grp-row"), r = row ? st[Number(row.dataset.i)] : null;
+      const chip = e.target.closest("[data-gw]");
+      if (chip && r) {
+        const t = chip.dataset.gw; r.w[t] = !r.w[t]; chip.classList.toggle("on", r.w[t]);
+        if (t === "other") { const inp = row.querySelector(".sp-grp-text"); inp.hidden = !r.w.other; if (r.w.other) inp.focus(); }
+        return;
+      }
+      const x = e.target.closest("[data-gx]");
+      if (!x) return;
+      if (x.dataset.gx === "no") { close(); return done([]); }
+      close();
+      let t = toMin(item.time) + (Number(item.duration) || 15) + clampTravel(item.travelAfter);
+      const created = [], now = new Date().toISOString();
+      st.filter(q => q.on).forEach(q => {
+        const m = q.m, tb = clampTravel(m.travelBefore), ta = clampTravel(m.travelAfter), rt = retryInfo(m);
+        const works = KEYS.filter(w => q.w[w]);
+        const same = works.length === base.length && works.every(w => base.includes(w));
+        const dur = same ? (Number(item.duration) || 15) : (works.length ? minutesForWorks(works) : (Number(item.duration) || 15));
+        t += tb;
+        const it = { id: uuid(), date: item.date, time: fromMin(Math.min(t, 23 * 60 + 45)), customer: m.name, street: m.street, house: m.house, zip: m.zip, city: m.city, duration: dur, notes: m.notes || "", works, workOther: q.w.other ? (q.text || "").trim() : "", kid: m.id, knr: m.nr, ...(m.bossNote ? { bossNote: m.bossNote } : {}), ...(tb ? { travelBefore: tb } : {}), ...(ta ? { travelAfter: ta } : {}), ...(rt && !rt.exhausted ? { attempt: rt.attempt, prevId: rt.prevId } : {}), updatedAt: now };
+        created.push(it); t += it.duration + ta;
+      });
+      if (created.length) persist({ appointments: appointments().concat(created) });
+      done(created);
     });
-    persist({ appointments: appointments().concat(created) });
-    return created;
+    ov.addEventListener("change", e => {
+      const cb = e.target.closest("[data-gon]"); if (!cb) return;
+      const row = cb.closest(".sp-grp-row"); st[Number(row.dataset.i)].on = cb.checked; row.classList.toggle("off", !cb.checked);
+      const n = st.filter(r => r.on).length, ok = ov.querySelector('[data-gx="ok"]');
+      ok.disabled = !n; ok.textContent = n === 0 ? "Kein Haus gewählt" : n === 1 ? "1 Haus einplanen" : n + " Häuser einplanen";
+    });
+    ov.addEventListener("input", e => { const inp = e.target.closest(".sp-grp-text"); if (inp) st[Number(inp.closest(".sp-grp-row").dataset.i)].text = inp.value; });
+    document.body.appendChild(ov);
   }
   function saveAppointment(opts) {
     const doPrint = !!(opts && opts.print === true);
@@ -10043,7 +10100,7 @@
     const list=appointments(); const idx=list.findIndex(x=>x.id===item.id); if(idx>=0) list[idx]={ ...list[idx], ...item }; else list.push(item);
     persist({appointments:list}); moduleState.selectedId=item.id; moduleState.date=fromIso(date); closeModal(); render();
     const wasNew = !moduleState.editingIdBeforeSave;
-    const sibs = wasNew ? offerGroupSiblings(item) : [];
+    const afterSibs = sibs => {
     if (sibs.length) render();
     if (doPrint) printAppointmentNow(item.id);
     else {
@@ -10051,6 +10108,8 @@
       else if ((wasNew && poolAutoOn() && !(opts && opts.plain)) || (opts && opts.pool)) { poolAdd([item.id], true); render(); showNotice(`🗂 ${sibs.length ? (sibs.length + 1) + " Häuser liegen" : "Der Termin liegt"} als ein Zettel im Druckpool (${poolItems().length}).`); }
       else warnStale(item.id);
     }
+    };
+    if (wasNew) offerGroupSiblings(item, afterSibs); else afterSibs([]);
   }
   /* Einzelnen Termin direkt drucken (A5 auf halber A4-Seite), ohne vorher auswählen zu müssen */
   function printAppointmentNow(id) {
