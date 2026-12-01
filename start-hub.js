@@ -262,9 +262,15 @@
     ".sp-toolbar .sp-actions-row .btn-gold,.sp-toolbar .sp-actions-row .btn-primary{font-size:.88rem;padding:10px 11px;white-space:nowrap}" +
     ".sp-toolbar .sp-actions-row .btn-primary{flex:1 1 60%;min-width:0}" +
     ".sp-toolbar .sp-actions-row .sp-minor{flex:1 1 28%;min-width:0;font-size:.8rem;padding:8px 10px;min-height:38px;white-space:nowrap}" +
-    ".sp-toolbar .sp-actions-row details.sp-toolmore{flex:0 0 auto}" +
-    ".sp-toolbar .sp-actions-row details.sp-toolmore>summary{width:auto}" +
-    ".sp-toolmore-menu{left:auto;right:0}" +
+    ".sp-toolbar .sp-actions-row{position:relative}" +
+    ".sp-toolbar .sp-actions-row details.sp-toolmore{flex:0 0 auto;position:static}" +
+    ".sp-toolbar .sp-actions-row details.sp-toolmore>summary{width:100%;box-sizing:border-box;white-space:nowrap}" +
+    /* Aufklapp-Menü „Mehr“ immer in voller Breite unter den Knöpfen, nie aus dem Bild */
+    ".sp-toolbar .sp-actions-row .sp-toolmore-menu{left:0;right:0;min-width:0;top:calc(100% + 6px)}" +
+    ".sp-toolbar .sp-actions-row .sp-toolmore-menu .btn{white-space:normal;text-align:left}" +
+    /* mit WhatsApp-Pool: vier kleine Knöpfe als 2 × 2 */
+    ".sp-toolbar .sp-actions-row:has(#spWaOpen:not([hidden])) .sp-minor:not(summary)," +
+    ".sp-toolbar .sp-actions-row:has(#spWaOpen:not([hidden])) details.sp-toolmore{flex:1 1 calc(50% - 3px)}" +
     "}" +
 
     /* --- Dezente Animationen --- */
