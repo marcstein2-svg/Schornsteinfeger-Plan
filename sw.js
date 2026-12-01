@@ -1,6 +1,6 @@
 /* Schornstein Planer – Service Worker */
 
-const VERSION = "v73";
+const VERSION = "v74";
 const PREFIX = "schornstein-planer-";
 const CACHE = PREFIX + VERSION;
 
