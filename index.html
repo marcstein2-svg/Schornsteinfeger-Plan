@@ -4294,6 +4294,7 @@
       <button class="btn btn-gold" type="button" id="spAptPickCustomer">👥 Kunde aus Kundenverwaltung wählen</button>
       <span id="spAptCustomerInfo" class="sp-muted" style="font-weight:700"></span>
       <button class="sp-custedit" type="button" id="spAptEditCustomer" title="Kundendaten ändern" aria-label="Kundendaten ändern" hidden>✏️</button>
+      <button class="sp-custedit" type="button" id="spAptFindings" title="Auffälligkeiten notieren / ansehen" aria-label="Auffälligkeiten" hidden>📝</button>
       <div id="spAptWishInfo" hidden style="width:100%;font-size:.84rem;font-weight:700"></div>
     </div>
     <div class="sp-form-grid">
@@ -7523,6 +7524,7 @@
     document.querySelectorAll("[data-sp-view]").forEach(b => b.addEventListener("click", () => { moduleState.view = b.dataset.spView; render(); }));
     $("spAptPickCustomer").addEventListener("click", pickCustomerForAppointment);
     $("spAptEditCustomer").addEventListener("click", editCustomerFromAppointment);
+    $("spAptFindings").addEventListener("click", () => { const c = moduleState.aptCustomer; if (c && window.SPMaengel) window.SPMaengel.open(c.id, showAptCustomerInfo); });
     ["spAptDate", "spAptTime", "spAptDuration"].forEach(id => $(id).addEventListener("change", updateWishHint));
     ["spAptTime", "spAptDuration", "spAptWishFrom", "spAptWishTo"].forEach(id => { $(id).addEventListener("change", updateAptWishInfo); $(id).addEventListener("input", updateAptWishInfo); });
     $("spDoneCancel").addEventListener("click", closeDoneModal);
@@ -8025,6 +8027,14 @@
     const kr = c && window.SPKunden ? window.SPKunden.get(c.id) : null;
     el.textContent = (c && c.nr ? `Kd-Nr ${c.nr}` : "") + (kr && kr.waReg ? " · 💬 Anmeldung per WhatsApp (kein Zettel)" : "");
     const eb = $("spAptEditCustomer"); if (eb) eb.hidden = !kr;
+    const fb = $("spAptFindings");
+    if (fb) {
+      fb.hidden = !kr || !window.SPMaengel;
+      const n = kr && window.SPMaengel ? window.SPMaengel.count(kr.id) : 0;
+      fb.textContent = n ? `📝 ${n}` : "📝";
+      fb.style.fontWeight = n ? "800" : "";
+      fb.style.opacity = n ? "1" : "";
+    }
     updateAptHintInfo();
     updateWishHint();
   }
@@ -8215,6 +8225,19 @@
     updateAuto();
   }
   function closeAutoModal() { $("spAutoModal").hidden = true; }
+  /* Von „Aufgaben“ aus: Kunden samt Tätigkeiten direkt in die automatische Einplanung übernehmen */
+  window.spAutoPlanWith = function (ids, workMap) {
+    const K = window.SPKunden; if (!K) return;
+    openAutoModal();
+    autoState.kunden = (ids || []).map(id => K.get(id)).filter(Boolean);
+    autoState.works = {};
+    autoState.offered = new Set(K.list().filter(k => k.group).map(k => k.id));   // keine zusätzlichen Gruppenhäuser dazunehmen
+    autoState.kunden.forEach(k => {
+      const w = (workMap || {})[k.id];
+      if (w && Object.keys(w).length) autoState.works[k.id] = { kehrung: false, messung: false, feststoff: false, schau: false, other: false, text: "", tb: clampTravel(k.travelBefore), ta: clampTravel(k.travelAfter), ...w };
+    });
+    updateAuto();
+  };
 
   /* ================= Fahrroute ================= */
   const hasLoc = c => !!c && Number.isFinite(c.lat) && Number.isFinite(c.lon);
