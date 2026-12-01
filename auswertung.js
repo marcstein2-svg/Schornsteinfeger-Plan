@@ -366,11 +366,19 @@
      ARBEITSZEIT
      ============================================================ */
   var AZ_TYPES = { arbeit: "Arbeit", urlaub: "Urlaub", krank: "Krank", feiertag: "Feiertag", frei: "Frei (Überstundenabbau)" };
-  function az() { var o = readJson(AZ_KEY, { soll: 40, days: {} }); if (!o.days || typeof o.days !== "object") o.days = {}; o.soll = Number(o.soll) > 0 ? Number(o.soll) : 40; return o; }
+  var DEFAULT_SOLL = 38.5;
+  function az() {
+    var o = readJson(AZ_KEY, { soll: DEFAULT_SOLL, days: {} });
+    if (!o.days || typeof o.days !== "object") o.days = {};
+    o.soll = Number(o.soll) > 0 ? Number(o.soll) : DEFAULT_SOLL;
+    o.wdays = Array.isArray(o.wdays) && o.wdays.length ? o.wdays.filter(function (x) { return x >= 1 && x <= 6; }) : [1, 2, 3, 4, 5];
+    if (!o.wdays.length) o.wdays = [1, 2, 3, 4, 5];
+    return o;
+  }
   function azSave(o) { writeJson(AZ_KEY, o); }
   function toMin(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(t || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
-  function dayCalc(date, e, soll) {
-    var wd = parseIso(date).getDay(), sollDay = wd >= 1 && wd <= 5 ? (soll / 5) * 60 : 0;
+  function dayCalc(date, e, soll, wdays) {
+    var wl = Array.isArray(wdays) && wdays.length ? wdays : [1, 2, 3, 4, 5], wd = parseIso(date).getDay(), sollDay = wl.indexOf(wd) >= 0 ? (soll / wl.length) * 60 : 0;
     var type = e.type || "arbeit";
     if (type === "urlaub" || type === "krank" || type === "feiertag") return { ist: sollDay, soll: sollDay, saldo: 0 };
     if (type === "frei") return { ist: 0, soll: sollDay, saldo: -sollDay };
@@ -413,7 +421,7 @@
     ".au-inp{padding:9px;border:1px solid #d5dbe0;border-radius:10px;font:inherit;font-size:16px;background:#fff;min-width:0;box-sizing:border-box}" +
     ".au-nav{display:flex;align-items:center;gap:8px;margin-bottom:10px}.au-nav strong{flex:1;text-align:center}" +
     ".au-seg{display:inline-flex;border:1px solid #d5dbe0;border-radius:999px;overflow:hidden}.au-seg button{border:0;background:#fff;padding:6px 12px;font:inherit;font-weight:700;font-size:.84rem;cursor:pointer}.au-seg button.on{background:#1f2a33;color:#fff}" +
-    ".au-empty{color:#6c757d;font-size:.9rem;padding:8px 0}" +
+    ".au-set{margin:12px 0 4px}.au-set summary{cursor:pointer}.au-empty{color:#6c757d;font-size:.9rem;padding:8px 0}" +
     ".au-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2a33;color:#fff;padding:10px 16px;border-radius:12px;z-index:10050;font-size:.9rem;box-shadow:0 6px 24px rgba(0,0,0,.25)}" +
     ".au-bg{position:fixed;inset:0;z-index:10002;background:rgba(20,25,30,.55);display:flex;align-items:center;justify-content:center;padding:14px}" +
     ".au-sheet{background:#fff;border-radius:16px;width:min(560px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}" +
@@ -553,7 +561,7 @@
 
   /* ---------- Tab: Arbeitszeit ---------- */
   function renderZeit() {
-    var o = az(), today = todayIso(), d = view.azDate, e = o.days[d] || {}, c = dayCalc(d, e, o.soll);
+    var o = az(), today = todayIso(), d = view.azDate, e = o.days[d] || {}, c = dayCalc(d, e, o.soll, o.wdays);
     var ref = parseIso(d), mFrom = iso(new Date(ref.getFullYear(), ref.getMonth(), 1)), mTo = endOfMonthIso(d, 0);
     var tdy = o.days[today] || {}, html = "";
 
@@ -571,15 +579,19 @@
 
     /* Monatsübersicht */
     var keys = Object.keys(o.days).filter(function (k) { return k >= mFrom && k <= mTo; }).sort(), ist = 0, sollSum = 0;
-    keys.forEach(function (k) { var x = dayCalc(k, o.days[k], o.soll); if (!x.open) { ist += x.ist; sollSum += x.soll; } });
+    keys.forEach(function (k) { var x = dayCalc(k, o.days[k], o.soll, o.wdays); if (!x.open) { ist += x.ist; sollSum += x.soll; } });
     html += '<div class="au-card"><h3>' + MONTHS[ref.getMonth()] + " " + ref.getFullYear() + '</h3><div class="au-grid">' +
       '<div class="au-kpi"><b>' + fmtHM(ist) + '</b><span>gearbeitet</span></div><div class="au-kpi"><b>' + fmtHM(sollSum) + '</b><span>Soll (erfasste Tage)</span></div><div class="au-kpi"><b>' + (ist - sollSum >= 0 ? "+" : "") + fmtHM(ist - sollSum) + '</b><span>Überstunden</span></div></div>';
     if (keys.length) html += '<table class="au-table"><tr><th>Tag</th><th>Zeit</th><th class="r">Std.</th></tr>' + keys.map(function (k) {
-      var x = o.days[k], y = dayCalc(k, x, o.soll), t = x.type && x.type !== "arbeit" ? AZ_TYPES[x.type] : (x.start || "–") + "–" + (x.end || "–") + (x.pause ? " (" + x.pause + " Min. Pause)" : "");
+      var x = o.days[k], y = dayCalc(k, x, o.soll, o.wdays), t = x.type && x.type !== "arbeit" ? AZ_TYPES[x.type] : (x.start || "–") + "–" + (x.end || "–") + (x.pause ? " (" + x.pause + " Min. Pause)" : "");
       return '<tr data-azday="' + k + '" style="cursor:pointer"><td>' + DAYS[parseIso(k).getDay()] + " " + esc(fmtShort(k)) + "</td><td>" + esc(t) + '</td><td class="r">' + (y.open ? "–" : fmtHM(y.ist)) + "</td></tr>";
     }).join("") + "</table>";
     else html += '<div class="au-empty">Für diesen Monat ist noch nichts eingetragen.</div>';
-    html += '<div class="au-row"><label class="au-sub">Wochen-Soll (Std.) <input type="number" class="au-inp" id="azSoll" min="1" max="60" step="0.5" value="' + esc(o.soll) + '" style="width:80px"></label><span style="flex:1"></span><button type="button" class="btn btn-light" data-a="azcopy">📤 Monat teilen</button></div>' +
+    html += '<details class="au-set"' + (o.soll !== DEFAULT_SOLL || o.wdays.length !== 5 ? " open" : "") + '><summary class="au-sub">⚙ Reguläre Arbeitszeit: <strong>' + esc(String(o.soll).replace(".", ",")) + ' Std./Woche</strong> an ' + o.wdays.length + ' Tagen</summary>' +
+      '<div class="au-row"><label class="au-sub">Stunden pro Woche <input type="number" class="au-inp" id="azSoll" min="1" max="60" step="0.5" value="' + esc(o.soll) + '" style="width:80px"></label></div>' +
+      '<div class="au-row">' + [1, 2, 3, 4, 5, 6].map(function (n) { return '<label class="au-chip" style="cursor:pointer"><input type="checkbox" data-wd="' + n + '"' + (o.wdays.indexOf(n) >= 0 ? " checked" : "") + '> ' + DAYS[n] + "</label>"; }).join("") + '</div>' +
+      '<div class="au-sub">Für Teilzeit: Stunden und Arbeitstage anpassen. Das Soll wird gleichmäßig auf die gewählten Tage verteilt.</div></details>' +
+      '<div class="au-row"><span style="flex:1"></span><button type="button" class="btn btn-light" data-a="azcopy">📤 Monat teilen</button></div>' +
       '<div class="au-sub">Überstunden werden nur aus den Tagen berechnet, die du einträgst. Urlaub, Krank und Feiertag zählen als Soll erfüllt.</div></div>';
     body.innerHTML = html;
   }
@@ -589,7 +601,7 @@
     var keys = Object.keys(o.days).filter(function (k) { return k >= from && k <= to; }).sort(), ist = 0, sollSum = 0;
     var lines = ["Arbeitszeit " + MONTHS[ref.getMonth()] + " " + ref.getFullYear(), ""];
     keys.forEach(function (k) {
-      var x = o.days[k], y = dayCalc(k, x, o.soll); if (!y.open) { ist += y.ist; sollSum += y.soll; }
+      var x = o.days[k], y = dayCalc(k, x, o.soll, o.wdays); if (!y.open) { ist += y.ist; sollSum += y.soll; }
       lines.push(DAYS[parseIso(k).getDay()] + " " + fmtShort(k) + "  " + (x.type && x.type !== "arbeit" ? AZ_TYPES[x.type] : (x.start || "–") + "–" + (x.end || "–") + ", Pause " + (x.pause || 0) + " Min.") + "  =  " + (y.open ? "–" : fmtHM(y.ist)));
     });
     lines.push("", "Gesamt: " + fmtHM(ist) + " · Soll: " + fmtHM(sollSum) + " · Saldo: " + (ist - sollSum >= 0 ? "+" : "") + fmtHM(ist - sollSum));
@@ -665,7 +677,13 @@
     var t = e.target;
     if (t.id === "auDueUntil") { var u = ui(); u.dueUntil = t.value; saveUi(u); render(); return; }
     if (t.id === "azDate") { if (t.value) { view.azDate = t.value; render(); } return; }
-    if (t.id === "azSoll") { var o0 = az(); o0.soll = Number(t.value) > 0 ? Number(t.value) : 40; azSave(o0); render(); return; }
+    if (t.getAttribute && t.getAttribute("data-wd")) {
+      var o1 = az(), n1 = Number(t.getAttribute("data-wd")), set = o1.wdays.slice();
+      if (t.checked) { if (set.indexOf(n1) < 0) set.push(n1); } else set = set.filter(function (x) { return x !== n1; });
+      if (!set.length) { t.checked = true; return toast("Mindestens ein Arbeitstag muss gewählt sein."); }
+      o1.wdays = set.sort(); azSave(o1); render(); return;
+    }
+    if (t.id === "azSoll") { var o0 = az(); o0.soll = Number(String(t.value).replace(",", ".")) > 0 ? Number(String(t.value).replace(",", ".")) : DEFAULT_SOLL; azSave(o0); render(); return; }
     if (t.id === "azType" || t.id === "azStart" || t.id === "azEnd" || t.id === "azPause") {
       var o = az(), d = view.azDate, x = o.days[d] || {};
       x.type = host.querySelector("#azType").value;
