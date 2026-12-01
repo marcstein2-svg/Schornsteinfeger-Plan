@@ -223,15 +223,175 @@
     ["feststoff", "🔥 Feststoffmessung"],
     ["schau", "👁 Feuerstättenschau"]
   ];
-  var CYC_OPTS = [[0, "kein Intervall"], [3, "alle 3 Monate"], [6, "halbjährlich"], [12, "jährlich"], [24, "alle 2 Jahre"], [36, "alle 3 Jahre"]];
+  var MONTHS_S = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+  /* Modell je Kunde (cycle):
+     kehrung   {n: 1–4 pro Jahr, win: [[von, bis], …]}   (Monate 1–12, [0,0] = beliebig)
+     messung   {years: 1 | 2 | 3, win: [[von, bis]]}
+     feststoff {win: [[von, bis]]}                      (immer alle 2 Jahre)
+     schau     {}                                        (frühestens nach 3, spätestens nach 5 Jahren) */
+  function cleanWin(a, count) {
+    var r = [];
+
+    for (var i = 0; i < count; i++) {
+      var p = Array.isArray(a) && Array.isArray(a[i]) ? a[i] : [0, 0];
+      var f = Math.round(Number(p[0]) || 0);
+      var t = Math.round(Number(p[1]) || 0);
+
+      if (!(f >= 1 && f <= 12 && t >= 1 && t <= 12)) {
+        f = 0;
+        t = 0;
+      }
+
+      r.push([f, t]);
+    }
+
+    return r;
+  }
 
   function cleanCycle(c) {
     var o = {};
-    CYC_WORKS.forEach(function (w) {
-      var v = Math.round(Number(c && c[w[0]]) || 0);
-      if (v > 0 && v <= 120) o[w[0]] = v;
-    });
+
+    if (!c || typeof c !== "object") return o;
+
+    var v = c.kehrung;
+
+    if (v && typeof v === "object") {
+      var n = Math.round(Number(v.n) || 0);
+
+      if (n >= 1) {
+        n = Math.min(4, n);
+        o.kehrung = { n: n, win: cleanWin(v.win, n) };
+      }
+    } else if (Number(v) > 0) {
+      var n2 = Math.max(1, Math.min(4, Math.round(12 / Number(v))));
+
+      o.kehrung = { n: n2, win: cleanWin(null, n2) };
+    }
+
+    v = c.messung;
+
+    if (v && typeof v === "object") {
+      var y = Math.round(Number(v.years) || 0);
+
+      if (y >= 1) o.messung = { years: Math.min(3, y), win: cleanWin(v.win, 1) };
+    } else if (Number(v) > 0) {
+      o.messung = { years: Math.max(1, Math.min(3, Math.round(Number(v) / 12))), win: cleanWin(null, 1) };
+    }
+
+    v = c.feststoff;
+
+    if ((v && typeof v === "object") || Number(v) > 0) {
+      o.feststoff = { win: cleanWin(v && typeof v === "object" ? v.win : null, 1) };
+    }
+
+    if (c.schau && (typeof c.schau === "object" || Number(c.schau) > 0)) o.schau = {};
+
     return o;
+  }
+
+  function winOptions() {
+    return '<option value="0">beliebig</option>' + MONTHS_S.map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + "</option>"; }).join("");
+  }
+
+  function winRow(w, i, label) {
+    return (
+      '<div class="kv-wr" data-wrow="' + w + ":" + i + '"><span>' + label + "</span>" +
+      '<select data-wf="' + w + ":" + i + '" aria-label="' + label + ' von">' + winOptions() + "</select><span>bis</span>" +
+      '<select data-wt="' + w + ":" + i + '" aria-label="' + label + ' bis">' + winOptions() + "</select></div>"
+    );
+  }
+
+  function cycFormHtml(withLast) {
+    function head(w, label, opts) {
+      return (
+        '<div class="kv-cw" data-cw="' + w + '"><div class="kv-cw-h"><span class="kv-cyc-l">' + label + "</span>" +
+        '<select data-c="' + w + '" aria-label="' + label + '">' +
+        opts.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("") +
+        "</select></div>"
+      );
+    }
+
+    var last = function (w) {
+      return withLast ? '<div class="kv-wr"><span>zuletzt gemacht am</span><input type="date" data-last="' + w + '" aria-label="zuletzt gemacht am"></div>' : "";
+    };
+
+    return (
+      head("kehrung", "🧹 Kehrung", [[0, "keine"], [1, "1× im Jahr"], [2, "2× im Jahr"], [3, "3× im Jahr"], [4, "4× im Jahr"]]) +
+      '<div data-cbody="kehrung">' + [0, 1, 2, 3].map(function (i) { return winRow("kehrung", i, (i + 1) + ". Zeitraum"); }).join("") + last("kehrung") + "</div></div>" +
+      head("messung", "📏 Messung", [[0, "keine"], [1, "jährlich"], [2, "alle 2 Jahre"], [3, "alle 3 Jahre"]]) +
+      '<div data-cbody="messung">' + winRow("messung", 0, "Zeitraum im Jahr") + last("messung") + "</div></div>" +
+      head("feststoff", "🔥 Feststoffmessung", [[0, "keine"], [1, "alle 2 Jahre"]]) +
+      '<div data-cbody="feststoff">' + winRow("feststoff", 0, "Zeitraum im Jahr") + last("feststoff") + "</div></div>" +
+      head("schau", "👁 Feuerstättenschau", [[0, "keine"], [1, "nach 3–5 Jahren"]]) +
+      '<div data-cbody="schau">' + last("schau") + '<p class="kv-hint" style="margin:2px 0 0">Frühestens nach 3, spätestens nach 5 Jahren. Die Schau macht der Chef – du meldest nur an.</p></div></div>'
+    );
+  }
+
+  function syncCyc(ov) {
+    ["kehrung", "messung", "feststoff", "schau"].forEach(function (w) {
+      var v = Number(ov.querySelector('[data-c="' + w + '"]').value) || 0;
+
+      ov.querySelector('[data-cbody="' + w + '"]').hidden = !v;
+
+      if (w === "kehrung") {
+        for (var i = 0; i < 4; i++) ov.querySelector('[data-wrow="kehrung:' + i + '"]').hidden = i >= v;
+      }
+    });
+  }
+
+  function fillCyc(ov, k) {
+    var c = (k && k.cycle) || {};
+    var set = function (sel, v) { ov.querySelector(sel).value = String(v); };
+
+    set('[data-c="kehrung"]', c.kehrung ? c.kehrung.n : 0);
+    set('[data-c="messung"]', c.messung ? c.messung.years : 0);
+    set('[data-c="feststoff"]', c.feststoff ? 1 : 0);
+    set('[data-c="schau"]', c.schau ? 1 : 0);
+
+    [["kehrung", c.kehrung && c.kehrung.win, 4], ["messung", c.messung && c.messung.win, 1], ["feststoff", c.feststoff && c.feststoff.win, 1]].forEach(function (x) {
+      for (var i = 0; i < x[2]; i++) {
+        var p = (x[1] && x[1][i]) || [0, 0];
+
+        set('[data-wf="' + x[0] + ":" + i + '"]', p[0]);
+        set('[data-wt="' + x[0] + ":" + i + '"]', p[1]);
+      }
+    });
+
+    CYC_WORKS.forEach(function (w) {
+      var inp = ov.querySelector('[data-last="' + w[0] + '"]');
+
+      if (inp) inp.value = (k && k.last && k.last[w[0]]) || "";
+    });
+    syncCyc(ov);
+
+    if (!ov._cycBound) {
+      ov._cycBound = true;
+      ov.addEventListener("change", function (e) {
+        if (e.target && e.target.matches && e.target.matches("[data-c]")) syncCyc(ov);
+      });
+    }
+  }
+
+  function readCyc(ov) {
+    var val = function (sel) { return Number(ov.querySelector(sel).value) || 0; };
+    var wins = function (w, n) {
+      var r = [];
+
+      for (var i = 0; i < n; i++) r.push([val('[data-wf="' + w + ":" + i + '"]'), val('[data-wt="' + w + ":" + i + '"]')]);
+
+      return r;
+    };
+    var c = {};
+    var n = val('[data-c="kehrung"]');
+    var y = val('[data-c="messung"]');
+
+    if (n) c.kehrung = { n: n, win: wins("kehrung", n) };
+    if (y) c.messung = { years: y, win: wins("messung", 1) };
+    if (val('[data-c="feststoff"]')) c.feststoff = { win: wins("feststoff", 1) };
+    if (val('[data-c="schau"]')) c.schau = {};
+
+    return cleanCycle(c);
   }
 
   function cleanLast(l) {
@@ -548,6 +708,14 @@
     ".kv-head h2{margin:0 0 4px;font-size:1.3rem}" +
     ".kv-head p{margin:0;color:var(--muted);font-size:.9rem}" +
     ".kv-tools{display:flex;gap:8px;flex-wrap:wrap}" +
+    ".kv-more{position:relative;flex:0 0 auto}" +
+    ".kv-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}" +
+    ".kv-more>summary::-webkit-details-marker{display:none}" +
+    ".kv-more>summary::after{content:'\\25BE';font-size:.72rem;opacity:.7;transition:transform .2s ease}" +
+    ".kv-more[open]>summary::after{transform:rotate(180deg)}" +
+    ".kv-more .kv-tools{position:absolute;right:0;top:calc(100% + 6px);z-index:60;flex-direction:column;flex-wrap:nowrap;gap:2px;min-width:250px;padding:6px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 16px 36px rgba(15,20,25,.18)}" +
+    ".kv-more .kv-tools .btn{display:flex;align-items:center;justify-content:flex-start;width:100%;text-align:left;background:transparent;font-weight:700;box-sizing:border-box;white-space:nowrap}" +
+    ".kv-more .kv-tools .btn:hover{background:#f3f5f7;transform:none}" +
     ".kv-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}" +
     ".kv-search{flex:1 1 230px;min-width:0;padding:12px;border:1px solid #d5dbe0;border-radius:10px;font-size:16px;background:#fff;color:var(--text);outline:none}" +
     ".kv-search:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(199,154,66,.13)}" +
@@ -604,8 +772,14 @@
     ".kv-grpm .btn{min-height:30px;padding:2px 10px;margin:0}" +
     ".kv-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}" +
     ".kv-chips .btn{min-height:38px;padding:6px 11px;font-size:.84rem}" +
-    ".kv-cyc{display:grid;grid-template-columns:auto 1fr 140px;gap:6px 8px;align-items:center}" +
-    ".kv-cyc-l{font-size:.84rem;font-weight:700;white-space:nowrap}" +
+    ".kv-cyc{display:flex;flex-direction:column;gap:10px}" +
+    ".kv-cyc-l{font-size:.88rem;font-weight:700;white-space:nowrap}" +
+    ".kv-cw{border:1px solid #e3e6e8;border-radius:12px;padding:10px}" +
+    ".kv-cw-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}" +
+    ".kv-cw [data-cbody]{margin-top:8px;display:flex;flex-direction:column;gap:6px}" +
+    ".kv-wr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.84rem;color:#555}" +
+    ".kv-wr>span:first-child{min-width:130px}" +
+    ".kv-cw [hidden],.kv-wr[hidden]{display:none!important}" +
     ".kv-cyc select,.kv-cyc input{min-width:0;box-sizing:border-box;padding:8px;border:1px solid #d5dbe0;border-radius:10px;font:inherit;font-size:15px;background:#fff}" +
     ".kv-hintbox{padding:10px 12px;border:1px solid #ecd9a8;border-radius:12px;background:#fffaf0}" +
     ".kv-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}" +
@@ -638,7 +812,7 @@
     ".kv-wrm{margin-left:auto;min-width:40px;min-height:38px;border:0;border-radius:8px;background:#fdecec;color:#a02f2f;font-weight:800;cursor:pointer}" +
     ".kv-sheet-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}" +
     ".kv-sheet-foot strong{font-size:.95rem}" +
-    "@media (max-width:600px){.kv-cyc{grid-template-columns:1fr 1fr}.kv-cyc-l{grid-column:1/-1;margin-top:4px}.kv-card{padding:14px}.kv-form{grid-template-columns:1fr}.kv-overlay{padding:0;align-items:stretch}.kv-sheet{max-height:100vh;height:100%;border-radius:0}.kv-actions .btn{flex:1}}";
+    "@media (max-width:600px){.kv-head{flex-wrap:nowrap;align-items:center;margin-bottom:12px}.kv-head>div:first-child{min-width:0}.kv-more-l{display:none}.kv-head p{display:none}.kv-head h2{margin:0;font-size:1.15rem}.kv-wr>span:first-child{min-width:100%}.kv-card{padding:14px}.kv-form{grid-template-columns:1fr}.kv-overlay{padding:0;align-items:stretch}.kv-sheet{max-height:100vh;height:100%;border-radius:0}.kv-actions .btn{flex:1}}";
 
   document.head.appendChild(css);
 
@@ -1294,19 +1468,9 @@
       '<p class="kv-hint" id="kvLocInfo">Aktuellen Standort übernehmen, wenn du vor dem Haus stehst – oder die Adresse über OpenStreetMap suchen (Internet nötig, die Adresse wird dabei an OpenStreetMap gesendet).</p></div>' +
       '<div class="field"><label for="kvTb">Standard-Fahrtzeit vorher (Min.)</label><input id="kvTb" type="number" min="0" max="240" step="5" inputmode="numeric" placeholder="0"></div>' +
       '<div class="field"><label for="kvTa">Standard-Fahrtzeit nachher (Min.)</label><input id="kvTa" type="number" min="0" max="240" step="5" inputmode="numeric" placeholder="0"></div>' +
-      '<div class="field wide"><label>🔁 Intervalle <span class="kv-hint" style="font-weight:600">(wie oft ist was fällig – daraus entsteht die Liste „Fällig“ unter Aufgaben)</span></label>' +
-      '<div class="kv-cyc">' +
-      CYC_WORKS.map(function (w) {
-        return (
-          '<span class="kv-cyc-l">' + w[1] + "</span>" +
-          '<select data-cyc="' + w[0] + '" aria-label="Intervall ' + w[1] + '">' +
-          CYC_OPTS.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("") +
-          "</select>" +
-          '<input type="date" data-last="' + w[0] + '" aria-label="zuletzt gemacht am – ' + w[1] + '" title="zuletzt gemacht am">'
-        );
-      }).join("") +
-      "</div>" +
-      '<p class="kv-hint">Das Datum rechts ist „zuletzt gemacht am“. Erledigte Termine in der App zählen automatisch mit.</p></div>' +
+      '<div class="field wide"><label>🔁 Intervalle <span class="kv-hint" style="font-weight:600">(daraus entsteht die Liste „Fällig“ unter Aufgaben)</span></label>' +
+      '<div class="kv-cyc">' + cycFormHtml(true) + "</div>" +
+      '<p class="kv-hint">„Zuletzt gemacht am“ nur eintragen, wenn es vor der App war – erledigte Termine in der App zählen automatisch mit. Für einen ganzen Ort gleichzeitig: Kundenverwaltung → „Intervalle für Ort“.</p></div>' +
       '<div class="field wide"><label for="kvBoss">Bemerkung für den Chef (nur im Chef-Ausdruck)</label>' +
       '<textarea id="kvBoss" rows="2" placeholder="z. B. zahlt immer bar, Rechnung immer per Post …"></textarea></div>' +
       "</div>" +
@@ -1437,20 +1601,7 @@
     f("kvNotes").value = k ? k.notes : "";
     f("kvHint").value = k ? k.hint || "" : "";
     f("kvBoss").value = k ? k.bossNote || "" : "";
-    CYC_WORKS.forEach(function (w) {
-      var sel = ov.querySelector('[data-cyc="' + w[0] + '"]');
-      var cur = k && k.cycle && k.cycle[w[0]] ? Number(k.cycle[w[0]]) : 0;
-
-      if (cur && !CYC_OPTS.some(function (o) { return o[0] === cur; })) {
-        var op = document.createElement("option");
-        op.value = String(cur);
-        op.textContent = "alle " + cur + " Monate";
-        sel.appendChild(op);
-      }
-
-      sel.value = String(cur);
-      ov.querySelector('[data-last="' + w[0] + '"]').value = (k && k.last && k.last[w[0]]) || "";
-    });
+    fillCyc(ov, k);
     /* Wunschzeiten: im Editor "" statt 00:00 / 23:59 anzeigen (offen) */
     var wishes = cleanWishes(k && k.wishes).map(function (r) {
       return { days: r.days.slice(), from: r.from === "00:00" ? "" : r.from, to: r.to === "23:59" ? "" : r.to };
@@ -1715,12 +1866,7 @@
           lon: coord(f("kvLon").value, 180),
           travelBefore: Math.max(0, Math.min(240, Math.round(Number(f("kvTb").value) || 0))),
           travelAfter: Math.max(0, Math.min(240, Math.round(Number(f("kvTa").value) || 0))),
-          cycle: cleanCycle(
-            CYC_WORKS.reduce(function (o, w) {
-              o[w[0]] = ov.querySelector('[data-cyc="' + w[0] + '"]').value;
-              return o;
-            }, {})
-          ),
+          cycle: readCyc(ov),
           last: cleanLast(
             CYC_WORKS.reduce(function (o, w) {
               o[w[0]] = ov.querySelector('[data-last="' + w[0] + '"]').value;
@@ -1832,6 +1978,100 @@
 
     ov.addEventListener("click", function (e) {
       if (e.target === ov || e.target.closest('[data-x="close"]')) close();
+    });
+  }
+
+  /* Intervalle für alle Kunden eines Ortes setzen */
+  function ortKey(k) {
+    return [k.zip, k.city].filter(Boolean).join(" ").trim() || "(ohne Ort)";
+  }
+
+  function openCycleForOrt() {
+    var count = {};
+
+    kunden.forEach(function (k) {
+      count[ortKey(k)] = (count[ortKey(k)] || 0) + 1;
+    });
+
+    var keys = Object.keys(count).sort(function (a, b) { return a.localeCompare(b, "de"); });
+    var ov = document.createElement("div");
+
+    ov.className = "kv-overlay";
+
+    if (!keys.length) {
+      alert("Es gibt noch keine Kunden.");
+      return;
+    }
+
+    ov.innerHTML =
+      '<div class="kv-sheet" role="dialog" aria-modal="true" aria-label="Intervalle für einen Ort">' +
+      '<div class="kv-sheet-head"><h3>🔁 Intervalle für einen Ort</h3>' +
+      '<button type="button" class="btn btn-light" data-x="close">Abbrechen</button></div>' +
+      '<div class="kv-sheet-body">' +
+      '<div class="field"><label for="kvOrtSel">Ort</label><select id="kvOrtSel" class="kv-ortsel">' +
+      keys.map(function (o) { return '<option value="' + E(o) + '">' + E(o) + " (" + count[o] + (count[o] === 1 ? " Kunde" : " Kunden") + ")</option>"; }).join("") +
+      "</select></div>" +
+      '<div class="kv-cyc" style="margin-top:10px">' + cycFormHtml(false) + "</div>" +
+      '<label class="kv-hint" style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer"><input type="checkbox" id="kvOrtSkip" checked> Kunden überspringen, die schon eigene Intervalle haben</label>' +
+      '<p class="kv-hint" id="kvOrtInfo"></p></div>' +
+      '<div class="kv-sheet-foot"><span></span><button type="button" class="btn btn-primary" data-x="apply">Für den Ort übernehmen</button></div></div>';
+
+    document.body.appendChild(ov);
+    fillCyc(ov, null);
+
+    function info() {
+      var key = ov.querySelector("#kvOrtSel").value;
+      var skip = ov.querySelector("#kvOrtSkip").checked;
+      var all = kunden.filter(function (k) { return ortKey(k) === key; });
+      var hit = all.filter(function (k) { return !(skip && Object.keys(k.cycle || {}).length); });
+
+      ov.querySelector("#kvOrtInfo").textContent = hit.length + " von " + all.length + " Kunden werden geändert. „Zuletzt gemacht am“ bleibt bei jedem Kunden unverändert.";
+
+      return hit;
+    }
+
+    info();
+    ov.addEventListener("change", function (e) {
+      if (e.target.id === "kvOrtSel" || e.target.id === "kvOrtSkip") info();
+    });
+
+    function close() {
+      document.removeEventListener("keydown", onKey);
+      ov.remove();
+    }
+
+    function onKey(e) {
+      if (e.key === "Escape") close();
+    }
+
+    document.addEventListener("keydown", onKey);
+
+    ov.addEventListener("click", function (e) {
+      if (e.target === ov || e.target.closest('[data-x="close"]')) return close();
+
+      if (!e.target.closest('[data-x="apply"]')) return;
+
+      var cyc = readCyc(ov);
+      var hit = info();
+
+      if (!hit.length) return alert("Keine Kunden zu ändern.");
+
+      if (!Object.keys(cyc).length && !confirm("Es ist nichts ausgewählt – die Intervalle von " + hit.length + " Kunden werden gelöscht. Fortfahren?")) return;
+
+      hit.forEach(function (k) {
+        k.cycle = JSON.parse(JSON.stringify(cyc));
+        k.updated = new Date().toISOString();
+      });
+      persist();
+      refreshAll();
+      close();
+
+      var t = document.createElement("div");
+
+      t.textContent = "Intervalle für " + hit.length + " Kunden gesetzt";
+      t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2a33;color:#fff;padding:10px 16px;border-radius:12px;z-index:10050;font-size:.9rem";
+      document.body.appendChild(t);
+      setTimeout(function () { t.remove(); }, 2600);
     });
   }
 
@@ -2202,10 +2442,12 @@
     '<div class="kv-head"><div><h2>Kundenverwaltung</h2>' +
     "<p>Kunden anlegen und suchen – Auswahl nach Ort, Straße und Hausnummer. " +
     "Im Terminplaner und im Luftverbund-Rechner werden Name und Adresse direkt übernommen.</p></div>" +
-    '<div class="kv-tools">' +
-    '<label class="btn btn-light" for="kvImport" style="cursor:pointer" title="Kunden aus einer Datei hinzufügen. Kunden mit bereits vorhandener Kundennummer werden übersprungen. (Die Gesamtsicherung findest du oben im Menü „Datensicherung“)">Kundenliste importieren</label>' +
     '<input id="kvImport" type="file" accept="application/json,.json" hidden>' +
-    "</div></div>" +
+    '<details class="kv-more"><summary class="btn btn-light">🧰 <span class="kv-more-l">Import &amp; </span>Werkzeuge</summary>' +
+    '<div class="kv-tools">' +
+    '<label class="btn btn-light" for="kvImport" style="cursor:pointer" title="Kunden aus einer Datei hinzufügen. Kunden mit bereits vorhandener Kundennummer werden übersprungen. (Die Gesamtsicherung findest du oben im Menü „Sicherung“)">📥 Kundenliste importieren</label>' +
+    '<button type="button" class="btn btn-light" id="kvCycBtn" title="Kehr-, Mess- und Schau-Intervalle für alle Kunden eines Ortes auf einmal festlegen">🔁 Intervalle für Ort</button>' +
+    "</div></details></div>" +
     '<div class="kv-prog" id="kvProg" role="group" aria-label="Programm"></div>' +
     '<div id="kvManage"></div></div>';
 
@@ -2228,6 +2470,29 @@
         })
         .join("");
   }
+
+  view.querySelector("#kvCycBtn").addEventListener("click", openCycleForOrt);
+
+  /* „Import & Werkzeuge“: nach Auswahl oder Klick daneben wieder zuklappen */
+  (function () {
+    var more = view.querySelector(".kv-more");
+
+    if (!more) return;
+
+    more.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest(".kv-tools .btn")) {
+        setTimeout(function () { more.open = false; }, 0);
+      }
+    });
+
+    document.addEventListener("click", function (e) {
+      if (more.open && !more.contains(e.target)) more.open = false;
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && more.open) more.open = false;
+    });
+  })();
 
   view.querySelector("#kvProg").addEventListener("click", function (e) {
     var b = e.target.closest("[data-prog]");
