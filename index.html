@@ -1783,6 +1783,8 @@
     .sp-auto-works { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; }
     .sp-chip { min-height: 36px; padding: 4px 12px; border: 1px solid #c9ced2; border-radius: 999px; background: #fff; font: inherit; font-size: .8rem; font-weight: 700; color: var(--text); cursor: pointer; }
     .sp-chip.on { border-color: var(--gold); background: #fbf5e7; }
+    .sp-custedit { border: 0; background: transparent; font-size: 1rem; line-height: 1; padding: 4px 6px; min-height: 32px; border-radius: 8px; cursor: pointer; opacity: .65; }
+    .sp-custedit:hover, .sp-custedit:focus-visible { opacity: 1; background: #f1f3f4; }
     .sp-grp-list { display: grid; gap: 8px; margin-bottom: 4px; }
     .sp-grp-row { border: 1px solid #e3e6e8; border-radius: 12px; padding: 8px 10px; }
     .sp-grp-row.off { opacity: .5; }
@@ -4291,6 +4293,7 @@
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
       <button class="btn btn-gold" type="button" id="spAptPickCustomer">👥 Kunde aus Kundenverwaltung wählen</button>
       <span id="spAptCustomerInfo" class="sp-muted" style="font-weight:700"></span>
+      <button class="sp-custedit" type="button" id="spAptEditCustomer" title="Kundendaten ändern" aria-label="Kundendaten ändern" hidden>✏️</button>
       <div id="spAptWishInfo" hidden style="width:100%;font-size:.84rem;font-weight:700"></div>
     </div>
     <div class="sp-form-grid">
@@ -7519,6 +7522,7 @@
     $("spNewAppointment").addEventListener("click", () => openModal(iso(moduleState.date), "09:00"));
     document.querySelectorAll("[data-sp-view]").forEach(b => b.addEventListener("click", () => { moduleState.view = b.dataset.spView; render(); }));
     $("spAptPickCustomer").addEventListener("click", pickCustomerForAppointment);
+    $("spAptEditCustomer").addEventListener("click", editCustomerFromAppointment);
     ["spAptDate", "spAptTime", "spAptDuration"].forEach(id => $(id).addEventListener("change", updateWishHint));
     ["spAptTime", "spAptDuration", "spAptWishFrom", "spAptWishTo"].forEach(id => { $(id).addEventListener("change", updateAptWishInfo); $(id).addEventListener("input", updateAptWishInfo); });
     $("spDoneCancel").addEventListener("click", closeDoneModal);
@@ -8020,8 +8024,30 @@
     const c = moduleState.aptCustomer;
     const kr = c && window.SPKunden ? window.SPKunden.get(c.id) : null;
     el.textContent = (c && c.nr ? `Kd-Nr ${c.nr}` : "") + (kr && kr.waReg ? " · 💬 Anmeldung per WhatsApp (kein Zettel)" : "");
+    const eb = $("spAptEditCustomer"); if (eb) eb.hidden = !kr;
     updateAptHintInfo();
     updateWishHint();
+  }
+  /* Kundendaten aus dem geöffneten Termin heraus ändern; danach Name/Adresse (und geänderte Hinweise) im Termin übernehmen */
+  function editCustomerFromAppointment() {
+    const c = moduleState.aptCustomer, K = window.SPKunden;
+    const old = c && K ? K.get(c.id) : null;
+    if (!old) return;
+    const before = { notes: old.notes || "", bossNote: old.bossNote || "", travelBefore: old.travelBefore || "", travelAfter: old.travelAfter || "" };
+    K.edit(c.id, k => {
+      $("spAptCustomer").value = k.name || "";
+      $("spAptStreet").value = k.street || "";
+      $("spAptHouse").value = k.house || "";
+      $("spAptZip").value = k.zip || "";
+      $("spAptCity").value = k.city || "";
+      if ((k.notes || "") !== before.notes) $("spAptNotes").value = k.notes || "";
+      if ((k.bossNote || "") !== before.bossNote) $("spAptBossNote").value = k.bossNote || "";
+      if ((k.travelBefore || "") !== before.travelBefore) $("spAptTravelB").value = k.travelBefore || "";
+      if ((k.travelAfter || "") !== before.travelAfter) $("spAptTravelA").value = k.travelAfter || "";
+      if (k.bossNote || k.travelBefore || k.travelAfter) $("spAptMoreFields").open = true;
+      moduleState.aptCustomer = { id: k.id, nr: k.nr };
+      showAptCustomerInfo();
+    });
   }
   function pickCustomerForAppointment() {
     if (!window.SPKunden) return alert("Die Kundenverwaltung ist nicht geladen. Bitte die Seite neu laden.");
