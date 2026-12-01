@@ -5,7 +5,7 @@
    - Auffälligkeiten mit Foto am Kunden (auch aus dem Termin heraus)
    - Restelisten:   Fortschritt, offene Häuser einplanen
    - Auswertung:    Woche / Monat
-   - Arbeitszeit:   Beginn, Ende, Pause, Überstunden
+   (Die Arbeitszeit hat einen eigenen Menüpunkt: arbeitszeit.js)
    Alle Daten liegen nur im Browser (verschlüsselt, wenn gesperrt/entsperrt).
    ============================================================ */
 (function () {
@@ -17,7 +17,6 @@
   var K = window.SPKunden;
   var STATE_KEY = "schornstein-planer-v8";
   var MG_KEY = "schornstein-planer-maengel-v1";
-  var AZ_KEY = "schornstein-planer-arbeitszeit-v1";
   var AU_KEY = "schornstein-planer-aufgaben-v1";
   var RL_KEY = "schornstein-planer-restelisten-v1";
 
@@ -96,7 +95,11 @@
   function nameOf(k) { return k.name || "ohne Namen"; }
 
   /* ---------- Einstellungen der Ansicht ---------- */
-  function ui() { return Object.assign({ tab: "offen", dueUntil: "m0", dismissed: [] }, readJson(AU_KEY, {})); }
+  function ui() {
+    var u = Object.assign({ tab: "offen", dueUntil: "m0", dismissed: [] }, readJson(AU_KEY, {}));
+    if (["offen", "listen", "auswertung"].indexOf(u.tab) < 0) u.tab = "offen";   /* „Arbeitszeit“ ist jetzt ein eigener Menüpunkt */
+    return u;
+  }
   function saveUi(u) { writeJson(AU_KEY, u); }
 
   /* ============================================================
@@ -418,35 +421,6 @@
   }
 
   /* ============================================================
-     ARBEITSZEIT
-     ============================================================ */
-  var AZ_TYPES = { arbeit: "Arbeit", urlaub: "Urlaub", krank: "Krank", feiertag: "Feiertag", frei: "Frei (Überstundenabbau)" };
-  var DEFAULT_SOLL = 38.5;
-  function az() {
-    var o = readJson(AZ_KEY, { soll: DEFAULT_SOLL, days: {} });
-    if (!o.days || typeof o.days !== "object") o.days = {};
-    o.soll = Number(o.soll) > 0 ? Number(o.soll) : DEFAULT_SOLL;
-    o.wdays = Array.isArray(o.wdays) && o.wdays.length ? o.wdays.filter(function (x) { return x >= 1 && x <= 6; }) : [1, 2, 3, 4, 5];
-    if (!o.wdays.length) o.wdays = [1, 2, 3, 4, 5];
-    return o;
-  }
-  function azSave(o) { writeJson(AZ_KEY, o); }
-  function toMin(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(t || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
-  function dayCalc(date, e, soll, wdays) {
-    var wl = Array.isArray(wdays) && wdays.length ? wdays : [1, 2, 3, 4, 5], wd = parseIso(date).getDay(), sollDay = wl.indexOf(wd) >= 0 ? (soll / wl.length) * 60 : 0;
-    var type = e.type || "arbeit";
-    if (type === "urlaub" || type === "krank" || type === "feiertag") return { ist: sollDay, soll: sollDay, saldo: 0 };
-    if (type === "frei") return { ist: 0, soll: sollDay, saldo: -sollDay };
-    var s = toMin(e.start), en = toMin(e.end);
-    if (s == null || en == null) return { ist: 0, soll: sollDay, saldo: 0, open: true };
-    var m = en - s; if (m < 0) m += 1440;
-    m -= Number(e.pause) || 0;
-    if (m < 0) m = 0;
-    return { ist: m, soll: sollDay, saldo: m - sollDay };
-  }
-  function nowHM() { var d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
-
-  /* ============================================================
      OBERFLÄCHE
      ============================================================ */
   var css = document.createElement("style");
@@ -509,7 +483,7 @@
   host.innerHTML = '<div class="au-tabs" id="auTabs"></div><div id="auBody"></div>';
   var tabsEl = host.querySelector("#auTabs"), body = host.querySelector("#auBody");
 
-  var view = { azDate: todayIso(), evMode: "week", evRef: todayIso(), openRL: {} };
+  var view = { evMode: "week", evRef: todayIso(), openRL: {} };
 
   function counts() {
     var u = ui();
@@ -519,13 +493,12 @@
 
   function render() {
     var u = ui(), c = counts();
-    var tabs = [["offen", "Offen", c.all], ["listen", "Restelisten", 0], ["auswertung", "Auswertung", 0], ["zeit", "Arbeitszeit", 0]];
+    var tabs = [["offen", "Offen", c.all], ["listen", "Restelisten", 0], ["auswertung", "Auswertung", 0]];
     tabsEl.innerHTML = tabs.map(function (t) {
       return '<button type="button" class="au-tab' + (u.tab === t[0] ? " on" : "") + '" data-tab="' + t[0] + '">' + t[1] + (t[2] ? '<span class="au-cnt">' + t[2] + "</span>" : "") + "</button>";
     }).join("");
     if (u.tab === "listen") renderListen();
     else if (u.tab === "auswertung") renderAuswertung();
-    else if (u.tab === "zeit") renderZeit();
     else renderOffen();
   }
 
@@ -645,55 +618,6 @@
     body.innerHTML = html;
   }
 
-  /* ---------- Tab: Arbeitszeit ---------- */
-  function renderZeit() {
-    var o = az(), today = todayIso(), d = view.azDate, e = o.days[d] || {}, c = dayCalc(d, e, o.soll, o.wdays);
-    var ref = parseIso(d), mFrom = iso(new Date(ref.getFullYear(), ref.getMonth(), 1)), mTo = endOfMonthIso(d, 0);
-    var tdy = o.days[today] || {}, html = "";
-
-    html += '<div class="au-card"><h3>⏱ Heute</h3><div class="au-sub">' + DAYS[new Date().getDay()] + " " + esc(fmtLong(today)) + "</div><div class=\"au-row\">" +
-      (!tdy.start ? '<button type="button" class="btn btn-primary" data-a="azstart">▶ Arbeitsbeginn</button>' : '<span class="au-chip ok">Beginn ' + esc(tdy.start) + "</span>") +
-      (tdy.start && !tdy.end ? '<button type="button" class="btn btn-gold" data-a="azend">■ Feierabend</button>' : "") +
-      (tdy.end ? '<span class="au-chip ok">Ende ' + esc(tdy.end) + "</span>" : "") + "</div></div>";
-
-    html += '<div class="au-card"><div class="au-nav"><button type="button" class="btn btn-light" data-a="azprev" aria-label="Vortag">‹</button><input type="date" class="au-inp" id="azDate" value="' + esc(d) + '" style="flex:1"><button type="button" class="btn btn-light" data-a="aznext" aria-label="nächster Tag">›</button></div>' +
-      '<div class="au-row"><select class="au-inp" id="azType">' + Object.keys(AZ_TYPES).map(function (t) { return '<option value="' + t + '"' + ((e.type || "arbeit") === t ? " selected" : "") + ">" + AZ_TYPES[t] + "</option>"; }).join("") + "</select></div>" +
-      '<div class="au-row"' + ((e.type || "arbeit") !== "arbeit" ? ' hidden' : "") + ' id="azTimes"><label class="au-sub">Beginn<br><input type="time" class="au-inp" id="azStart" value="' + esc(e.start || "") + '"></label>' +
-      '<label class="au-sub">Ende<br><input type="time" class="au-inp" id="azEnd" value="' + esc(e.end || "") + '"></label>' +
-      '<label class="au-sub">Pause (Min.)<br><input type="number" class="au-inp" id="azPause" min="0" max="240" step="5" value="' + (e.pause != null ? esc(e.pause) : "30") + '" style="width:90px"></label></div>' +
-      '<div><strong>' + (c.open ? "–" : fmtHM(c.ist)) + '</strong> <span class="au-sub">gearbeitet' + (c.soll ? " · Soll " + fmtHM(c.soll) : "") + (c.open || !o.days[d] ? "" : " · " + (c.saldo >= 0 ? "+" : "") + fmtHM(c.saldo)) + "</span></div></div>";
-
-    /* Monatsübersicht */
-    var keys = Object.keys(o.days).filter(function (k) { return k >= mFrom && k <= mTo; }).sort(), ist = 0, sollSum = 0;
-    keys.forEach(function (k) { var x = dayCalc(k, o.days[k], o.soll, o.wdays); if (!x.open) { ist += x.ist; sollSum += x.soll; } });
-    html += '<div class="au-card"><h3>' + MONTHS[ref.getMonth()] + " " + ref.getFullYear() + '</h3><div class="au-grid">' +
-      '<div class="au-kpi"><b>' + fmtHM(ist) + '</b><span>gearbeitet</span></div><div class="au-kpi"><b>' + fmtHM(sollSum) + '</b><span>Soll (erfasste Tage)</span></div><div class="au-kpi"><b>' + (ist - sollSum >= 0 ? "+" : "") + fmtHM(ist - sollSum) + '</b><span>Überstunden</span></div></div>';
-    if (keys.length) html += '<table class="au-table"><tr><th>Tag</th><th>Zeit</th><th class="r">Std.</th></tr>' + keys.map(function (k) {
-      var x = o.days[k], y = dayCalc(k, x, o.soll, o.wdays), t = x.type && x.type !== "arbeit" ? AZ_TYPES[x.type] : (x.start || "–") + "–" + (x.end || "–") + (x.pause ? " (" + x.pause + " Min. Pause)" : "");
-      return '<tr data-azday="' + k + '" style="cursor:pointer"><td>' + DAYS[parseIso(k).getDay()] + " " + esc(fmtShort(k)) + "</td><td>" + esc(t) + '</td><td class="r">' + (y.open ? "–" : fmtHM(y.ist)) + "</td></tr>";
-    }).join("") + "</table>";
-    else html += '<div class="au-empty">Für diesen Monat ist noch nichts eingetragen.</div>';
-    html += '<details class="au-set"' + (o.soll !== DEFAULT_SOLL || o.wdays.length !== 5 ? " open" : "") + '><summary class="au-sub">⚙ Reguläre Arbeitszeit: <strong>' + esc(String(o.soll).replace(".", ",")) + ' Std./Woche</strong> an ' + o.wdays.length + ' Tagen</summary>' +
-      '<div class="au-row"><label class="au-sub">Stunden pro Woche <input type="number" class="au-inp" id="azSoll" min="1" max="60" step="0.5" value="' + esc(o.soll) + '" style="width:80px"></label></div>' +
-      '<div class="au-row">' + [1, 2, 3, 4, 5, 6].map(function (n) { return '<label class="au-chip" style="cursor:pointer"><input type="checkbox" data-wd="' + n + '"' + (o.wdays.indexOf(n) >= 0 ? " checked" : "") + '> ' + DAYS[n] + "</label>"; }).join("") + '</div>' +
-      '<div class="au-sub">Für Teilzeit: Stunden und Arbeitstage anpassen. Das Soll wird gleichmäßig auf die gewählten Tage verteilt.</div></details>' +
-      '<div class="au-row"><span style="flex:1"></span><button type="button" class="btn btn-light" data-a="azcopy">📤 Monat teilen</button></div>' +
-      '<div class="au-sub">Überstunden werden nur aus den Tagen berechnet, die du einträgst. Urlaub, Krank und Feiertag zählen als Soll erfüllt.</div></div>';
-    body.innerHTML = html;
-  }
-
-  function azMonthText() {
-    var o = az(), ref = parseIso(view.azDate), from = iso(new Date(ref.getFullYear(), ref.getMonth(), 1)), to = endOfMonthIso(view.azDate, 0);
-    var keys = Object.keys(o.days).filter(function (k) { return k >= from && k <= to; }).sort(), ist = 0, sollSum = 0;
-    var lines = ["Arbeitszeit " + MONTHS[ref.getMonth()] + " " + ref.getFullYear(), ""];
-    keys.forEach(function (k) {
-      var x = o.days[k], y = dayCalc(k, x, o.soll, o.wdays); if (!y.open) { ist += y.ist; sollSum += y.soll; }
-      lines.push(DAYS[parseIso(k).getDay()] + " " + fmtShort(k) + "  " + (x.type && x.type !== "arbeit" ? AZ_TYPES[x.type] : (x.start || "–") + "–" + (x.end || "–") + ", Pause " + (x.pause || 0) + " Min.") + "  =  " + (y.open ? "–" : fmtHM(y.ist)));
-    });
-    lines.push("", "Gesamt: " + fmtHM(ist) + " · Soll: " + fmtHM(sollSum) + " · Saldo: " + (ist - sollSum >= 0 ? "+" : "") + fmtHM(ist - sollSum));
-    return lines.join("\n");
-  }
-
   /* ---------- Ereignisse ---------- */
   host.addEventListener("click", function (e) {
     var tab = e.target.closest("[data-tab]");
@@ -702,8 +626,6 @@
     if (fold) { var uf = ui(), fk = fold.getAttribute("data-fold"); uf.folded = Object.assign({}, uf.folded); uf.folded[fk] = !uf.folded[fk]; saveUi(uf); view.justOpened = uf.folded[fk] ? null : fk; render(); view.justOpened = null; var nb = body.querySelector('[data-fold="' + fk + '"]'); if (nb) nb.focus({ preventScroll: true }); return; }
     var ev = e.target.closest("[data-ev]");
     if (ev) { view.evMode = ev.getAttribute("data-ev"); render(); return; }
-    var azd = e.target.closest("[data-azday]");
-    if (azd) { view.azDate = azd.getAttribute("data-azday"); render(); window.scrollTo(0, 0); return; }
     var b = e.target.closest("[data-a]");
     if (!b) return;
     var a = b.getAttribute("data-a"), u = ui();
@@ -747,37 +669,12 @@
       var dir = a === "evprev" ? -1 : 1;
       view.evRef = view.evMode === "week" ? addDaysIso(view.evRef, 7 * dir) : addMonths(iso(new Date(parseIso(view.evRef).getFullYear(), parseIso(view.evRef).getMonth(), 1)), dir);
       render();
-    } else if (a === "azstart" || a === "azend") {
-      var o = az(), t = todayIso(), x = o.days[t] || { type: "arbeit", pause: 30 };
-      if (a === "azstart") x.start = nowHM(); else x.end = nowHM();
-      o.days[t] = x; azSave(o); view.azDate = t; render();
-    } else if (a === "azprev" || a === "aznext") {
-      view.azDate = addDaysIso(view.azDate, a === "azprev" ? -1 : 1); render();
-    } else if (a === "azcopy") {
-      shareText(azMonthText(), "Arbeitszeit");
     }
   });
 
   host.addEventListener("change", function (e) {
     var t = e.target;
     if (t.id === "auDueUntil") { var u = ui(); u.dueUntil = t.value; saveUi(u); render(); return; }
-    if (t.id === "azDate") { if (t.value) { view.azDate = t.value; render(); } return; }
-    if (t.getAttribute && t.getAttribute("data-wd")) {
-      var o1 = az(), n1 = Number(t.getAttribute("data-wd")), set = o1.wdays.slice();
-      if (t.checked) { if (set.indexOf(n1) < 0) set.push(n1); } else set = set.filter(function (x) { return x !== n1; });
-      if (!set.length) { t.checked = true; return toast("Mindestens ein Arbeitstag muss gewählt sein."); }
-      o1.wdays = set.sort(); azSave(o1); render(); return;
-    }
-    if (t.id === "azSoll") { var o0 = az(); o0.soll = Number(String(t.value).replace(",", ".")) > 0 ? Number(String(t.value).replace(",", ".")) : DEFAULT_SOLL; azSave(o0); render(); return; }
-    if (t.id === "azType" || t.id === "azStart" || t.id === "azEnd" || t.id === "azPause") {
-      var o = az(), d = view.azDate, x = o.days[d] || {};
-      x.type = host.querySelector("#azType").value;
-      x.start = host.querySelector("#azStart").value;
-      x.end = host.querySelector("#azEnd").value;
-      x.pause = Math.max(0, Math.min(240, Math.round(Number(host.querySelector("#azPause").value) || 0)));
-      if (x.type === "arbeit" && !x.start && !x.end && !x.pause) delete o.days[d]; else o.days[d] = x;
-      azSave(o); render();
-    }
   });
 
   /* Beim Einblenden der Ansicht neu zeichnen (Daten können sich in den anderen Ansichten geändert haben) */
@@ -794,7 +691,6 @@
     followUps: followUps,
     listProgress: listProgress,
     stats: stats,
-    dayCalc: dayCalc,
     counts: counts
   };
 
