@@ -405,6 +405,7 @@
         nrs: nrs
       });
       localStorage.setItem(RL_KEY, JSON.stringify(o));
+      try { window.dispatchEvent(new CustomEvent("sp-restelisten-geaendert", { detail: { id: o.lists[o.lists.length - 1].id } })); } catch (e2) {}
     } catch (e) {}
   }
 
