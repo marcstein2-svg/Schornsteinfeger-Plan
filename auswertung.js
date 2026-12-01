@@ -458,6 +458,18 @@
     ".au-tab.on .au-cnt{background:#d8b45a;color:#1f2a33}" +
     ".au-card{background:var(--card,#fff);border:1px solid var(--border,#e3e6e8);border-radius:14px;padding:14px;margin-bottom:14px}" +
     ".au-card h3{margin:0 0 4px;font-size:1rem}" +
+    ".au-card h3.au-fh{margin:-6px -6px 4px}" +
+    ".au-card.shut{padding-top:10px;padding-bottom:10px}" +
+    ".au-card.shut h3.au-fh{margin-bottom:-6px}" +
+    ".au-fold{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:6px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:1rem;font-weight:700;text-align:left;cursor:pointer;transition:background-color .15s ease}" +
+    "@media (hover:hover){.au-fold:hover{background:#f3f5f7}}" +
+    ".au-fold:focus-visible{outline:2px solid var(--gold,#c9a14a);outline-offset:1px}" +
+    ".au-n{display:inline-block;min-width:20px;padding:0 7px;margin-left:4px;border-radius:999px;background:#eef0f2;color:#4b5560;font-size:.76rem;line-height:20px;text-align:center;vertical-align:1px}" +
+    ".au-chev{width:9px;height:9px;flex:0 0 9px;margin-right:4px;border-right:2px solid #6c757d;border-bottom:2px solid #6c757d;transform:translateY(-2px) rotate(45deg);transition:transform .22s cubic-bezier(.2,.8,.2,1)}" +
+    ".au-fold[aria-expanded=false] .au-chev{transform:rotate(-45deg)}" +
+    "@keyframes auOpen{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}" +
+    ".au-fbody.anim{animation:auOpen .22s ease-out}" +
+    "@media (prefers-reduced-motion:reduce){.au-fbody{animation:none}.au-chev{transition:none}}" +
     ".au-sub{color:#6c757d;font-size:.8rem}" +
     ".au-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}" +
     ".au-item{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #eef0f2}" +
@@ -518,13 +530,22 @@
   }
 
   /* ---------- Tab: Offen ---------- */
+  /* einklappbare Überschrift für die Bereiche unter „Offen“ */
+  function foldHead(key, title, n, u) {
+    var shut = !!(u.folded && u.folded[key]);
+    return '<h3 class="au-fh"><button type="button" class="au-fold" data-fold="' + key + '" aria-expanded="' + !shut + '">' +
+      '<span>' + title + (n ? ' <span class="au-n">' + n + "</span>" : "") + '</span><span class="au-chev" aria-hidden="true"></span></button></h3>';
+  }
+  function isShut(key, u) { return !!(u.folded && u.folded[key]); }
+
   function renderOffen() {
     var u = ui(), today = todayIso(), html = "";
 
     /* Fällig */
     var due = dueRows(u.dueUntil), anyCycle = customers().some(function (k) { return k.cycle && Object.keys(k.cycle).length; });
-    html += '<div class="au-card"><h3>🔁 Fällig' + (due.length ? " (" + due.length + ")" : "") + "</h3>" +
-      '<div class="au-row"><span class="au-sub">bis</span><select class="au-inp" id="auDueUntil">' +
+    html += '<div class="au-card' + (isShut("due", u) ? " shut" : "") + '">' + foldHead("due", "🔁 Fällig", due.length, u);
+    if (!isShut("due", u)) {
+    html += '<div class="au-fbody' + (view.justOpened === "due" ? " anim" : "") + '"><div class="au-row"><span class="au-sub">bis</span><select class="au-inp" id="auDueUntil">' +
       [["m0", "Ende dieses Monats"], ["m1", "Ende nächsten Monats"], ["m3", "in 3 Monaten"], ["m6", "in 6 Monaten"]].map(function (o) { return '<option value="' + o[0] + '"' + (u.dueUntil === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") +
       "</select></div>";
     if (!anyCycle) html += '<div class="au-empty">Noch keine Intervalle eingetragen. Unter „Kunden“ → „Intervalle für Ort“ legst du sie für einen ganzen Ort fest, oder du öffnest einen einzelnen Kunden.</div>';
@@ -538,10 +559,14 @@
       html += '<div class="au-row"><button type="button" class="btn btn-light" data-a="duesel">Alle an/abwählen</button><span style="flex:1"></span><button type="button" class="btn btn-primary" data-a="dueplan">Ausgewählte einplanen</button></div>';
     }
     html += "</div>";
+    }
+    html += "</div>";
 
     /* Wiedervorlage */
     var fu = followUps();
-    html += '<div class="au-card"><h3>🚪 Wiedervorlage' + (fu.length ? " (" + fu.length + ")" : "") + '</h3><div class="au-sub">Nicht angetroffen, noch kein neuer Termin</div>';
+    html += '<div class="au-card' + (isShut("fu", u) ? " shut" : "") + '">' + foldHead("fu", "🚪 Wiedervorlage", fu.length, u);
+    if (!isShut("fu", u)) {
+    html += '<div class="au-fbody' + (view.justOpened === "fu" ? " anim" : "") + '"><div class="au-sub">Nicht angetroffen, noch kein neuer Termin</div>';
     if (!fu.length) html += '<div class="au-empty">Alles erledigt – kein offener Fall.</div>';
     else html += fu.map(function (a) {
       var att = Number(a.attempt) > 1 ? Number(a.attempt) : 1, k = custOfApt(a);
@@ -551,10 +576,14 @@
         '<span class="au-mg-b">' + (k ? '<button type="button" class="btn btn-primary" data-a="fuplan">Einplanen</button>' : "") + '<button type="button" class="btn btn-light" data-a="fudone">Erledigt</button></span></div>';
     }).join("");
     html += "</div>";
+    }
+    html += "</div>";
 
     /* Auffälligkeiten */
     var mg = mgAll().filter(function (m) { return !m.done; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
-    html += '<div class="au-card"><h3>📝 Auffälligkeiten' + (mg.length ? " (" + mg.length + ")" : "") + '</h3><div class="au-sub">Notizen und Fotos aus den Terminen (im Termin: 📝)</div>';
+    html += '<div class="au-card' + (isShut("mg", u) ? " shut" : "") + '">' + foldHead("mg", "📝 Auffälligkeiten", mg.length, u);
+    if (!isShut("mg", u)) {
+    html += '<div class="au-fbody' + (view.justOpened === "mg" ? " anim" : "") + '"><div class="au-sub">Notizen und Fotos aus den Terminen (im Termin: 📝)</div>';
     if (!mg.length) html += '<div class="au-empty">Keine offenen Auffälligkeiten.</div>';
     else {
       html += mg.map(function (m) {
@@ -563,6 +592,8 @@
           '<div style="font-size:.9rem;margin-top:2px">' + esc(m.text || "(nur Foto)") + (m.photo ? " 📷" : "") + '</div></span><span>' + (k ? '<button type="button" class="btn btn-light" data-a="mgopen">Öffnen</button>' : "") + "</span></div>";
       }).join("");
       html += '<div class="au-row"><button type="button" class="btn btn-light" data-a="mgshare">📤 Zusammenfassung für den Chef</button></div>';
+    }
+    html += "</div>";
     }
     html += "</div>";
     body.innerHTML = html;
@@ -667,6 +698,8 @@
   host.addEventListener("click", function (e) {
     var tab = e.target.closest("[data-tab]");
     if (tab) { var u0 = ui(); u0.tab = tab.getAttribute("data-tab"); saveUi(u0); render(); return; }
+    var fold = e.target.closest("[data-fold]");
+    if (fold) { var uf = ui(), fk = fold.getAttribute("data-fold"); uf.folded = Object.assign({}, uf.folded); uf.folded[fk] = !uf.folded[fk]; saveUi(uf); view.justOpened = uf.folded[fk] ? null : fk; render(); view.justOpened = null; var nb = body.querySelector('[data-fold="' + fk + '"]'); if (nb) nb.focus({ preventScroll: true }); return; }
     var ev = e.target.closest("[data-ev]");
     if (ev) { view.evMode = ev.getAttribute("data-ev"); render(); return; }
     var azd = e.target.closest("[data-azday]");
