@@ -1,6 +1,6 @@
 /* Schornstein Planer – Service Worker */
 
-const VERSION = "v69";
+const VERSION = "v70";
 const PREFIX = "schornstein-planer-";
 const CACHE = PREFIX + VERSION;
 
@@ -11,6 +11,8 @@ const ASSETS = [
   "luftverbund.js",
   "vdi3781.js",
   "kunden.js",
+  "restelisten.js",
+  "auswertung.js",
   "sicherung.js",
   "manifest.webmanifest",
   "apple-touch-icon.png",
