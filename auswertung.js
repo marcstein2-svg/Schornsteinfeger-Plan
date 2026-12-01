@@ -453,6 +453,12 @@
     ".au-chip{display:inline-block;margin:3px 6px 0 0;padding:2px 8px;border-radius:999px;background:#f1f3f4;font-size:.76rem;font-weight:700}" +
     ".au-chip.late{background:#fdeccf;color:#8a4b00}.au-chip.none{background:#eef0f2;color:#6c757d}.au-chip.ok{background:#e4f3e6;color:#2d6a35}" +
     ".au-chk{width:20px;height:20px}" +
+    ".au-rltop{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 14px}" +
+    ".au-rltop .au-sub{flex:1 1 220px}" +
+    "@keyframes auNew{0%{box-shadow:0 0 0 3px rgba(201,161,74,.55)}100%{box-shadow:0 0 0 0 rgba(201,161,74,0)}}" +
+    ".au-card.au-new{animation:auNew 1.6s ease-out}" +
+    "@media (max-width:600px){.au-rltop .btn{flex:1 1 100%;justify-content:center}}" +
+    "@media (prefers-reduced-motion:reduce){.au-card.au-new{animation:none}}" +
     ".au-bar{height:8px;border-radius:99px;background:#eef0f2;overflow:hidden;margin:8px 0}" +
     ".au-bar i{display:block;height:100%;background:#2d8a4a}" +
     ".au-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}" +
@@ -575,10 +581,12 @@
   /* ---------- Tab: Restelisten ---------- */
   function renderListen() {
     var lists = restelisten().slice().sort(function (a, b) { return String(b.created).localeCompare(String(a.created)); }), html = "";
-    if (!lists.length) html = '<div class="au-card"><h3>📄 Restelisten</h3><div class="au-empty">Noch keine Liste. Unter „Kunden“ → „Resteliste einlesen“ wird jede eingelesene Liste hier gespeichert. Dann siehst du, wie viele Häuser schon erledigt sind und was noch fehlt.</div></div>';
+    html = '<div class="au-rltop"><button type="button" class="btn btn-gold" data-a="rladd">📄 Resteliste einlesen</button>' +
+      '<span class="au-sub">PDF, Foto oder Text – die Häuser werden als Kunden angelegt, vorhandene Kundennummern übersprungen.</span></div>';
+    if (!lists.length) html += '<div class="au-card"><h3>📄 Restelisten</h3><div class="au-empty">Noch keine Liste eingelesen. Danach siehst du hier, wie viele Häuser schon erledigt sind und welche noch fehlen – und kannst die offenen direkt einplanen.</div></div>';
     lists.forEach(function (l) {
       var p = listProgress(l), pct = p.total ? Math.round((p.done / p.total) * 100) : 0, open = !!view.openRL[l.id];
-      html += '<div class="au-card" data-rl="' + esc(l.id) + '"><h3>' + esc(l.name) + '</h3><div class="au-sub">eingelesen am ' + esc(fmtLong(l.date)) + "</div>" +
+      html += '<div class="au-card' + (view.newRL === l.id ? " au-new" : "") + '" data-rl="' + esc(l.id) + '"><h3>' + esc(l.name) + '</h3><div class="au-sub">eingelesen am ' + esc(fmtLong(l.date)) + "</div>" +
         '<div class="au-bar"><i style="width:' + pct + '%"></i></div><div><strong>' + p.done + " von " + p.total + "</strong> erledigt" + (p.open.length ? " · " + p.open.length + " offen" : " 🎉") + "</div>" +
         '<div class="au-row">' + (p.open.length ? '<button type="button" class="btn btn-light" data-a="rltoggle">' + (open ? "Offene ausblenden" : "Offene anzeigen") + '</button><button type="button" class="btn btn-primary" data-a="rlplan">Offene einplanen</button>' : "") +
         '<span style="flex:1"></span><button type="button" class="btn btn-light" data-a="rldel" aria-label="Liste löschen">🗑</button></div>';
@@ -589,6 +597,7 @@
       html += "</div>";
     });
     body.innerHTML = html;
+    view.newRL = null;
   }
 
   /* ---------- Tab: Auswertung ---------- */
@@ -648,6 +657,9 @@
       openMaengel(b.closest("[data-mg]").getAttribute("data-mg"), render);
     } else if (a === "mgshare") {
       shareText(mgSummaryText(), "Auffälligkeiten");
+    } else if (a === "rladd") {
+      if (window.SPRestelisten && window.SPRestelisten.open) window.SPRestelisten.open();
+      else alert("Das Einlesen ist nicht verfügbar. Bitte die Seite neu laden.");
     } else if (a === "rltoggle") {
       var id1 = b.closest("[data-rl]").getAttribute("data-rl"); view.openRL[id1] = !view.openRL[id1]; render();
     } else if (a === "rlplan") {
@@ -683,6 +695,12 @@
   }).observe(host, { attributes: true, attributeFilter: ["class"] });
 
   window.addEventListener("storage", function () { if (!host.classList.contains("hub-hide")) render(); });
+
+  /* Neue Resteliste eingelesen (hier oder unter „Kunden“) → Übersicht aktualisieren und die neue Liste kurz hervorheben */
+  window.addEventListener("sp-restelisten-geaendert", function (e) {
+    view.newRL = e && e.detail ? e.detail.id : null;
+    if (!host.classList.contains("hub-hide")) render();
+  });
 
   window.SPAufgaben = {
     render: render,
