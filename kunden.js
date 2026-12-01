@@ -2222,6 +2222,13 @@
       return kunden.slice().sort(custCmp);
     },
     get: byId,
+    /* Kunden-Bearbeitung von außen öffnen (z. B. aus einem Termin); onSaved(rec) nach dem Speichern */
+    edit: function (id, onSaved) {
+      var c = byId(id);
+      if (!c) return false;
+      openEditor(c, { onSaved: onSaved });
+      return true;
+    },
     addressLine: addressLine,
     streetLine: streetLine,
     cityLine: cityLine,
