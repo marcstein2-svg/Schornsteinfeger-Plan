@@ -709,6 +709,14 @@
     ".kv-head p{margin:0;color:var(--muted);font-size:.9rem}" +
     ".kv-tools{display:flex;gap:8px;flex-wrap:wrap}" +
     ".kv-more{position:relative;flex:0 0 auto}" +
+    ".kv-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#f7f8f9;font-size:.84rem}" +
+    ".kv-undo[hidden]{display:none}" +
+    ".kv-undo div{display:flex;flex-direction:column;gap:2px;min-width:0}" +
+    ".kv-undo small{color:var(--muted);font-size:.74rem}" +
+    "@keyframes kvToastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}" +
+    ".kv-toast{position:fixed;left:12px;right:12px;bottom:24px;margin:0 auto;width:max-content;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100vw - 24px));box-sizing:border-box;background:#1f2a33;color:#fff;padding:10px 12px 10px 16px;border-radius:12px;z-index:10050;font-size:.9rem;box-shadow:0 8px 28px rgba(0,0,0,.28);animation:kvToastIn .22s ease-out}" +
+    ".kv-toast button{flex:0 0 auto;border:0;border-radius:9px;padding:7px 12px;background:var(--gold);color:#1f2a33;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}" +
+    "@media (prefers-reduced-motion:reduce){.kv-toast{animation:none}}" +
     ".kv-more>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}" +
     ".kv-more>summary::-webkit-details-marker{display:none}" +
     ".kv-more>summary::after{content:'\\25BE';font-size:.72rem;opacity:.7;transition:transform .2s ease}" +
@@ -1986,6 +1994,96 @@
     return [k.zip, k.city].filter(Boolean).join(" ").trim() || "(ohne Ort)";
   }
 
+  /* Rückgängig für „Intervalle für Ort“: die letzten 10 Änderungen werden gemerkt */
+  var CYC_UNDO_KEY = "schornstein-planer-kunden-intervall-undo-v1";
+
+  function cycUndoList() {
+    try {
+      var o = JSON.parse(localStorage.getItem(CYC_UNDO_KEY) || "null");
+
+      return o && Array.isArray(o.list) ? o.list : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function cycUndoSave(list) {
+    try {
+      localStorage.setItem(CYC_UNDO_KEY, JSON.stringify({ version: 1, list: list.slice(-10) }));
+    } catch (e) {}
+  }
+
+  function cycUndoText(e) {
+    var d = new Date(e.date);
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+
+    return e.ort + " · " + e.count + (e.count === 1 ? " Kunde" : " Kunden") + " · " + p(d.getDate()) + "." + p(d.getMonth() + 1) + "., " + p(d.getHours()) + ":" + p(d.getMinutes()) + " Uhr";
+  }
+
+  /* Macht die letzte Änderung rückgängig. Kunden, die danach einzeln geändert wurden, bleiben so. */
+  function undoCycle() {
+    var list = cycUndoList();
+    var e = list.pop();
+
+    if (!e) return null;
+
+    var applied = JSON.stringify(cleanCycle(e.applied));
+    var done = 0;
+    var skipped = 0;
+
+    Object.keys(e.prev || {}).forEach(function (id) {
+      var k = kunden.filter(function (x) { return x.id === id; })[0];
+
+      if (!k) return;
+
+      if (JSON.stringify(cleanCycle(k.cycle)) !== applied) {
+        skipped++;
+        return;
+      }
+
+      k.cycle = cleanCycle(e.prev[id]);
+      k.updated = new Date().toISOString();
+      done++;
+    });
+
+    persist();
+    cycUndoSave(list);
+    refreshAll();
+
+    return { ort: e.ort, done: done, skipped: skipped, left: list.length };
+  }
+
+  function cycToast(text, withUndo) {
+    var old = document.getElementById("kvCycToast");
+
+    if (old) old.remove();
+
+    var t = document.createElement("div");
+
+    t.id = "kvCycToast";
+    t.className = "kv-toast";
+    t.setAttribute("role", "status");
+    t.innerHTML = "<span>" + E(text) + "</span>" + (withUndo ? '<button type="button">↶ Rückgängig</button>' : "");
+    document.body.appendChild(t);
+
+    var timer = setTimeout(function () { t.remove(); }, withUndo ? 9000 : 3500);
+
+    if (withUndo) {
+      t.querySelector("button").addEventListener("click", function () {
+        clearTimeout(timer);
+        t.remove();
+        cycToast(undoMessage(undoCycle()), false);
+      });
+    }
+  }
+
+  function undoMessage(r) {
+    if (!r) return "Nichts zum Rückgängigmachen.";
+
+    return "Rückgängig gemacht: " + r.ort + " – " + r.done + (r.done === 1 ? " Kunde" : " Kunden") +
+      (r.skipped ? " (" + r.skipped + " inzwischen einzeln geändert, bleiben so)" : "");
+  }
+
   function openCycleForOrt() {
     var count = {};
 
@@ -2013,11 +2111,27 @@
       "</select></div>" +
       '<div class="kv-cyc" style="margin-top:10px">' + cycFormHtml(false) + "</div>" +
       '<label class="kv-hint" style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer"><input type="checkbox" id="kvOrtSkip" checked> Kunden überspringen, die schon eigene Intervalle haben</label>' +
-      '<p class="kv-hint" id="kvOrtInfo"></p></div>' +
+      '<p class="kv-hint" id="kvOrtInfo"></p>' +
+      '<div class="kv-undo" id="kvOrtUndo"></div></div>' +
       '<div class="kv-sheet-foot"><span></span><button type="button" class="btn btn-primary" data-x="apply">Für den Ort übernehmen</button></div></div>';
 
     document.body.appendChild(ov);
     fillCyc(ov, null);
+
+    function drawUndo() {
+      var list = cycUndoList();
+      var box = ov.querySelector("#kvOrtUndo");
+      var e = list[list.length - 1];
+
+      box.hidden = !e;
+      box.innerHTML = e
+        ? '<div><strong>Letzte Änderung</strong><span>' + E(cycUndoText(e)) + "</span>" +
+          (list.length > 1 ? "<small>" + (list.length === 2 ? "danach kann noch 1 ältere Änderung" : "danach können noch " + (list.length - 1) + " ältere Änderungen") + " rückgängig gemacht werden</small>" : "") +
+          '</div><button type="button" class="btn btn-light" data-x="undo">↶ Rückgängig</button>'
+        : "";
+    }
+
+    drawUndo();
 
     function info() {
       var key = ov.querySelector("#kvOrtSel").value;
@@ -2049,6 +2163,19 @@
     ov.addEventListener("click", function (e) {
       if (e.target === ov || e.target.closest('[data-x="close"]')) return close();
 
+      if (e.target.closest('[data-x="undo"]')) {
+        var last = cycUndoList().slice(-1)[0];
+
+        if (!last || !confirm("Intervalle wieder zurücksetzen?\n\n" + cycUndoText(last))) return;
+
+        var r = undoCycle();
+
+        drawUndo();
+        info();
+        cycToast(undoMessage(r), false);
+        return;
+      }
+
       if (!e.target.closest('[data-x="apply"]')) return;
 
       var cyc = readCyc(ov);
@@ -2058,20 +2185,22 @@
 
       if (!Object.keys(cyc).length && !confirm("Es ist nichts ausgewählt – die Intervalle von " + hit.length + " Kunden werden gelöscht. Fortfahren?")) return;
 
+      var prev = {};
+
       hit.forEach(function (k) {
+        prev[k.id] = cleanCycle(k.cycle);
         k.cycle = JSON.parse(JSON.stringify(cyc));
         k.updated = new Date().toISOString();
       });
       persist();
+
+      var list = cycUndoList();
+
+      list.push({ date: new Date().toISOString(), ort: ov.querySelector("#kvOrtSel").value, count: hit.length, applied: cyc, prev: prev });
+      cycUndoSave(list);
       refreshAll();
       close();
-
-      var t = document.createElement("div");
-
-      t.textContent = "Intervalle für " + hit.length + " Kunden gesetzt";
-      t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2a33;color:#fff;padding:10px 16px;border-radius:12px;z-index:10050;font-size:.9rem";
-      document.body.appendChild(t);
-      setTimeout(function () { t.remove(); }, 2600);
+      cycToast("Intervalle für " + hit.length + (hit.length === 1 ? " Kunden" : " Kunden") + " gesetzt", true);
     });
   }
 
@@ -2559,6 +2688,7 @@
     },
     get: byId,
     cycleWorks: CYC_WORKS,
+    undoCycle: undoCycle,
     /* Kunden-Bearbeitung von außen öffnen (z. B. aus einem Termin); onSaved(rec) nach dem Speichern */
     edit: function (id, onSaved) {
       var c = byId(id);
