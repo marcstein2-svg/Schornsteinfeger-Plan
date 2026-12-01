@@ -265,26 +265,81 @@
     return endOfMonthIso(today, 0);
   }
 
+  var MON = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+  function winValid(w) { return Array.isArray(w) && w[0] >= 1 && w[0] <= 12 && w[1] >= 1 && w[1] <= 12; }
+  function winText(w) { return MON[w[0] - 1] + (w[0] !== w[1] ? "–" + MON[w[1] - 1] : ""); }
+  function winInstance(year, w) {
+    var ey = w[1] >= w[0] ? year : year + 1;
+    return { start: year + "-" + pad(w[0]) + "-01", end: iso(new Date(ey, w[1], 0)), t: winText(w) };
+  }
+  function stateText(inst, today) {
+    if (inst.end < today) return { text: "überfällig" + (inst.t ? " · Zeitraum " + inst.t : " seit " + fmtShort(inst.end)), cls: "late" };
+    if (inst.start <= today) return { text: inst.t ? "jetzt im Zeitraum " + inst.t + " (bis " + fmtShort(inst.end) + ")" : "fällig", cls: "" };
+    return { text: "ab " + fmtShort(inst.start) + (inst.t ? " · Zeitraum " + inst.t : ""), cls: "" };
+  }
+
+  /* Liefert, was bei diesem Kunden für diese Tätigkeit als Nächstes ansteht (oder null) */
+  function dueItem(k, w, apts, today, limit) {
+    var c = (k.cycle || {})[w];
+    if (!c || plannedDate(k, w, apts, today)) return null;
+    var last = lastDone(k, w, apts), ty = parseIso(today).getFullYear(), res = null, inst, st;
+    var none = { w: w, start: "", end: "", last: "", text: "kein Stand", cls: "none" };
+
+    if (w === "schau") {
+      if (!last) return none;
+      var e = addMonths(last, 36), l = addMonths(last, 60);
+      if (e > limit) return null;
+      return { w: w, start: e, end: l, last: last, cls: l < today ? "late" : "",
+        text: (l < today ? "überfällig, spätestens war " + fmtLong(l) : e > today ? "ab " + fmtLong(e) + " möglich, spätestens " + fmtLong(l) : "jetzt möglich, spätestens " + fmtLong(l)) + " · macht der Chef" };
+    }
+
+    if (w === "kehrung") {
+      var n = Number(c.n) || 1, wins = (c.win || []).slice(0, n), all = wins.length === n && wins.every(winValid);
+      if (all) {
+        var cands = [], back = addMonths(today, -Math.round(12 / n));
+        for (var y = ty - 1; y <= ty + 1; y++) wins.forEach(function (wi) { cands.push(winInstance(y, wi)); });
+        cands.sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+        for (var i = 0; i < cands.length; i++) {
+          var ci = cands[i];
+          if (ci.end >= (last ? back : today) && ci.start <= limit && (!last || last < ci.start)) { inst = ci; break; }
+        }
+        if (!inst) return null;
+        st = stateText(inst, today);
+        return { w: w, start: inst.start, end: inst.end, last: last, text: st.text + (last ? "" : " · kein Stand"), cls: st.cls };
+      }
+      if (!last) return none;
+      var due = addMonths(last, Math.round(12 / n));
+      if (due > limit) return null;
+      st = stateText({ start: due, end: due, t: "" }, today);
+      return { w: w, start: due, end: due, last: last, text: due < today ? "überfällig seit " + fmtShort(due) : "fällig " + fmtShort(due), cls: st.cls };
+    }
+
+    /* Messung / Feststoffmessung */
+    var years = w === "messung" ? Number(c.years) || 1 : 2, win = c.win && winValid(c.win[0]) ? c.win[0] : null;
+    if (!last) return none;
+    if (win) inst = winInstance(parseIso(last).getFullYear() + years, win);
+    else { var d2 = addMonths(last, years * 12); inst = { start: d2, end: d2, t: "" }; }
+    if (inst.start > limit) return null;
+    st = stateText(inst, today);
+    return { w: w, start: inst.start, end: inst.end, last: last, text: inst.t ? st.text : (inst.end < today ? "überfällig seit " + fmtShort(inst.end) : "fällig " + fmtShort(inst.start)), cls: st.cls };
+  }
+
+  function dueItems(k, apts, today, limit) {
+    var items = [];
+    ["kehrung", "messung", "feststoff", "schau"].forEach(function (w) {
+      var it = dueItem(k, w, apts, today, limit);
+      if (it) items.push(it);
+    });
+    return items;
+  }
+
   function dueRows(opt) {
     var apts = appointments(), today = todayIso(), limit = limitFor(opt, today), rows = [];
     customers().forEach(function (k) {
-      var cyc = k.cycle || {}, items = [];
-      Object.keys(cyc).forEach(function (w) {
-        var months = Number(cyc[w]) || 0;
-        if (!months) return;
-        if (plannedDate(k, w, apts, today)) return;
-        var last = lastDone(k, w, apts), due = last ? addMonths(last, months) : "";
-        if (!last || due <= limit) items.push({ w: w, due: due, last: last });
-      });
+      var items = dueItems(k, apts, today, limit);
       if (items.length) rows.push({ k: k, items: items });
     });
     return rows;
-  }
-
-  function dueLabel(it, today) {
-    if (!it.due) return "kein Stand";
-    if (it.due < today) return "überfällig seit " + fmtShort(it.due);
-    return "fällig " + fmtShort(it.due);
   }
 
   /* ============================================================
@@ -436,7 +491,7 @@
     ".au-thumb{width:64px;height:64px;object-fit:cover;border-radius:10px;cursor:zoom-in;border:1px solid #e3e6e8}" +
     ".au-mg-b{display:flex;flex-direction:column;gap:6px}" +
     ".au-photo{z-index:10060;flex-direction:column;gap:12px}.au-photo img{max-width:100%;max-height:80vh;border-radius:10px;background:#fff}" +
-    "@media(max-width:600px){.au-bg{padding:0;align-items:stretch}.au-sheet{border-radius:0;width:100%}}";
+    "@media(max-width:600px){.au-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:5px;margin:0 -2px 12px;padding:2px}.au-tabs::-webkit-scrollbar{display:none}.au-tab{flex:0 0 auto;padding:7px 10px;font-size:.82rem}.au-bg{padding:0;align-items:stretch}.au-sheet{border-radius:0;width:100%}}";
   document.head.appendChild(css);
 
   host.innerHTML = '<div class="au-tabs" id="auTabs"></div><div id="auBody"></div>';
@@ -472,13 +527,13 @@
       '<div class="au-row"><span class="au-sub">bis</span><select class="au-inp" id="auDueUntil">' +
       [["m0", "Ende dieses Monats"], ["m1", "Ende nächsten Monats"], ["m3", "in 3 Monaten"], ["m6", "in 6 Monaten"]].map(function (o) { return '<option value="' + o[0] + '"' + (u.dueUntil === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") +
       "</select></div>";
-    if (!anyCycle) html += '<div class="au-empty">Noch keine Intervalle eingetragen. Öffne einen Kunden → „🔁 Intervalle“, dann erscheint hier, wer wann dran ist.</div>';
+    if (!anyCycle) html += '<div class="au-empty">Noch keine Intervalle eingetragen. Unter „Kunden“ → „Intervalle für Ort“ legst du sie für einen ganzen Ort fest, oder du öffnest einen einzelnen Kunden.</div>';
     else if (!due.length) html += '<div class="au-empty">Nichts fällig in diesem Zeitraum. 🎉</div>';
     else {
       html += due.map(function (r) {
         return '<label class="au-item"><input type="checkbox" class="au-chk" data-due="' + esc(r.k.id) + '" checked>' +
           '<span><span class="au-t">' + esc(nameOf(r.k)) + '</span><div class="au-sub">' + esc(addrOf(r.k)) + " · Kd-Nr " + esc(r.k.nr) + "</div>" +
-          r.items.map(function (it) { return '<span class="au-chip ' + (!it.due ? "none" : it.due < today ? "late" : "") + '">' + esc(WORK_LABEL[it.w] + " · " + dueLabel(it, today)) + "</span>"; }).join("") + "</span><span></span></label>";
+          r.items.map(function (it) { return '<span class="au-chip ' + it.cls + '">' + esc(WORK_LABEL[it.w] + " · " + it.text) + "</span>"; }).join("") + "</span><span></span></label>";
       }).join("");
       html += '<div class="au-row"><button type="button" class="btn btn-light" data-a="duesel">Alle an/abwählen</button><span style="flex:1"></span><button type="button" class="btn btn-primary" data-a="dueplan">Ausgewählte einplanen</button></div>';
     }
@@ -646,10 +701,7 @@
         var pr = listProgress(l), apts = appointments(), map2 = {}, ids2 = pr.open.map(function (o) { return o.k.id; });
         pr.open.forEach(function (o) {
           var w = {};
-          Object.keys(o.k.cycle || {}).forEach(function (wk) {
-            var last = lastDone(o.k, wk, apts);
-            if (!last || addMonths(last, o.k.cycle[wk]) <= endOfMonthIso(todayIso(), 1)) w[wk] = true;
-          });
+          dueItems(o.k, apts, todayIso(), endOfMonthIso(todayIso(), 1)).forEach(function (it) { w[it.w] = true; });
           map2[o.k.id] = w;
         });
         planWith(ids2, map2);
@@ -705,6 +757,7 @@
   window.SPAufgaben = {
     render: render,
     dueRows: dueRows,
+    dueItems: dueItems,
     followUps: followUps,
     listProgress: listProgress,
     stats: stats,
