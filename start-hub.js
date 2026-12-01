@@ -32,6 +32,15 @@
       ]
     },
     {
+      id: "aufgaben",
+      icon: "\u2705",
+      title: "Aufgaben & Auswertung",
+      nav: "Aufgaben",
+      text: "Fällige Kunden, nicht angetroffen, Restelisten, Auffälligkeiten, Wochen-/Monatsauswertung und Arbeitszeit.",
+      show: ["#aufgabenView"],
+      script: "auswertung.js"
+    },
+    {
       id: "luftverbund",
       icon: "\u{1F525}",
       title: "Luftverbund",
