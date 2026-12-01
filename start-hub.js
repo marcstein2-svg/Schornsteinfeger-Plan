@@ -51,9 +51,19 @@
       title: "Aufgaben & Auswertung",
       nav: "Aufgaben",
       group: "Arbeit",
-      text: "Fällig, Wiedervorlage, Auswertung, Arbeitszeit",
+      text: "Fällig, Wiedervorlage, Restelisten, Auswertung",
       show: ["#aufgabenView"],
       script: "auswertung.js"
+    },
+    {
+      id: "arbeitszeit",
+      icon: "\u23F1\uFE0F",
+      title: "Arbeitszeit",
+      nav: "Arbeitszeit",
+      group: "Arbeit",
+      text: "Beginn, Ende, Pause, Überstunden, PDF-Nachweis",
+      show: ["#arbeitszeitView"],
+      script: "arbeitszeit.js"
     },
     {
       id: "luftverbund",
@@ -86,7 +96,7 @@
   ];
 
   /* Reihenfolge im Menü */
-  var MENU_ORDER = ["termine", "aufgaben", "kunden", "leistung", "luftverbund", "vdi"];
+  var MENU_ORDER = ["termine", "aufgaben", "arbeitszeit", "kunden", "leistung", "luftverbund", "vdi"];
   var DEFAULT_VIEW = "termine";
   var LAST_KEY = "sp-letzte-ansicht";
 
@@ -115,7 +125,8 @@
      ============================================================ */
   var HOME_FEATURES = [
     ["termine", "\u{1F4CB}", "Planung & Termine", "Kalender mit Tages- und Wochenansicht, automatische Terminplanung mit Fahrtroute, Anmeldung per Zettel oder WhatsApp, Quittungen und Kasse."],
-    ["aufgaben", "\u2705", "Aufgaben & Auswertung", "Wer ist fällig, wer war nicht da, Auffälligkeiten mit Foto, Fortschritt der Restelisten, Wochen- und Monatsauswertung, Arbeitszeit."],
+    ["aufgaben", "\u2705", "Aufgaben & Auswertung", "Wer ist fällig, wer war nicht da, Auffälligkeiten mit Foto, Fortschritt der Restelisten, Wochen- und Monatsauswertung."],
+    ["arbeitszeit", "\u23F1\uFE0F", "Arbeitszeit", "Beginn, Ende und Pause per Knopfdruck, Überstunden nach deiner Wochenarbeitszeit und ein Monatsnachweis als PDF – zum Teilen oder per Mail an den Chef."],
     ["kunden", "\u{1F465}", "Kundenverwaltung", "Kunden mit Kundennummer und Hinweisen für unterwegs, Kehr- und Messintervalle – auch für ganze Orte – und Restelisten aus PDF oder Foto einlesen."],
     ["leistung", "\u{1F9F9}", "Leistung & Übersicht", "Jahresplanung mit Soll/Ist-Vergleich, freie Tage, Feiertage je Bundesland und Historie."],
     ["luftverbund", "\u{1F525}", "Luftverbund", "Verbrennungsluftversorgung nach TRGI 2018 berechnen – Schutzziel 1 und 2."],
