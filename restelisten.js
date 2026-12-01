@@ -380,6 +380,34 @@
     "@media (max-width:600px){.rl-row{grid-template-columns:92px 1fr 50px 26px}.rl-head{grid-template-columns:92px 1fr 50px 26px}}";
   document.head.appendChild(css);
 
+  /* Die eingelesene Liste merken (für „Aufgaben → Restelisten“: Fortschritt, offene Häuser) */
+  var RL_KEY = "schornstein-planer-restelisten-v1";
+
+  function saveList(rows, cityName) {
+    try {
+      var nrs = [];
+      rows.forEach(function (r) {
+        var p = K.parseNr(r.nr);
+        if (!p) return;
+        var nr = p.dex ? r.nr : p.haus + "." + String(p.zus).padStart(3, "0");
+        if (nrs.indexOf(nr) < 0) nrs.push(nr);
+      });
+      if (!nrs.length) return;
+      var city = cityName || "";
+      var now = new Date(), d = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
+      var o = JSON.parse(localStorage.getItem(RL_KEY) || "null") || { lists: [] };
+      if (!Array.isArray(o.lists)) o.lists = [];
+      o.lists.push({
+        id: "rl" + now.getTime().toString(36),
+        name: (city || "Resteliste") + " · " + now.getDate() + "." + (now.getMonth() + 1) + ".",
+        date: d,
+        created: now.toISOString(),
+        nrs: nrs
+      });
+      localStorage.setItem(RL_KEY, JSON.stringify(o));
+    } catch (e) {}
+  }
+
   function open() {
     var last = {};
     try { last = JSON.parse(localStorage.getItem(LAST_KEY) || "{}") || {}; } catch (e) {}
@@ -498,6 +526,7 @@
           if (!s.skip) out.push({ nr: r.nr, name: "", street: r.street.trim(), house: r.house.trim(), zip: zip.value.trim(), city: city.value.trim() });
         });
         var res = K.importData({ kunden: out });
+        saveList(rows, city.value.trim());
         alert(
           res.added + (res.added === 1 ? " Kunde" : " Kunden") + " neu hinzugefügt." +
           (res.skipped ? "\n" + res.skipped + " übersprungen (Kundennummer ist schon vorhanden)." : "")
