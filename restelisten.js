@@ -573,7 +573,7 @@
     b.id = "kvResteBtn";
     b.className = "btn btn-light";
     b.title = "Resteliste (PDF oder Foto) einlesen und daraus Kunden ohne Namen anlegen";
-    b.textContent = "Resteliste einlesen";
+    b.textContent = "📄 Resteliste einlesen";
     b.addEventListener("click", open);
     tools.appendChild(b);
     return true;
