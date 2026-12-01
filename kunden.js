@@ -216,6 +216,33 @@
       });
   }
 
+  /* Intervalle je Tätigkeit (Monate, 0 = keins) und „zuletzt gemacht am“ */
+  var CYC_WORKS = [
+    ["kehrung", "🧹 Kehrung"],
+    ["messung", "📏 Messung"],
+    ["feststoff", "🔥 Feststoffmessung"],
+    ["schau", "👁 Feuerstättenschau"]
+  ];
+  var CYC_OPTS = [[0, "kein Intervall"], [3, "alle 3 Monate"], [6, "halbjährlich"], [12, "jährlich"], [24, "alle 2 Jahre"], [36, "alle 3 Jahre"]];
+
+  function cleanCycle(c) {
+    var o = {};
+    CYC_WORKS.forEach(function (w) {
+      var v = Math.round(Number(c && c[w[0]]) || 0);
+      if (v > 0 && v <= 120) o[w[0]] = v;
+    });
+    return o;
+  }
+
+  function cleanLast(l) {
+    var o = {};
+    CYC_WORKS.forEach(function (w) {
+      var v = String((l && l[w[0]]) || "");
+      if (/^\d{4}-\d{2}-\d{2}$/.test(v)) o[w[0]] = v;
+    });
+    return o;
+  }
+
   function clean(k) {
     if (!k || typeof k !== "object") return null;
 
@@ -243,6 +270,8 @@
       lon: coord(k.lon, 180),
       travelBefore: Math.max(0, Math.min(240, Math.round(Number(k.travelBefore) || 0))),
       travelAfter: Math.max(0, Math.min(240, Math.round(Number(k.travelAfter) || 0))),
+      cycle: cleanCycle(k.cycle),
+      last: cleanLast(k.last),
       created: k.created || new Date().toISOString(),
       updated: k.updated || new Date().toISOString()
     };
@@ -575,6 +604,9 @@
     ".kv-grpm .btn{min-height:30px;padding:2px 10px;margin:0}" +
     ".kv-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}" +
     ".kv-chips .btn{min-height:38px;padding:6px 11px;font-size:.84rem}" +
+    ".kv-cyc{display:grid;grid-template-columns:auto 1fr 140px;gap:6px 8px;align-items:center}" +
+    ".kv-cyc-l{font-size:.84rem;font-weight:700;white-space:nowrap}" +
+    ".kv-cyc select,.kv-cyc input{min-width:0;box-sizing:border-box;padding:8px;border:1px solid #d5dbe0;border-radius:10px;font:inherit;font-size:15px;background:#fff}" +
     ".kv-hintbox{padding:10px 12px;border:1px solid #ecd9a8;border-radius:12px;background:#fffaf0}" +
     ".kv-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}" +
     ".kv-pickbtn{display:inline-flex;align-items:center;gap:8px}" +
@@ -606,7 +638,7 @@
     ".kv-wrm{margin-left:auto;min-width:40px;min-height:38px;border:0;border-radius:8px;background:#fdecec;color:#a02f2f;font-weight:800;cursor:pointer}" +
     ".kv-sheet-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}" +
     ".kv-sheet-foot strong{font-size:.95rem}" +
-    "@media (max-width:600px){.kv-card{padding:14px}.kv-form{grid-template-columns:1fr}.kv-overlay{padding:0;align-items:stretch}.kv-sheet{max-height:100vh;height:100%;border-radius:0}.kv-actions .btn{flex:1}}";
+    "@media (max-width:600px){.kv-cyc{grid-template-columns:1fr 1fr}.kv-cyc-l{grid-column:1/-1;margin-top:4px}.kv-card{padding:14px}.kv-form{grid-template-columns:1fr}.kv-overlay{padding:0;align-items:stretch}.kv-sheet{max-height:100vh;height:100%;border-radius:0}.kv-actions .btn{flex:1}}";
 
   document.head.appendChild(css);
 
@@ -1262,6 +1294,19 @@
       '<p class="kv-hint" id="kvLocInfo">Aktuellen Standort übernehmen, wenn du vor dem Haus stehst – oder die Adresse über OpenStreetMap suchen (Internet nötig, die Adresse wird dabei an OpenStreetMap gesendet).</p></div>' +
       '<div class="field"><label for="kvTb">Standard-Fahrtzeit vorher (Min.)</label><input id="kvTb" type="number" min="0" max="240" step="5" inputmode="numeric" placeholder="0"></div>' +
       '<div class="field"><label for="kvTa">Standard-Fahrtzeit nachher (Min.)</label><input id="kvTa" type="number" min="0" max="240" step="5" inputmode="numeric" placeholder="0"></div>' +
+      '<div class="field wide"><label>🔁 Intervalle <span class="kv-hint" style="font-weight:600">(wie oft ist was fällig – daraus entsteht die Liste „Fällig“ unter Aufgaben)</span></label>' +
+      '<div class="kv-cyc">' +
+      CYC_WORKS.map(function (w) {
+        return (
+          '<span class="kv-cyc-l">' + w[1] + "</span>" +
+          '<select data-cyc="' + w[0] + '" aria-label="Intervall ' + w[1] + '">' +
+          CYC_OPTS.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("") +
+          "</select>" +
+          '<input type="date" data-last="' + w[0] + '" aria-label="zuletzt gemacht am – ' + w[1] + '" title="zuletzt gemacht am">'
+        );
+      }).join("") +
+      "</div>" +
+      '<p class="kv-hint">Das Datum rechts ist „zuletzt gemacht am“. Erledigte Termine in der App zählen automatisch mit.</p></div>' +
       '<div class="field wide"><label for="kvBoss">Bemerkung für den Chef (nur im Chef-Ausdruck)</label>' +
       '<textarea id="kvBoss" rows="2" placeholder="z. B. zahlt immer bar, Rechnung immer per Post …"></textarea></div>' +
       "</div>" +
@@ -1392,6 +1437,20 @@
     f("kvNotes").value = k ? k.notes : "";
     f("kvHint").value = k ? k.hint || "" : "";
     f("kvBoss").value = k ? k.bossNote || "" : "";
+    CYC_WORKS.forEach(function (w) {
+      var sel = ov.querySelector('[data-cyc="' + w[0] + '"]');
+      var cur = k && k.cycle && k.cycle[w[0]] ? Number(k.cycle[w[0]]) : 0;
+
+      if (cur && !CYC_OPTS.some(function (o) { return o[0] === cur; })) {
+        var op = document.createElement("option");
+        op.value = String(cur);
+        op.textContent = "alle " + cur + " Monate";
+        sel.appendChild(op);
+      }
+
+      sel.value = String(cur);
+      ov.querySelector('[data-last="' + w[0] + '"]').value = (k && k.last && k.last[w[0]]) || "";
+    });
     /* Wunschzeiten: im Editor "" statt 00:00 / 23:59 anzeigen (offen) */
     var wishes = cleanWishes(k && k.wishes).map(function (r) {
       return { days: r.days.slice(), from: r.from === "00:00" ? "" : r.from, to: r.to === "23:59" ? "" : r.to };
@@ -1656,6 +1715,18 @@
           lon: coord(f("kvLon").value, 180),
           travelBefore: Math.max(0, Math.min(240, Math.round(Number(f("kvTb").value) || 0))),
           travelAfter: Math.max(0, Math.min(240, Math.round(Number(f("kvTa").value) || 0))),
+          cycle: cleanCycle(
+            CYC_WORKS.reduce(function (o, w) {
+              o[w[0]] = ov.querySelector('[data-cyc="' + w[0] + '"]').value;
+              return o;
+            }, {})
+          ),
+          last: cleanLast(
+            CYC_WORKS.reduce(function (o, w) {
+              o[w[0]] = ov.querySelector('[data-last="' + w[0] + '"]').value;
+              return o;
+            }, {})
+          ),
           created: k ? k.created : new Date().toISOString(),
           updated: new Date().toISOString()
         };
@@ -2222,6 +2293,7 @@
       return kunden.slice().sort(custCmp);
     },
     get: byId,
+    cycleWorks: CYC_WORKS,
     /* Kunden-Bearbeitung von außen öffnen (z. B. aus einem Termin); onSaved(rec) nach dem Speichern */
     edit: function (id, onSaved) {
       var c = byId(id);
