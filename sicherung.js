@@ -364,5 +364,74 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
 
+  /* Dezenter Hinweis, wenn die letzte Sicherung älter als 7 Tage ist (oder nie gemacht wurde) */
+  var SNOOZE_KEY = "sp-sicherung-snooze";
+
+  function ymd(d) {
+    return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  }
+
+  function showBar() {
+    try {
+      if (document.getElementById("spBackupBar")) return;
+
+      var sum = summary(collect());
+      var last = localStorage.getItem(LAST_KEY);
+      var age = last ? (Date.now() - new Date(last).getTime()) / 86400000 : Infinity;
+
+      if (!(sum.termine + sum.kunden + sum.projekte > 0 && age > 7)) return;
+
+      var snooze = localStorage.getItem(SNOOZE_KEY);
+
+      if (snooze && snooze > ymd(new Date())) return;
+
+      var nav = document.querySelector(".main-nav");
+
+      if (!nav || !nav.parentNode) return;
+
+      var st = document.createElement("style");
+
+      st.textContent =
+        "#spBackupBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#fff7ea;border:1px solid #ecd9a8;color:#6b4a12;font-size:.86rem}" +
+        "#spBackupBar span{flex:1 1 200px}" +
+        "#spBackupBar button{border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}" +
+        "#spBackupBar .go{background:#1f2a33;color:#fff}" +
+        "#spBackupBar .no{background:transparent;color:#6b4a12;font-size:1rem;padding:6px 8px}";
+      document.head.appendChild(st);
+
+      var bar = document.createElement("div");
+
+      bar.id = "spBackupBar";
+      bar.setAttribute("role", "status");
+      bar.innerHTML =
+        "<span>\u{1F4BE} " +
+        (last ? "Letzte Sicherung vor " + Math.floor(age) + " Tagen." : "Noch nie gesichert.") +
+        " Deine Daten liegen nur auf diesem Gerät.</span>" +
+        '<button type="button" class="go">Jetzt sichern</button>' +
+        '<button type="button" class="no" aria-label="Später erinnern" title="Später erinnern">\u2715</button>';
+
+      bar.querySelector(".go").addEventListener("click", function () {
+        bar.remove();
+        setOpen(true);
+      });
+
+      bar.querySelector(".no").addEventListener("click", function () {
+        var d = new Date();
+
+        d.setDate(d.getDate() + 2);
+
+        try {
+          localStorage.setItem(SNOOZE_KEY, ymd(d));
+        } catch (e) {}
+
+        bar.remove();
+      });
+
+      nav.parentNode.insertBefore(bar, nav.nextSibling);
+    } catch (e) {}
+  }
+
+  setTimeout(showBar, 900);
+
   window.SPSicherung = { backup: backupAll, collect: collect, summary: summary, open: function () { setOpen(true); } };
 })();
