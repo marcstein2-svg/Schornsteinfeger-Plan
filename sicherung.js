@@ -392,8 +392,10 @@
       var st = document.createElement("style");
 
       st.textContent =
-        "#spBackupBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#fff7ea;border:1px solid #ecd9a8;color:#6b4a12;font-size:.86rem}" +
-        "#spBackupBar span{flex:1 1 200px}" +
+        "@keyframes sgBarIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}" +
+        "#spBackupBar{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin:2px 0 10px;padding:6px 6px 6px 12px;border-radius:12px;background:#fff7ea;border:1px solid #ecd9a8;color:#6b4a12;font-size:.84rem;animation:sgBarIn .3s ease-out}" +
+        "#spBackupBar .bb-t{flex:1 1 auto;min-width:0}" +
+        "@media (max-width:600px){#spBackupBar{font-size:.8rem;margin:0 0 8px}#spBackupBar .bb-l{display:none}}" +
         "#spBackupBar button{border:0;border-radius:8px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}" +
         "#spBackupBar .go{background:#1f2a33;color:#fff}" +
         "#spBackupBar .no{background:transparent;color:#6b4a12;font-size:1rem;padding:6px 8px}";
@@ -404,10 +406,10 @@
       bar.id = "spBackupBar";
       bar.setAttribute("role", "status");
       bar.innerHTML =
-        "<span>\u{1F4BE} " +
+        '<span class="bb-t">\u{1F4BE} ' +
         (last ? "Letzte Sicherung vor " + Math.floor(age) + " Tagen." : "Noch nie gesichert.") +
-        " Deine Daten liegen nur auf diesem Gerät.</span>" +
-        '<button type="button" class="go">Jetzt sichern</button>' +
+        '<span class="bb-l"> Deine Daten liegen nur auf diesem Gerät.</span></span>' +
+        '<button type="button" class="go">Sichern</button>' +
         '<button type="button" class="no" aria-label="Später erinnern" title="Später erinnern">\u2715</button>';
 
       bar.querySelector(".go").addEventListener("click", function () {
