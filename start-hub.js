@@ -13,6 +13,14 @@
 
   var FUNCTIONS = [
     {
+      id: "home",
+      icon: "\u{1F3E0}",
+      title: "Startseite",
+      nav: "Start",
+      text: "Was die App kann, Feedback",
+      show: ["#homeView"]
+    },
+    {
       id: "termine",
       icon: "\u{1F4CB}",
       title: "Planung & Termine",
@@ -83,6 +91,8 @@
   var LAST_KEY = "sp-letzte-ansicht";
 
   var ALIAS = {
+    start: "home",
+    startseite: "home",
     "planung-termine": "termine",
     terminplanung: "termine",
     planung: "leistung",
@@ -100,8 +110,76 @@
     return;
   }
 
-  /* Die frühere Startseite (Werbetext) wird nicht mehr gebraucht */
-  if (hero) hero.classList.add("hub-hide");
+  /* ============================================================
+     STARTSEITE (über das Logo erreichbar)
+     ============================================================ */
+  var HOME_FEATURES = [
+    ["termine", "\u{1F4CB}", "Planung & Termine", "Kalender mit Tages- und Wochenansicht, automatische Terminplanung mit Fahrtroute, Anmeldung per Zettel oder WhatsApp, Quittungen und Kasse."],
+    ["aufgaben", "\u2705", "Aufgaben & Auswertung", "Wer ist fällig, wer war nicht da, Auffälligkeiten mit Foto, Fortschritt der Restelisten, Wochen- und Monatsauswertung, Arbeitszeit."],
+    ["kunden", "\u{1F465}", "Kundenverwaltung", "Kunden mit Kundennummer und Hinweisen für unterwegs, Kehr- und Messintervalle – auch für ganze Orte – und Restelisten aus PDF oder Foto einlesen."],
+    ["leistung", "\u{1F9F9}", "Leistung & Übersicht", "Jahresplanung mit Soll/Ist-Vergleich, freie Tage, Feiertage je Bundesland und Historie."],
+    ["luftverbund", "\u{1F525}", "Luftverbund", "Verbrennungsluftversorgung nach TRGI 2018 berechnen – Schutzziel 1 und 2."],
+    ["vdi", "\u{1F4D0}", "Schornsteinhöhe", "Mündungshöhe und Rezirkulationszone nach VDI 3781 Blatt 4 – mit Skizze und PDF."]
+  ];
+  var FEEDBACK_MAIL = "kontakt@schornstein-planer.de";
+
+  var homeView = document.getElementById("homeView");
+
+  if (!homeView) {
+    homeView = document.createElement("section");
+    homeView.id = "homeView";
+    home.insertBefore(homeView, home.firstChild);
+  }
+
+  if (hero) {
+    hero.classList.remove("hub-hide");
+    homeView.appendChild(hero);
+
+    var heroContent = hero.querySelector(".hero-content");
+
+    if (heroContent) {
+      heroContent.innerHTML =
+        '<span class="eyebrow">\u{1F525} Für das Schornsteinfeger-Handwerk</span>' +
+        "<h1>Deine Termine.<br>Deine Kunden.<br>Dein Überblick.</h1>" +
+        "<p>Der Schornstein Planer erleichtert die Arbeit unterwegs: Termine planen und anmelden, Kunden verwalten, " +
+        "sehen was fällig ist – und Luftverbund oder Schornsteinhöhe direkt vor Ort berechnen.</p>" +
+        '<div class="home-cta">' +
+        '<a class="btn btn-gold" href="#termine" data-hub="termine">\u{1F4CB} Zu den Terminen</a>' +
+        '<button type="button" class="btn btn-light" data-home="menu">\u2630 Alle Funktionen</button>' +
+        "</div>";
+    }
+  }
+
+  var homeMore = document.createElement("div");
+
+  homeMore.className = "home-more";
+  homeMore.innerHTML =
+    '<h2 class="home-h">Was die App kann</h2>' +
+    '<div class="home-grid">' +
+    HOME_FEATURES.map(function (f, i) {
+      return (
+        '<a class="home-card" href="#' + f[0] + '" data-hub="' + f[0] + '" style="--i:' + i + '">' +
+        '<span class="home-ic" aria-hidden="true">' + f[1] + "</span>" +
+        "<span><strong>" + f[2] + "</strong><p>" + f[3] + '</p><span class="home-go">Öffnen \u2192</span></span>' +
+        "</a>"
+      );
+    }).join("") +
+    "</div>" +
+    '<div class="home-tips">' +
+    '<div style="--i:6"><span aria-hidden="true">\u2630</span><p><strong>Menü</strong>Oben über das Menü wechselst du zwischen allen Funktionen. Über das Logo kommst du hierher zurück.</p></div>' +
+    '<div style="--i:7"><span aria-hidden="true">\u{1F512}</span><p><strong>Deine Daten</strong>liegen verschlüsselt nur auf diesem Gerät, nicht auf einem Server.</p></div>' +
+    '<div style="--i:8"><span aria-hidden="true">\u{1F4BE}</span><p><strong>Sicherung</strong>Speichere regelmäßig eine Kopie über „Sicherung“ oben rechts.</p></div>' +
+    "</div>" +
+    '<div class="home-fb" style="--i:9">' +
+    '<span class="home-fb-ic" aria-hidden="true">\u{1F4AC}</span>' +
+    "<div><h3>Feedback & Verbesserungsvorschläge</h3>" +
+    "<p>Die App wird laufend weiterentwickelt. Hast du eine Idee, fehlt dir etwas oder ist dir ein Fehler aufgefallen? " +
+    "Ich freue mich über jede Rückmeldung und jeden Verbesserungsvorschlag.</p>" +
+    '<div class="home-fb-b">' +
+    '<a class="btn btn-gold" id="homeMail" href="mailto:' + FEEDBACK_MAIL + "?subject=" + encodeURIComponent("Feedback zum Schornstein Planer") + '">\u2709\uFE0F ' + FEEDBACK_MAIL + "</a>" +
+    '<button type="button" class="btn home-copy" data-home="copy">Adresse kopieren</button>' +
+    "</div></div></div>";
+  homeView.appendChild(homeMore);
 
   /* Jahresplanung vor Leistung einordnen */
   var pl = document.getElementById("planung");
@@ -245,6 +323,50 @@
     ".site-header .main-nav .legal-button{padding:7px 7px;font-size:.76rem}" +
     "}" +
 
+    /* --- Logo führt zur Startseite --- */
+    ".site-header .brand-logo[data-hub],.site-header .brand-text[data-hub]{cursor:pointer}" +
+    ".site-header .brand-logo{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease}" +
+    ".site-header .brand-logo:hover{transform:translateY(-1px) rotate(-5deg) scale(1.05);box-shadow:0 8px 20px rgba(0,0,0,.28)}" +
+    ".site-header .brand-logo:active{transform:scale(.94)}" +
+    ".site-header .brand-logo:focus-visible{outline:2px solid #fff;outline-offset:3px}" +
+
+    /* --- Startseite --- */
+    "#homeView .hero{margin-bottom:24px}" +
+    ".home-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}" +
+    ".home-cta .btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;cursor:pointer}" +
+    ".home-h{margin:4px 0 12px;font-size:1.15rem;letter-spacing:-.01em}" +
+    ".home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;margin-bottom:20px}" +
+    ".home-card{display:flex;gap:14px;align-items:flex-start;padding:16px;background:var(--card,#fff);border:1px solid var(--border);border-radius:16px;box-shadow:0 2px 10px rgba(20,25,30,.04);color:var(--text);text-decoration:none;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease,border-color .2s ease}" +
+    ".home-card:hover{transform:translateY(-2px);border-color:#e6d6ad;box-shadow:0 10px 26px rgba(20,25,30,.09)}" +
+    ".home-card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}" +
+    ".home-ic{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:#f3ecdb;font-size:1.25rem;transition:transform .22s cubic-bezier(.2,.8,.2,1)}" +
+    ".home-card:hover .home-ic{transform:scale(1.08) rotate(-4deg)}" +
+    ".home-card strong{display:block;font-size:1rem;margin-bottom:3px}" +
+    ".home-card p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.45}" +
+    ".home-go{display:inline-block;margin-top:8px;font-size:.8rem;font-weight:800;color:#8a6420;transition:transform .2s ease}" +
+    ".home-card:hover .home-go{transform:translateX(3px)}" +
+    ".home-tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:20px}" +
+    ".home-tips>div{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#f7f8f9;border:1px solid var(--border)}" +
+    ".home-tips span{font-size:1.15rem;line-height:1.3}" +
+    ".home-tips p{margin:0;font-size:.85rem;color:var(--muted);line-height:1.45}" +
+    ".home-tips strong{display:block;color:var(--text);font-size:.9rem;margin-bottom:1px}" +
+    ".home-fb{display:flex;gap:16px;align-items:flex-start;padding:20px;border-radius:18px;background:linear-gradient(135deg,#20252b 0%,#2d353d 100%);color:#fff;margin-bottom:8px;box-shadow:0 10px 28px rgba(20,25,30,.16)}" +
+    ".home-fb h3{margin:2px 0 6px;font-size:1.1rem;color:#fff}" +
+    ".home-fb p{margin:0 0 14px;color:#cfd5da;font-size:.9rem;line-height:1.55}" +
+    ".home-fb-ic{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:13px;background:var(--gold);font-size:1.35rem}" +
+    ".home-fb-b{display:flex;gap:8px;flex-wrap:wrap}" +
+    ".home-fb-b .btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;cursor:pointer}" +
+    ".home-copy{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)}" +
+    ".home-copy:hover{background:rgba(255,255,255,.1)}" +
+    ".home-in .home-card,.home-in .home-tips>div,.home-in .home-fb{animation:spFadeUp .4s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i) * 45ms + 80ms)}" +
+    ".sp-toast{position:fixed;left:12px;right:12px;bottom:24px;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:#1f2a33;color:#fff;padding:10px 16px;border-radius:12px;z-index:10050;font-size:.9rem;box-shadow:0 8px 28px rgba(0,0,0,.28);animation:spFadeUp .22s ease-out}" +
+    "@media (max-width:600px){.home-fb{flex-direction:column;gap:12px;padding:18px}.home-fb-b .btn{flex:1 1 100%;justify-content:center}.home-cta .btn{flex:1 1 auto;justify-content:center}}" +
+
+    /* --- Menü: Fußzeile zur Startseite --- */
+    ".sp-mfoot{display:flex;align-items:center;gap:8px;margin:8px 2px 0;padding:10px 10px 4px;border-top:1px solid var(--border);color:var(--muted);font-size:.82rem;font-weight:700;text-decoration:none;border-radius:0 0 10px 10px}" +
+    ".sp-mfoot:hover,.sp-mfoot:focus-visible{color:var(--text);outline:none}" +
+    ".sp-mfoot.on{color:#8a6420}" +
+
     /* --- Termine am Handy kompakter --- */
     ".sp-lbl-s{display:none}" +
     "@media (max-width:600px){" +
@@ -285,7 +407,7 @@
     "details.sp-collapse:not(.sp-fixed)[open]>.sp-collapse-body{animation:spFade .22s ease-out}" +
     ".btn:active:not(:disabled){transform:scale(.97)}" +
     "@media (prefers-reduced-motion:reduce){" +
-    ".hub-enter,.sp-menu,.sp-mi,.sp-menu-bg,.sp-menu-dot,.sp-burger i,.sp-mi-ic,.sp-modal-backdrop,.sp-modal,.kv-overlay,.kv-sheet,.au-bg,.au-sheet,.legal-dropdown,.sg-dropdown,.sp-toolmore-menu,.kv-tools,.sp-collapse-body,#spBackupBar{animation:none!important;transition:none!important}" +
+    ".home-card,.home-tips>div,.home-fb,.home-ic,.home-go,.brand-logo,.sp-toast,.hub-enter,.sp-menu,.sp-mi,.sp-menu-bg,.sp-menu-dot,.sp-burger i,.sp-mi-ic,.sp-modal-backdrop,.sp-modal,.kv-overlay,.kv-sheet,.au-bg,.au-sheet,.legal-dropdown,.sg-dropdown,.sp-toolmore-menu,.kv-tools,.sp-collapse-body,#spBackupBar{animation:none!important;transition:none!important}" +
     "}";
 
   document.head.appendChild(css);
@@ -355,6 +477,7 @@
         "</div>"
       );
     }).join("") +
+    '<a class="sp-mfoot" role="menuitem" href="#home" data-hub="home"><span aria-hidden="true">\u{1F3E0}</span> Startseite – was die App kann · Feedback</a>' +
     "</div>";
 
   nav.insertBefore(wrap, nav.firstChild);
@@ -444,7 +567,7 @@
       if (sd) sd.hidden = true;
       if (sb) sb.setAttribute("aria-expanded", "false");
 
-      var first = menu.querySelector(".sp-mi.on") || menu.querySelector(".sp-mi");
+      var first = menu.querySelector(".sp-mi.on,.sp-mfoot.on") || menu.querySelector(".sp-mi");
 
       setTimeout(function () {
         if (first && isOpen()) first.focus({ preventScroll: true });
@@ -478,12 +601,81 @@
     }
 
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      var items = Array.prototype.slice.call(menu.querySelectorAll(".sp-mi"));
+      var items = Array.prototype.slice.call(menu.querySelectorAll(".sp-mi,.sp-mfoot"));
       var i = items.indexOf(document.activeElement);
 
       e.preventDefault();
       i = e.key === "ArrowDown" ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
       items[i].focus();
+    }
+  });
+
+  /* Logo und Name in der Kopfzeile führen zur Startseite */
+  var logo = document.querySelector(".brand-logo");
+
+  if (logo) {
+    logo.removeAttribute("aria-hidden");
+    logo.setAttribute("role", "link");
+    logo.setAttribute("tabindex", "0");
+    logo.setAttribute("aria-label", "Startseite");
+    logo.setAttribute("title", "Startseite");
+    logo.setAttribute("data-hub", "home");
+    logo.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        go("home");
+      }
+    });
+  }
+
+  if (brandText) {
+    brandText.setAttribute("data-hub", "home");
+    brandText.setAttribute("title", "Startseite");
+  }
+
+  function toast(msg) {
+    var t = document.createElement("div");
+
+    t.className = "sp-toast";
+    t.setAttribute("role", "status");
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 2600);
+  }
+
+  homeView.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-home]");
+
+    if (!b) return;
+
+    var what = b.getAttribute("data-home");
+
+    if (what === "menu") {
+      window.scrollTo(0, 0);
+      setTimeout(function () { setMenu(true); }, 0);
+    } else if (what === "copy") {
+      var done = function () { toast("E-Mail-Adresse kopiert"); };
+      var fallback = function () {
+        var ta = document.createElement("textarea");
+
+        ta.value = FEEDBACK_MAIL;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (err) {
+          toast(FEEDBACK_MAIL);
+        }
+
+        ta.remove();
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(FEEDBACK_MAIL).then(done, fallback);
+      else fallback();
     }
   });
 
@@ -499,6 +691,8 @@
   function lastView() {
     try {
       var v = localStorage.getItem(LAST_KEY);
+
+      if (v === null) return "home";   /* allererster Start: Startseite zeigen */
 
       return find(v) ? v : DEFAULT_VIEW;
     } catch (e) {
@@ -538,6 +732,12 @@
 
     if (changed && current !== null) f.els.forEach(animate);
 
+    if (f.id === "home" && changed) {
+      homeView.classList.remove("home-in");
+      void homeView.offsetWidth;
+      homeView.classList.add("home-in");
+    }
+
     current = f.id;
 
     if (f.id === "termine") {
@@ -549,7 +749,7 @@
     cur.innerHTML = '<span aria-hidden="true">' + f.icon + "</span><b>" + esc(f.nav || f.title) + "</b>";
     btn.setAttribute("aria-label", "Menü öffnen – aktuell: " + f.title);
 
-    menu.querySelectorAll(".sp-mi").forEach(function (a) {
+    menu.querySelectorAll(".sp-mi,.sp-mfoot").forEach(function (a) {
       var on = a.getAttribute("data-hub") === f.id;
 
       a.classList.toggle("on", on);
