@@ -2043,14 +2043,48 @@
     };
   }
 
+  /* Import ergänzt die Liste: Kunden, deren Kundennummer schon vorhanden ist, werden übersprungen
+     (auch doppelte Nummern innerhalb der Datei). Vorhandene Kunden werden nie verändert oder ersetzt. */
   function importData(obj) {
     if (!obj || !Array.isArray(obj.kunden)) return false;
 
-    kunden = obj.kunden.map(clean).filter(Boolean);
-    persist();
-    refreshAll();
+    var have = {};
+    var res = { total: obj.kunden.length, added: 0, skipped: 0, invalid: 0 };
+    var add = [];
 
-    return true;
+    kunden.forEach(function (k) {
+      have[k.nr] = true;
+    });
+
+    obj.kunden.forEach(function (raw) {
+      var c = clean(raw);
+
+      if (!c) {
+        res.invalid++;
+        return;
+      }
+
+      if (have[c.nr]) {
+        res.skipped++;
+        return;
+      }
+
+      have[c.nr] = true;
+
+      /* neue ID, falls die ID der Datei schon vergeben ist */
+      if (kunden.some(function (k) { return k.id === c.id; }) || add.some(function (k) { return k.id === c.id; })) c.id = uid();
+
+      add.push(c);
+      res.added++;
+    });
+
+    if (add.length) {
+      kunden = kunden.concat(add);
+      persist();
+      refreshAll();
+    }
+
+    return res;
   }
 
   async function shareOrDownload(blob, name) {
@@ -2098,7 +2132,7 @@
     "<p>Kunden anlegen und suchen – Auswahl nach Ort, Straße und Hausnummer. " +
     "Im Terminplaner und im Luftverbund-Rechner werden Name und Adresse direkt übernommen.</p></div>" +
     '<div class="kv-tools">' +
-    '<label class="btn btn-light" for="kvImport" style="cursor:pointer" title="Kundenliste aus einer Datei übernehmen (die Gesamtsicherung findest du oben im Menü „Datensicherung“)">Kundenliste importieren</label>' +
+    '<label class="btn btn-light" for="kvImport" style="cursor:pointer" title="Kunden aus einer Datei hinzufügen. Kunden mit bereits vorhandener Kundennummer werden übersprungen. (Die Gesamtsicherung findest du oben im Menü „Datensicherung“)">Kundenliste importieren</label>' +
     '<input id="kvImport" type="file" accept="application/json,.json" hidden>' +
     "</div></div>" +
     '<div class="kv-prog" id="kvProg" role="group" aria-label="Programm"></div>' +
@@ -2156,19 +2190,15 @@
           throw new Error("Ungültig");
         }
 
-        if (
-          !confirm(
-            "Die aktuelle Kundenliste (" +
-              kunden.length +
-              " Kunden) wird durch die Datei (" +
-              obj.kunden.length +
-              " Kunden) ersetzt. Fortfahren?"
-          )
-        ) {
-          return;
-        }
+        var r = importData(obj);
 
-        importData(obj);
+        alert(
+          r.added +
+            (r.added === 1 ? " Kunde" : " Kunden") +
+            " neu hinzugefügt." +
+            (r.skipped ? "\n" + r.skipped + " übersprungen (Kundennummer ist schon vorhanden)." : "") +
+            (r.invalid ? "\n" + r.invalid + " ohne gültige Kundennummer ignoriert." : "")
+        );
       } catch (err) {
         alert("Die Kundendatei konnte nicht eingelesen werden.");
       } finally {
