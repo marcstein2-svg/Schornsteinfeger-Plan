@@ -1167,6 +1167,29 @@
       font-size: .75rem;
     }
 
+    /* Leistungshistorie: einklappbar */
+    .hist-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .hist-tools .hist-count { flex: 1 1 160px; color: var(--muted); font-size: .82rem; font-weight: 700; }
+    .hist-month { border: 1px solid var(--border); border-radius: 12px; background: #fff; margin-bottom: 8px; overflow: hidden; }
+    .hist-month > summary, .hist-day > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .hist-month > summary::-webkit-details-marker, .hist-day > summary::-webkit-details-marker { display: none; }
+    .hist-month > summary { padding: 12px 14px; font-size: .98rem; }
+    .hist-month > summary::before, .hist-day > summary::before { content: ""; width: 7px; height: 7px; flex: 0 0 7px; border-right: 2px solid #6c757d; border-bottom: 2px solid #6c757d; transform: rotate(-45deg); transition: transform .2s ease; margin: 0 2px; }
+    .hist-month[open] > summary::before, .hist-day[open] > summary::before { transform: rotate(45deg); }
+    .hist-month > summary:hover, .hist-day > summary:hover { background: #f7f8f9; }
+    .hist-t { font-weight: 800; flex: 1 1 auto; }
+    .hist-s { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+    .hist-s strong { color: var(--text); }
+    .hist-days { padding: 0 10px 10px; display: grid; gap: 6px; }
+    .hist-day { border: 1px solid var(--border); border-radius: 10px; background: #fafbfb; }
+    .hist-day > summary { padding: 9px 12px; font-size: .9rem; border-radius: 10px; }
+    .hist-day .hist-t { font-weight: 700; }
+    .hist-list { padding: 0 8px 8px; gap: 6px; }
+    .hist-list .list-item { background: #fff; padding: 9px 11px; }
+    @keyframes histOpen { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+    .hist-anim[open] > .hist-days, .hist-anim[open] > .hist-list { animation: histOpen .2s ease-out; }
+    @media (prefers-reduced-motion: reduce) { .hist-anim[open] > .hist-days, .hist-anim[open] > .hist-list { animation: none; } .hist-month > summary::before, .hist-day > summary::before { transition: none; } }
+
     .empty {
       padding: 20px 10px;
       background: #f7f8f9;
@@ -7154,12 +7177,54 @@
 
   }
 
+  /* Leistungshistorie: nach Monat und Tag gruppiert und einklappbar.
+     Monate/Tage neueste zuerst (umschaltbar), innerhalb eines Tages nach Uhrzeit. */
+  const HIST_ORDER_KEY = "sp-historie-reihenfolge";
+  const histOpen = new Set();
+  let histBound = false;
+
+  function histOrderNewest() {
+    try { return localStorage.getItem(HIST_ORDER_KEY) !== "alt"; } catch (e) { return true; }
+  }
+
   function renderHistory() {
 
     const container =
       document.getElementById(
         "historyList"
       );
+
+    if (!histBound) {
+      histBound = true;
+      /* Auf-/Zuklappen merken, damit es beim Neuzeichnen erhalten bleibt */
+      container.addEventListener("toggle", e => {
+        const d = e.target;
+        const key = d && d.dataset ? d.dataset.hist : "";
+        if (!key) return;
+        if (d.open) {
+          histOpen.add(key);
+          d.classList.add("hist-anim");
+          setTimeout(() => d.classList.remove("hist-anim"), 300);
+        } else histOpen.delete(key);
+        renderHistoryTools();
+      }, true);
+      container.addEventListener("click", e => {
+        const o = e.target.closest("[data-hist-order]");
+        if (o) {
+          try { localStorage.setItem(HIST_ORDER_KEY, histOrderNewest() ? "alt" : "neu"); } catch (err) {}
+          renderHistory();
+          return;
+        }
+        const t = e.target.closest("[data-hist-toggle]");
+        if (t) {
+          const months = container.querySelectorAll("details.hist-month");
+          const anyClosed = Array.from(months).some(m => !m.open);
+          months.forEach(m => { m.open = anyClosed; });
+          if (!anyClosed) container.querySelectorAll("details.hist-day").forEach(d => { d.open = false; });
+          renderHistoryTools();
+        }
+      });
+    }
 
     const all = allEntries(plan);
 
@@ -7181,72 +7246,87 @@
 
     }
 
-    const entries =
-      [...all]
-        .sort(
-          (a, b) =>
-            b.date.localeCompare(
-              a.date
-            )
-        );
+    const newest = histOrderNewest();
+    const timeOf = e => {
+      const m = /Termin (\d{1,2}:\d{2})/.exec(e.note || "");
+      return m ? m[1].padStart(5, "0") : (e.auto ? "99:99" : "00:00");
+    };
+    const sum = list => list.reduce((n, e) => n + Number(e.amount || 0), 0);
+    const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+    const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 
-    container.innerHTML =
-      entries
-        .map(
-          entry => `
+    /* Monate → Tage → Einträge */
+    const byMonth = new Map();
+    all.forEach(e => {
+      const d = String(e.date || ""), m = d.slice(0, 7);
+      if (!byMonth.has(m)) byMonth.set(m, new Map());
+      const days = byMonth.get(m);
+      if (!days.has(d)) days.set(d, []);
+      days.get(d).push(e);
+    });
+    const cmp = (x, y) => (newest ? y.localeCompare(x) : x.localeCompare(y));
 
+    /* Beim ersten Anzeigen ist der aktuellste Monat offen (Tage zugeklappt) */
+    if (!histOpen.size && !container.dataset.histInit) {
+      container.dataset.histInit = "1";
+      const latest = Array.from(byMonth.keys()).sort().pop();
+      if (latest) histOpen.add("m" + latest);
+    }
+
+    const itemHtml = entry => `
             <div class="list-item">
-
               <div class="list-item-main">
-
-                <div class="list-item-title">
-
-                  ${formatDate(
-                    entry.date
-                  )}
-
-                  ·
-
-                  ${formatNumber(
-                    entry.amount
-                  )}
-
-                </div>
-
-                <div class="list-item-meta">
-
-                  ${
-                    entry.note
-                      ? escapeHtml(
-                          entry.note
-                        )
-                      : "Keine Notiz"
-                  }
-
-                </div>
-
+                <div class="list-item-title">${entry.auto ? escapeHtml((entry.note || "").replace(/^Termin\s*/, "")) : formatNumber(entry.amount) + " · eigene Eintragung"}</div>
+                <div class="list-item-meta">${entry.auto ? formatNumber(entry.amount) + " Leistung" : (entry.note ? escapeHtml(entry.note) : "Keine Notiz")}</div>
               </div>
-
               ${
                 entry.auto
                   ? `<span class="list-item-meta" style="white-space:nowrap">✔ aus Termin<br>(im Kalender änderbar)</span>`
-                  : `<button
-                class="btn btn-danger btn-small"
-                type="button"
-                data-delete-entry="${escapeHtml(entry.id)}"
-              >
-
-                Löschen
-
-              </button>`
+                  : `<button class="btn btn-danger btn-small" type="button" data-delete-entry="${escapeHtml(entry.id)}">Löschen</button>`
               }
+            </div>`;
 
-            </div>
+    const months = Array.from(byMonth.keys()).sort(cmp);
 
-          `
-        )
-        .join("");
+    container.innerHTML =
+      `<div class="hist-tools" id="histTools"></div>` +
+      months.map(m => {
+        const days = byMonth.get(m);
+        const dayKeys = Array.from(days.keys()).sort(cmp);
+        const mEntries = dayKeys.reduce((l, d) => l.concat(days.get(d)), []);
+        const [yy, mm] = m.split("-");
+        return `
+        <details class="hist-month" data-hist="m${m}"${histOpen.has("m" + m) ? " open" : ""}>
+          <summary><span class="hist-t">${MONTHS[Number(mm) - 1] || m} ${yy}</span><span class="hist-s">${mEntries.length} ${mEntries.length === 1 ? "Eintrag" : "Einträge"} · ${dayKeys.length} ${dayKeys.length === 1 ? "Tag" : "Tage"} · <strong>${formatNumber(sum(mEntries))}</strong></span></summary>
+          <div class="hist-days">
+            ${dayKeys.map(d => {
+              const list = days.get(d).slice().sort((x, y) => timeOf(x).localeCompare(timeOf(y)));
+              const dt = parseDate(d);
+              return `
+            <details class="hist-day" data-hist="d${d}"${histOpen.has("d" + d) ? " open" : ""}>
+              <summary><span class="hist-t">${WD[dt.getDay()]}, ${formatDate(d)}</span><span class="hist-s">${list.length} ${list.length === 1 ? "Eintrag" : "Einträge"} · <strong>${formatNumber(sum(list))}</strong></span></summary>
+              <div class="list hist-list">${list.map(itemHtml).join("")}</div>
+            </details>`;
+            }).join("")}
+          </div>
+        </details>`;
+      }).join("");
 
+    renderHistoryTools();
+
+  }
+
+  function renderHistoryTools() {
+    const container = document.getElementById("historyList");
+    const tools = container && container.querySelector("#histTools");
+    if (!tools) return;
+    const months = container.querySelectorAll("details.hist-month");
+    const anyClosed = Array.from(months).some(m => !m.open);
+    const n = allEntries(plan).length;
+    tools.innerHTML =
+      `<span class="hist-count">${n} ${n === 1 ? "Eintrag" : "Einträge"} insgesamt</span>` +
+      `<button type="button" class="btn btn-light btn-small" data-hist-order>${histOrderNewest() ? "↓ Neueste zuerst" : "↑ Älteste zuerst"}</button>` +
+      `<button type="button" class="btn btn-light btn-small" data-hist-toggle>${anyClosed ? "Alle Monate aufklappen" : "Alles zuklappen"}</button>`;
   }
 
   /* =====================================================
