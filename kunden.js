@@ -428,6 +428,8 @@
       city: String(k.city || ""),
       phone: String(k.phone || ""),
       waReg: k.waReg === true || k.waReg === "true",
+      email: String(k.email || "").trim() || ((String(k.phone || "").match(/[^\s,;<>()]+@[^\s,;<>()]+\.[^\s,;<>()]+/) || [""])[0]),
+      mailReg: (k.mailReg === true || k.mailReg === "true") && !(k.waReg === true || k.waReg === "true"),
       group: String(k.group || "").trim().slice(0, 60),
       ownerAddr: String(k.ownerAddr || ""),
       notes: String(k.notes || ""),
@@ -677,7 +679,7 @@
 
     if (!s) return true;
 
-    var hay = [k.name, k.street, k.house, k.city, k.zip, k.phone, k.nr, k.hint]
+    var hay = [k.name, k.street, k.house, k.city, k.zip, k.phone, k.email, k.nr, k.hint]
       .join(" ")
       .toLowerCase();
 
@@ -1049,6 +1051,7 @@
         "</span>" +
         E(k.name || "(ohne Namen)") +
         (k.waReg ? " 💬" : "") +
+        (k.mailReg ? " 📧" : "") +
         (k.group ? " 🏘" : "") +
         aptTag(k) +
         "</strong>" +
@@ -1068,6 +1071,7 @@
         "</strong> · " +
         E(k.name || "(ohne Namen)") +
         (k.waReg ? " 💬" : "") +
+        (k.mailReg ? " 📧" : "") +
         (k.group ? " 🏘" : "") +
         aptTag(k) +
         '<span class="kv-sub">' +
@@ -1455,9 +1459,11 @@
       '<div class="field"><label for="kvHouse">Hausnummer</label><input id="kvHouse" type="text" autocomplete="off"></div>' +
       '<div class="field"><label for="kvZip">PLZ</label><input id="kvZip" type="text" inputmode="numeric" autocomplete="off"></div>' +
       '<div class="field"><label for="kvCity">Ort</label><input id="kvCity" type="text" autocomplete="off"></div>' +
-      '<div class="field wide"><label for="kvPhone">Telefon / E-Mail</label><input id="kvPhone" type="text" autocomplete="off"></div>' +
+      '<div class="field wide"><label for="kvPhone">Telefon</label><input id="kvPhone" type="text" inputmode="tel" autocomplete="off"></div>' +
+      '<div class="field wide"><label for="kvEmail">E-Mail</label><input id="kvEmail" type="email" inputmode="email" autocomplete="off" placeholder="name@beispiel.de"></div>' +
       '<div class="field wide kv-hintbox"><label class="kv-wa"><input type="checkbox" id="kvWa"><span>💬 Anmeldung immer per WhatsApp (statt Zettel)</span></label>' +
-      '<p class="kv-hint">Termine dieses Kunden kommen nicht in den Druckpool, sondern in den WhatsApp-Pool. Dafür oben die Handynummer eintragen.</p></div>' +
+      '<label class="kv-wa" style="margin-top:8px"><input type="checkbox" id="kvMail"><span>📧 Anmeldung immer per E-Mail (statt Zettel)</span></label>' +
+      '<p class="kv-hint">Termine dieses Kunden kommen nicht in den Druckpool, sondern in den WhatsApp- bzw. Mail-Pool. Dafür oben die Handynummer bzw. die E-Mail-Adresse eintragen.</p></div>' +
       '<div class="field wide kv-hintbox"><label for="kvGroup">🏘 Gruppe – mehrere Häuser desselben Kunden</label>' +
       '<input id="kvGroup" type="text" list="kvGroupList" maxlength="60" autocomplete="off" placeholder="z. B. Müller Hof (bei allen Häusern gleich eintragen)">' +
       '<datalist id="kvGroupList"></datalist>' +
@@ -1539,6 +1545,19 @@
     f("kvCity").value = k ? k.city : "";
     f("kvPhone").value = k ? k.phone : "";
     f("kvWa").checked = !!(k && k.waReg);
+    f("kvEmail").value = k ? k.email || "" : "";
+    f("kvMail").checked = !!(k && k.mailReg);
+    if (!ov._regBound) {
+      ov._regBound = true;
+      /* WhatsApp oder E-Mail – nur eins von beiden */
+      f("kvWa").addEventListener("change", function () { if (f("kvWa").checked) f("kvMail").checked = false; });
+      f("kvMail").addEventListener("change", function () {
+        if (f("kvMail").checked) {
+          f("kvWa").checked = false;
+          if (!f("kvEmail").value.trim()) f("kvEmail").focus();
+        }
+      });
+    }
     f("kvGroup").value = k ? k.group || "" : "";
 
     /* groupSel = die ANDEREN Häuser dieser Gruppe (ids); groupManual = per Hand gewählt (dann nicht mehr automatisch aus dem Namen gefüllt) */
@@ -1888,6 +1907,8 @@
           city: f("kvCity").value.trim(),
           phone: f("kvPhone").value.trim(),
           waReg: f("kvWa").checked,
+          email: f("kvEmail").value.trim(),
+          mailReg: f("kvMail").checked && !f("kvWa").checked,
           group: f("kvGroup").value.trim(),
           ownerAddr: f("kvOwner").value.trim(),
           notes: f("kvNotes").value.trim(),
@@ -2468,6 +2489,20 @@
     return true;
   }
 
+  /* E-Mail-Adresse eines Kunden ergänzen/ändern (z. B. aus dem Mail-Pool) */
+  function setEmail(id, email) {
+    var c = byId(id);
+
+    if (!c) return false;
+
+    kunden = kunden.map(function (x) {
+      return x.id === id ? Object.assign({}, x, { email: String(email || "").trim(), updated: new Date().toISOString() }) : x;
+    });
+    persist();
+    refreshAll();
+    return true;
+  }
+
   /* Fehlende Standorte nacheinander suchen (höchstens eine Anfrage pro Sekunde, wie von OpenStreetMap verlangt) */
   async function geocodeMissing(list, onProgress) {
     var todo = list.filter(function (c) {
@@ -2745,6 +2780,12 @@
     geocodeMissing: geocodeMissing,
     setLocation: setLocation,
     setPhone: setPhone,
+    setEmail: setEmail,
+    hasMail: function () {
+      return kunden.some(function (k) {
+        return k.mailReg;
+      });
+    },
     groupMembers: groupMembers,
     groupNames: groupNames,
     hasWa: function () {
