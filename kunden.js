@@ -1547,11 +1547,18 @@
     f("kvWa").checked = !!(k && k.waReg);
     f("kvEmail").value = k ? k.email || "" : "";
     f("kvMail").checked = !!(k && k.mailReg);
+    ov._mailTouched = false;
+    ov._mailWasEmpty = !(k && k.email);
     if (!ov._regBound) {
       ov._regBound = true;
+      /* Neue E-Mail-Adresse eingetragen → „per E-Mail anmelden“ vorschlagen (kann wieder abgehakt werden) */
+      f("kvEmail").addEventListener("input", function () {
+        if (ov._mailWasEmpty && !ov._mailTouched && !f("kvWa").checked) f("kvMail").checked = /@.+\./.test(f("kvEmail").value);
+      });
       /* WhatsApp oder E-Mail – nur eins von beiden */
-      f("kvWa").addEventListener("change", function () { if (f("kvWa").checked) f("kvMail").checked = false; });
+      f("kvWa").addEventListener("change", function () { ov._mailTouched = true; if (f("kvWa").checked) f("kvMail").checked = false; });
       f("kvMail").addEventListener("change", function () {
+        ov._mailTouched = true;
         if (f("kvMail").checked) {
           f("kvWa").checked = false;
           if (!f("kvEmail").value.trim()) f("kvEmail").focus();
@@ -1986,7 +1993,8 @@
     });
 
     setTimeout(function () {
-      f(isNew ? "kvName" : "kvNr").focus();
+      /* nur, wenn noch kein Feld angetippt wurde */
+      if (!ov.contains(document.activeElement)) f(isNew ? "kvName" : "kvNr").focus();
     }, 50);
   }
 
@@ -2781,6 +2789,22 @@
     setLocation: setLocation,
     setPhone: setPhone,
     setEmail: setEmail,
+    /* mehrere Kunden auf „per E-Mail anmelden“ stellen (aus dem Mail-Pool) */
+    setMailReg: function (ids, on) {
+      var set = {};
+
+      (ids || []).forEach(function (id) { set[id] = true; });
+      kunden = kunden.map(function (x) {
+        return set[x.id] ? Object.assign({}, x, { mailReg: !!on, waReg: on ? false : x.waReg, updated: new Date().toISOString() }) : x;
+      });
+      persist();
+      refreshAll();
+    },
+    hasEmail: function () {
+      return kunden.some(function (k) {
+        return !!k.email;
+      });
+    },
     hasMail: function () {
       return kunden.some(function (k) {
         return k.mailReg;
