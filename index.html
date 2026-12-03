@@ -1845,6 +1845,7 @@
     #spMailOpen.has-items { border-color: #2f6fb0; background: #eaf2fb; }
     #spMailModal [hidden], #spMailMsgModal [hidden] { display: none !important; }
     .sp-mail-to { display: flex; gap: 8px; align-items: flex-end; }
+    .sp-mail-cand { margin: 6px 0 12px; padding: 10px 12px; border-radius: 12px; background: #eaf2fb; border: 1px solid #c9dcf0; font-size: .86rem; line-height: 1.45; }
     .sp-mail-to .field { flex: 1; min-width: 0; }
     #spPoolOpen.has-items { border-color: #c79a42; background: #fff6df; }
     .sp-pool-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e3e7ea; }
@@ -4283,6 +4284,8 @@
     <h3 id="spMailTitle">📧 Mail-Pool</h3>
     <p class="sp-muted" style="margin:0 0 10px">Hier sammeln sich die Anmeldungen von Kunden, die per E-Mail angemeldet werden möchten (neue und verschobene Termine). Betreff und Text sind fertig formuliert, die E-Mail-Adresse liegt automatisch in der Zwischenablage – du sendest die Mail selbst aus deinem Mailprogramm.</p>
     <div id="spMailInfo" style="font-weight:700;margin-bottom:6px"></div>
+    <div id="spMailCand" class="sp-mail-cand" hidden><div id="spMailCandText"></div><button type="button" class="btn btn-light" id="spMailCandBtn" style="margin-top:8px;min-height:40px"></button>
+      <div class="sp-muted" style="margin-top:6px;font-size:.78rem">Oder einzeln beim Kunden: „📧 Anmeldung immer per E-Mail“ anhaken.</div></div>
     <div id="spMailList"></div>
     <div class="sp-modal-actions">
       <button class="btn btn-light" type="button" id="spMailClose">Schließen</button>
@@ -9103,13 +9106,22 @@
   function updateMailButton() {
     const b = $("spMailOpen"), c = $("spMailCount"); if (!b) return;
     const n = mailPending().length;
-    b.hidden = !(n > 0 || (window.SPKunden && window.SPKunden.hasMail && window.SPKunden.hasMail()));
+    const K = window.SPKunden;
+    b.hidden = !(n > 0 || (K && ((K.hasMail && K.hasMail()) || (K.hasEmail && K.hasEmail()))));
     c.textContent = String(n); c.hidden = !n;
     b.classList.toggle("has-items", n > 0);
   }
+  /* Kunden mit E-Mail-Adresse, die (noch) per Zettel angemeldet werden */
+  const mailCandidates = () => (window.SPKunden ? window.SPKunden.list().filter(k => k.email && !k.mailReg && !k.waReg) : []);
   function renderMailPool() {
-    const items = mailPending();
-    $("spMailInfo").textContent = items.length ? `${items.length} ${items.length === 1 ? "Anmeldung" : "Anmeldungen"} per E-Mail noch offen` : "Alles angemeldet – nichts offen.";
+    const items = mailPending(), cand = mailCandidates();
+    $("spMailInfo").textContent = items.length ? `${items.length} ${items.length === 1 ? "Anmeldung" : "Anmeldungen"} per E-Mail noch offen` : (window.SPKunden && window.SPKunden.hasMail && window.SPKunden.hasMail() ? "Alles angemeldet – nichts offen." : "Noch kein Kunde ist auf „per E-Mail anmelden“ gestellt.");
+    $("spMailCand").hidden = !cand.length;
+    if (cand.length) {
+      const names = cand.slice(0, 6).map(k => esc((k.name || [k.street, k.house].filter(Boolean).join(" ") || "Kd-Nr " + k.nr))).join(", ") + (cand.length > 6 ? ` und ${cand.length - 6} weitere` : "");
+      $("spMailCandText").innerHTML = `ℹ ${cand.length === 1 ? "Ein Kunde hat" : cand.length + " Kunden haben"} eine E-Mail-Adresse, ${cand.length === 1 ? "wird" : "werden"} aber noch per Zettel angemeldet: ${names}.`;
+      $("spMailCandBtn").textContent = cand.length === 1 ? "Diesen Kunden per E-Mail anmelden" : `Diese ${cand.length} Kunden per E-Mail anmelden`;
+    }
     $("spMailList").innerHTML = items.map(a => {
       const k = mailCustomer(a), m = custMail(k), att = attemptOf(a);
       return `<div class="sp-pool-row"><div><strong>${esc(fmtDate(a.date))} · ${esc(a.time)} Uhr</strong><span class="sp-pool-why ${a.announced ? "moved" : ""}">${a.announced ? "Termin geändert" : "neu"}</span>${att > 1 ? `<span class="sp-pool-why moved">${esc(attemptLabel(att))}</span>` : ""}<small>${esc(a.customer || "Ohne Kundennamen")}${unitAddrText(a)}${m ? " · " + esc(m) : " · ⚠ keine E-Mail-Adresse"}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn btn-gold" style="min-height:40px;padding:6px 12px" data-sp-mail-open="${esc(a.id)}">📧 Mail schreiben</button><button type="button" class="btn btn-light" style="min-height:40px;padding:6px 12px" data-sp-mail-done="${esc(a.id)}" title="Schon anders angemeldet – aus dem Pool nehmen">✓ erledigt</button></div></div>`;
@@ -9223,7 +9235,29 @@
     markAnnounced(a.id, "copy");
     mailNote("📋 Betreff und Text kopiert.");
   }
+  /* Kunden geändert (z. B. „per E-Mail anmelden“ angehakt): Pools und Kalender sofort aktualisieren,
+     E-Mail-/WhatsApp-Kunden aus dem Druckpool nehmen */
+  let kundenTimer = 0;
+  function onKundenChanged() {
+    clearTimeout(kundenTimer);
+    kundenTimer = setTimeout(() => {
+      const byId = new Map(appointments().map(a => [a.id, a]));
+      const rest = poolIds().filter(id => !isRemote(byId.get(id)));
+      if (rest.length !== poolIds().length) persist({ printPool: rest });
+      render();
+      if (!$("spMailModal").hidden) renderMailPool();
+      if (!$("spWaModal").hidden) renderWa();
+    }, 60);
+  }
   function bindMail() {
+    window.addEventListener("sp-kunden-changed", onKundenChanged);
+    $("spMailCandBtn").addEventListener("click", () => {
+      const cand = mailCandidates();
+      if (!cand.length || !window.SPKunden || !window.SPKunden.setMailReg) return;
+      window.SPKunden.setMailReg(cand.map(k => k.id), true);
+      onKundenChanged();
+      setTimeout(renderMailPool, 120);
+    });
     $("spMailOpen").addEventListener("click", openMailPool);
     $("spMailClose").addEventListener("click", closeMailPool);
     $("spMailStart").addEventListener("click", () => mailStart());
