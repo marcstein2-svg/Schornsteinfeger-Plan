@@ -401,9 +401,11 @@
     /* Aufklapp-Menü „Mehr“ immer in voller Breite unter den Knöpfen, nie aus dem Bild */
     ".sp-toolbar .sp-actions-row .sp-toolmore-menu{left:0;right:0;min-width:0;top:calc(100% + 6px)}" +
     ".sp-toolbar .sp-actions-row .sp-toolmore-menu .btn{white-space:normal;text-align:left}" +
-    /* mit WhatsApp-Pool: vier kleine Knöpfe als 2 × 2 */
+    /* mit WhatsApp- oder Mail-Pool: kleine Knöpfe zu zweit nebeneinander */
     ".sp-toolbar .sp-actions-row:has(#spWaOpen:not([hidden])) .sp-minor:not(summary)," +
-    ".sp-toolbar .sp-actions-row:has(#spWaOpen:not([hidden])) details.sp-toolmore{flex:1 1 calc(50% - 3px)}" +
+    ".sp-toolbar .sp-actions-row:has(#spWaOpen:not([hidden])) details.sp-toolmore," +
+    ".sp-toolbar .sp-actions-row:has(#spMailOpen:not([hidden])) .sp-minor:not(summary)," +
+    ".sp-toolbar .sp-actions-row:has(#spMailOpen:not([hidden])) details.sp-toolmore{flex:1 1 calc(50% - 3px)}" +
     "}" +
 
     /* --- Dezente Animationen --- */
