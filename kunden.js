@@ -403,6 +403,14 @@
     return o;
   }
 
+  /* Betrag für „zahlt direkt vor Ort“: Zahl mit 2 Nachkommastellen oder 0 (= kein Betrag) */
+  function payAmt(v) {
+    if (typeof v === "string") v = v.replace(/[\s€]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+    var n = Number(v);
+
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+  }
+
   function clean(k) {
     if (!k || typeof k !== "object") return null;
 
@@ -425,6 +433,8 @@
       notes: String(k.notes || ""),
       hint: String(k.hint || ""),
       bossNote: String(k.bossNote || ""),
+      payDirect: k.payDirect === true || k.payDirect === "true",
+      payAmount: payAmt(k.payAmount),
       wishes: cleanWishes(k.wishes),
       lat: coord(k.lat, 90),
       lon: coord(k.lon, 180),
@@ -781,6 +791,11 @@
     ".kv-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}" +
     ".kv-chips .btn{min-height:38px;padding:6px 11px;font-size:.84rem}" +
     ".kv-cyc{display:flex;flex-direction:column;gap:10px}" +
+    ".kv-pay{padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#f6faf6}" +
+    ".kv-pay-chk{display:flex!important;align-items:center;gap:8px;font-weight:800;cursor:pointer}" +
+    ".kv-pay-chk input{width:20px;height:20px}" +
+    ".kv-pay-amt{margin-top:8px;max-width:200px}" +
+    ".kv-pay-amt[hidden]{display:none}" +
     ".kv-cyc-l{font-size:.88rem;font-weight:700;white-space:nowrap}" +
     ".kv-cw{border:1px solid #e3e6e8;border-radius:12px;padding:10px}" +
     ".kv-cw-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}" +
@@ -1462,6 +1477,9 @@
       '<textarea id="kvHint" rows="3" placeholder="z. B. Schlüssel beim Nachbarn Nr. 12, Hund im Garten, Zugang über Hof …"></textarea></div>' +
       '<div class="field wide"><label for="kvNotes">Besonderheiten <span class="kv-hint" style="font-weight:600">(erscheinen als „Hinweis“ auf dem Anmeldezettel für den Kunden)</span></label>' +
       '<textarea id="kvNotes" rows="2" placeholder="Nur Dinge, die der Kunde auf dem Zettel lesen soll"></textarea></div>' +
+      '<div class="field wide kv-pay"><label class="kv-pay-chk"><input type="checkbox" id="kvPay"> <span>💶 Zahlt direkt vor Ort</span></label>' +
+      '<div class="kv-pay-amt" id="kvPayWrap" hidden><label for="kvPayAmt">Betrag (€)</label><input id="kvPayAmt" inputmode="decimal" placeholder="z. B. 45,00" autocomplete="off"></div>' +
+      '<p class="kv-hint" style="margin:6px 0 0">Steht freundlich formuliert auf dem Anmeldezettel und in der WhatsApp-Nachricht – mit Betrag, wenn eingetragen. Wird in neue Termine übernommen.</p></div>' +
       '<div class="field wide"><label>Wunschzeiten (wann ist der Kunde am besten erreichbar?)</label>' +
       '<div id="kvWishes"></div>' +
       '<button type="button" class="btn btn-light" data-x="wish" style="margin-top:6px">＋ Wunschzeit hinzufügen</button>' +
@@ -1607,6 +1625,16 @@
     groupInfo();
     f("kvOwner").value = k ? k.ownerAddr : "";
     f("kvNotes").value = k ? k.notes : "";
+    f("kvPay").checked = !!(k && k.payDirect);
+    f("kvPayAmt").value = k && k.payAmount ? String(k.payAmount.toFixed(2)).replace(".", ",") : "";
+    f("kvPayWrap").hidden = !(k && k.payDirect);
+    if (!ov._payBound) {
+      ov._payBound = true;
+      f("kvPay").addEventListener("change", function () {
+        f("kvPayWrap").hidden = !f("kvPay").checked;
+        if (f("kvPay").checked) f("kvPayAmt").focus();
+      });
+    }
     f("kvHint").value = k ? k.hint || "" : "";
     f("kvBoss").value = k ? k.bossNote || "" : "";
     fillCyc(ov, k);
@@ -1865,6 +1893,8 @@
           notes: f("kvNotes").value.trim(),
           hint: f("kvHint").value.trim(),
           bossNote: f("kvBoss").value.trim(),
+          payDirect: f("kvPay").checked,
+          payAmount: f("kvPay").checked ? payAmt(f("kvPayAmt").value) : 0,
           wishes: cleanWishes(
             wishes.map(function (r) {
               return { days: r.days, from: r.from || "00:00", to: r.to || "23:59" };
