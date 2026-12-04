@@ -742,9 +742,9 @@ const f = ein ? 0.7 : 0.8;
   const KEY =
     "schornsteinplaner_luftverbund_v2";
 
-  /* Ersteller / Betrieb wird einmal gespeichert und für neue
-     und noch leere Projekte vorbelegt. Ohne eigenen Eintrag wird
-     der Betriebsname aus dem Terminplaner verwendet. */
+  /* Ersteller / Betrieb kommt aus „Meine Angaben“ (Feld „Ersteller auf
+     Berechnungen“) und wird für neue und noch leere Projekte vorbelegt.
+     Ohne eigenen Eintrag wird der Name des Betriebs verwendet. */
   const ERS_KEY = "schornstein-planer-ersteller-v1";
 
   function savedErs() {
@@ -1321,7 +1321,7 @@ const f = ein ? 0.7 : 0.8;
             })}
             ${inp(
               "p.ers",
-              "Ersteller / Betrieb (wird gespeichert)"
+              "Ersteller / Betrieb (Vorgabe aus „Meine Angaben“)"
             )}
           </div>
         `
@@ -3618,11 +3618,6 @@ const f = ein ? 0.7 : 0.8;
           : el.value
       );
 
-      if (el.dataset.k === "p.ers") {
-        try {
-          localStorage.setItem(ERS_KEY, el.value);
-        } catch (e) {}
-      }
 
       save();
 
