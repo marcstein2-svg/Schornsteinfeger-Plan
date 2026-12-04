@@ -372,15 +372,29 @@
     if (!a.street || nk(a.street) !== nk(k.street) || nk(a.house) !== nk(k.house)) return false;
     return a.zip && k.zip ? String(a.zip).trim() === String(k.zip).trim() : nk(a.city) === nk(k.city);
   }
+  /* „Unklar“: Häuser, die dieses Jahr nicht bearbeitet werden – gilt bis Jahresende, zählt nicht als Rest.
+     Gemerkt pro Kundennummer, bleibt also auch erhalten, wenn eine neue Liste für den Ort eingelesen wird. */
+  function unkMap() {
+    var o = readJson(RL_KEY, {}), m = o && o.unklar && typeof o.unklar === "object" ? o.unklar : {}, y = new Date().getFullYear(), r = {};
+    Object.keys(m).forEach(function (nr) { if (m[nr] && m[nr].y === y) r[nr] = m[nr]; });
+    return r;
+  }
+  function unkSet(nr, patch) {
+    var o = readJson(RL_KEY, { lists: [] }) || { lists: [] };
+    if (!o.unklar || typeof o.unklar !== "object") o.unklar = {};
+    if (patch === null) delete o.unklar[nr];
+    else o.unklar[nr] = Object.assign({ y: new Date().getFullYear(), d: todayIso(), g: "" }, o.unklar[nr] && o.unklar[nr].y === new Date().getFullYear() ? o.unklar[nr] : {}, patch);
+    writeJson(RL_KEY, o);
+  }
+
   /* Stand jedes Hauses der Liste – live aus dem Terminkalender (über Kundennummer, Kunde oder Adresse) */
   function listProgress(l) {
-    var apts = appointments(), today = todayIso(), byNr = {};
+    var apts = appointments(), today = todayIso(), byNr = {}, unk = unkMap();
     customers().forEach(function (c) { if (c.nr) byNr[c.nr] = c; });
-    var res = { total: 0, done: 0, plan: 0, stale: 0, miss: 0, free: 0, open: [], rows: [] };
+    var res = { total: 0, done: 0, plan: 0, stale: 0, miss: 0, free: 0, unk: 0, open: [], rows: [], unkRows: [] };
     (l.nrs || []).forEach(function (nr) {
       var k = byNr[nr];
       if (!k) return;
-      res.total++;
       var doneA = null, planA = null, staleA = null, missA = null, last = "";
       apts.forEach(function (a) {
         if (!((a.kid && a.kid === k.id) || (a.knr && String(a.knr) === nr) || (!a.kid && !a.knr && sameAddr(a, k)))) return;
@@ -398,9 +412,11 @@
       var use = doneA || planA || staleA || missA;
       if (use) { row.date = use.date; row.time = use.time || ""; row.apt = use.id; }
       row.st = doneA ? "done" : planA ? "plan" : staleA ? "stale" : missA ? "miss" : "free";
+      res.rows.push(row);
+      if (row.st !== "done" && unk[nr]) { row.unk = unk[nr]; res.unk++; res.unkRows.push(row); return; }   // unklar: zählt nicht mit
+      res.total++;
       res[row.st]++;
       if (row.st !== "done") res.open.push(row);
-      res.rows.push(row);
     });
     return res;
   }
@@ -477,8 +493,8 @@
     ".au-rlsum-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}" +
     ".au-rlsum-h h3{margin:0}" +
     ".au-rlsum-h .btn{min-height:38px;padding:6px 14px;font-size:.88rem}" +
-    ".au-grid.au-rlkpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 6px}" +
-    ".au-rlkpis .au-kpi{text-align:center;padding:9px 4px}.au-rlkpis .au-kpi b{font-size:1.45rem;line-height:1.2}" +
+    ".au-grid.au-rlkpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 6px}" +
+    ".au-rlkpis .au-kpi{text-align:center;padding:9px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center}.au-rlkpis .au-kpi b{font-size:1.45rem;line-height:1.2}.au-rlkpis .au-kpi span{line-height:1.25}" +
     ".au-rlo-meta{display:flex;align-items:center;gap:8px}.au-rlo-meta .au-sub{flex:1;min-width:0}" +
     ".au-rlo-del{border:0;background:none;font-size:1rem;cursor:pointer;padding:6px;border-radius:8px;opacity:.65}.au-rlo-del:hover,.au-rlo-del:focus-visible{opacity:1;background:#f1f3f4}" +
     ".au-rlo-b .au-row .btn{min-height:40px}" +
@@ -498,10 +514,26 @@
     "@media (max-width:600px){.au-rlo-b{padding-left:4px}.au-rlsum-h .btn{flex:0 0 auto}.au-rlo-b .au-row .btn{flex:1 1 0;justify-content:center;padding-left:8px;padding-right:8px}}" +
     ".au-rlst{margin:2px 0 0}" +
     ".au-rlseg{margin:10px 0 4px}" +
-    ".au-item.au-go{cursor:pointer;border-radius:10px;margin:0 -6px;padding-left:6px;padding-right:6px;transition:background .15s}" +
-    ".au-item.au-go:hover,.au-item.au-go:focus-visible{background:#f4f7fa;outline:none}" +
+    ".au-rlimain.au-go{cursor:pointer;border-radius:10px;margin:-6px -6px -6px 0;padding:6px 6px 6px 0;transition:background .15s}" +
+    ".au-rlimain.au-go:hover,.au-rlimain.au-go:focus-visible{background:#f4f7fa;outline:none}" +
     ".au-goar{color:#9aa3aa;font-weight:700;margin-left:4px}" +
-    ".au-rli > span:last-child{text-align:right}" +
+    ".au-item.au-rli{grid-template-columns:auto minmax(0,1fr);gap:8px}" +
+    ".au-rlimain{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}" +
+    ".au-rlic{text-align:right;flex:0 0 auto}" +
+    ".au-unk{display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;min-width:42px}" +
+    ".au-unk small{font-size:.66rem;font-weight:700;color:#8a9298}" +
+    ".au-rli.is-unk .au-t{color:#6c757d}" +
+    ".au-unk-tip{margin:0 0 2px}" +
+    ".au-chip.unk{background:#efe9f7;color:#5b3f86}" +
+    ".au-kpi-unk{font:inherit;color:inherit;background:#fff;cursor:pointer;transition:border-color .15s,background .15s}" +
+    ".au-kpi-unk b{color:#5b3f86}.au-kpi-unk:hover,.au-kpi-unk:focus-visible{border-color:#cbbde3;outline:none}.au-kpi-unk.on{background:#f6f2fb;border-color:#cbbde3}" +
+    ".au-unkbox{margin-top:10px;padding-top:10px;border-top:1px solid #eef0f2}" +
+    ".au-unk-h{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}" +
+    ".au-unk-ort{font-weight:800;font-size:.84rem;margin:10px 0 2px;color:#5b3f86}" +
+    ".au-unk-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid #f1f3f4}" +
+    ".au-unk-a{display:flex;flex-direction:column;min-width:0}.au-unk-a .au-chip{align-self:flex-start}" +
+    ".au-unk-off{min-height:36px;padding:4px 12px;font-size:.84rem}" +
+    ".au-unk-g{grid-column:1/-1;width:100%;box-sizing:border-box;min-height:38px;font-size:16px}" +
     ".au-chk{width:20px;height:20px}" +
     "@keyframes auNew{0%{box-shadow:0 0 0 3px rgba(201,161,74,.55)}100%{box-shadow:0 0 0 0 rgba(201,161,74,0)}}" +
     ".au-card.au-new{animation:auNew 1.6s ease-out}" +
@@ -640,8 +672,8 @@
       var ox = x.p.open.length ? 0 : 1, oy = y.p.open.length ? 0 : 1;
       return ox - oy || listCity(x.l).localeCompare(listCity(y.l), "de");
     });
-    var tot = { open: 0, ang: 0, free: 0, miss: 0, orte: 0 };
-    lists.forEach(function (o) { tot.open += o.p.open.length; tot.ang += o.p.plan + o.p.stale; tot.free += o.p.free + o.p.miss; if (o.p.open.length) tot.orte++; });
+    var tot = { open: 0, ang: 0, free: 0, miss: 0, orte: 0, unk: 0 };
+    lists.forEach(function (o) { tot.open += o.p.open.length; tot.ang += o.p.plan + o.p.stale; tot.free += o.p.free + o.p.miss; tot.unk += o.p.unk; if (o.p.open.length) tot.orte++; });
     if (view.newRL) view.rlExp[view.newRL] = true;
 
     var html = '<div class="au-card au-rlsum"><div class="au-rlsum-h"><h3>📄 Restelisten</h3><button type="button" class="btn btn-gold" data-a="rladd">📄 Resteliste einlesen</button></div>';
@@ -651,9 +683,26 @@
     }
     html += '<div class="au-grid au-rlkpis">' +
       '<div class="au-kpi"><b>' + tot.open + '</b><span>Resten gesamt</span></div>' +
-      '<div class="au-kpi au-kpi-plan"><b>' + tot.ang + '</b><span>📅 angemeldet</span></div>' +
-      '<div class="au-kpi"><b>' + tot.free + '</b><span>ohne Termin</span></div></div>' +
-      '<div class="au-sub">' + (tot.open ? "in " + tot.orte + (tot.orte === 1 ? " Ort" : " Orten") : "Alle Restelisten sind erledigt 🎉") + "</div></div>";
+      '<div class="au-kpi au-kpi-plan"><b>' + tot.ang + '</b><span>angemeldet</span></div>' +
+      '<div class="au-kpi"><b>' + tot.free + '</b><span>ohne Termin</span></div>' +
+      '<button type="button" class="au-kpi au-kpi-unk' + (view.unkOpen ? " on" : "") + '" data-a="unkview" aria-expanded="' + !!view.unkOpen + '" title="Häuser, die dieses Jahr nicht bearbeitet werden"><b>' + tot.unk + '</b><span>unklar</span></button></div>' +
+      '<div class="au-sub">' + (tot.open ? "in " + tot.orte + (tot.orte === 1 ? " Ort" : " Orten") : "Keine offenen Resten 🎉") + "</div>";
+    if (view.unkOpen) {
+      html += '<div class="au-unkbox au-fbody' + (view.unkJust ? " anim" : "") + '"><div class="au-unk-h"><strong>Unklar</strong><span class="au-sub">Werden dieses Jahr nicht bearbeitet und zählen nicht als Resten. Die Markierung gilt bis Jahresende.</span></div>';
+      if (!tot.unk) html += '<div class="au-empty">Noch kein Haus als unklar markiert. So geht’s: Ort aufklappen → „Häuser anzeigen“ → beim Haus das Häkchen „unklar“ setzen.</div>';
+      lists.forEach(function (o) {
+        if (!o.p.unkRows.length) return;
+        html += '<div class="au-unk-ort">' + esc(listCity(o.l)) + " · " + o.p.unkRows.length + "</div>";
+        html += o.p.unkRows.map(function (r) {
+          return '<div class="au-unk-row"><span class="au-unk-a"><span class="au-t">' + esc(addrOf({ street: r.k.street, house: r.k.house })) + '</span><span class="au-sub">Kd-Nr ' + esc(r.k.nr) + (r.k.name ? " · " + esc(r.k.name) : "") + (r.unk.d ? " · seit " + esc(fmtShort(r.unk.d)) : "") + "</span>" +
+            (r.st === "plan" || r.st === "stale" ? rlChip(r) : "") + "</span>" +
+            '<button type="button" class="btn btn-light au-unk-off" data-a="unkoff" data-nr="' + esc(r.nr) + '">wieder offen</button>' +
+            '<input class="au-inp au-unk-g" data-unkg="' + esc(r.nr) + '" value="' + esc(r.unk.g || "") + '" placeholder="Grund (optional), z. B. Leerstand" maxlength="80" aria-label="Grund"></div>';
+        }).join("");
+      });
+      html += "</div>";
+    }
+    html += "</div>";
 
     html += '<div class="au-card au-rlorte">';
     lists.forEach(function (o) {
@@ -662,10 +711,10 @@
       html += '<div class="au-rlo' + (exp ? " exp" : "") + (view.newRL === id ? " au-new" : "") + '" data-rl="' + esc(id) + '">' +
         '<button type="button" class="au-rlo-h" data-a="rlexp" aria-expanded="' + exp + '">' +
           '<span class="au-chev" aria-hidden="true"></span>' +
-          '<span class="au-rlo-n"><b>' + esc(listCity(l)) + '</b><small>' + p.done + " von " + p.total + " erledigt · Liste vom " + esc(fmtShort(l.date)) + '</small><i class="au-rlo-bar"><i style="width:' + pct + '%"></i></i></span>' +
+          '<span class="au-rlo-n"><b>' + esc(listCity(l)) + '</b><small>' + p.done + " von " + p.total + " erledigt" + (p.unk ? " · " + p.unk + " unklar" : "") + " · Liste vom " + esc(fmtShort(l.date)) + '</small><i class="au-rlo-bar"><i style="width:' + pct + '%"></i></i></span>' +
           '<span class="au-rlo-c">' + (p.open.length
             ? '<span class="au-chip none">' + p.open.length + " offen</span>" + (ang ? '<span class="au-chip plan">📅 ' + ang + " angemeldet</span>" : "")
-            : '<span class="au-chip ok">✓ fertig</span>') + "</span>" +
+            : p.unk ? '<span class="au-chip unk">' + p.unk + " unklar</span>" : '<span class="au-chip ok">✓ fertig</span>') + "</span>" +
         "</button>";
       if (exp) {
         html += '<div class="au-rlo-b au-fbody' + (view.rlJust === id ? " anim" : "") + '">' +
@@ -675,16 +724,20 @@
             (p.stale ? '<span class="au-chip late">' + p.stale + " Termin nicht abgehakt</span>" : "") +
             (p.miss ? '<span class="au-chip late">' + p.miss + " nicht angetroffen</span>" : "") +
             (p.free ? '<span class="au-chip none">' + p.free + " ohne Termin</span>" : "") + "</div>" : "") +
+          (p.unk ? '<div class="au-rlst"><span class="au-chip unk">' + p.unk + " unklar – zählen nicht mit</span></div>" : "") +
           '<div class="au-row"><button type="button" class="btn btn-light" data-a="rltoggle" aria-expanded="' + open + '">' + (open ? "Häuser ausblenden" : "Häuser anzeigen") + "</button>" +
           (free ? '<button type="button" class="btn btn-primary" data-a="rlplan">' + (free === 1 ? "1 Haus einplanen" : free + " Häuser einplanen") + "</button>" : "") + "</div>";
         if (open) {
           var shown = all ? p.rows : p.open;
-          html += '<div class="au-seg au-rlseg"><button type="button" data-rlf="open" class="' + (all ? "" : "on") + '">Offen (' + p.open.length + ')</button><button type="button" data-rlf="all" class="' + (all ? "on" : "") + '">Alle (' + p.total + ")</button></div>";
-          if (!shown.length) html += '<div class="au-empty">Alle Häuser dieser Liste sind erledigt 🎉</div>';
+          html += '<div class="au-seg au-rlseg"><button type="button" data-rlf="open" class="' + (all ? "" : "on") + '">Offen (' + p.open.length + ')</button><button type="button" data-rlf="all" class="' + (all ? "on" : "") + '">Alle (' + p.rows.length + ")</button></div>" +
+            (p.open.length ? '<div class="au-sub au-unk-tip">Häkchen „unklar“ = wird dieses Jahr nicht bearbeitet</div>' : "");
+          if (!shown.length) html += '<div class="au-empty">' + (p.unk ? "Keine offenen Häuser mehr – " + p.unk + " unklar (unter „Alle“)." : "Alle Häuser dieser Liste sind erledigt 🎉") + "</div>";
           html += shown.map(function (r) {
-            var go = !!r.apt;
-            return '<div class="au-item nochk au-rli' + (go ? " au-go" : "") + '"' + (go ? ' data-apt="' + esc(r.apt) + '" role="button" tabindex="0" title="Im Terminkalender zeigen"' : "") + '><span><span class="au-t">' + esc(addrOf({ street: r.k.street, house: r.k.house })) + '</span><div class="au-sub">Kd-Nr ' + esc(r.k.nr) + (r.k.name ? " · " + esc(r.k.name) : "") + (r.st !== "done" && r.last ? " · zuletzt erledigt " + esc(fmtLong(r.last)) : "") + "</div></span>" +
-              "<span>" + rlChip(r) + (go ? '<span class="au-goar" aria-hidden="true">›</span>' : "") + "</span></div>";
+            var go = !!r.apt && !r.unk;
+            return '<div class="au-item au-rli' + (r.unk ? " is-unk" : "") + '">' +
+              (r.st === "done" ? "<span></span>" : '<label class="au-unk" title="Wird dieses Jahr nicht bearbeitet – zählt nicht als Rest"><input type="checkbox" class="au-chk" data-unk="' + esc(r.nr) + '"' + (r.unk ? " checked" : "") + "><small>unklar</small></label>") +
+              '<span class="au-rlimain' + (go ? " au-go" : "") + '"' + (go ? ' data-apt="' + esc(r.apt) + '" role="button" tabindex="0" title="Im Terminkalender zeigen"' : "") + '><span><span class="au-t">' + esc(addrOf({ street: r.k.street, house: r.k.house })) + '</span><div class="au-sub">Kd-Nr ' + esc(r.k.nr) + (r.k.name ? " · " + esc(r.k.name) : "") + (r.unk && r.unk.g ? " · " + esc(r.unk.g) : "") + (r.st !== "done" && !r.unk && r.last ? " · zuletzt erledigt " + esc(fmtLong(r.last)) : "") + "</div></span>" +
+              '<span class="au-rlic">' + (r.unk ? '<span class="au-chip unk">unklar</span>' : rlChip(r)) + (go ? '<span class="au-goar" aria-hidden="true">›</span>' : "") + "</span></span></div>";
           }).join("");
         }
         html += "</div>";
@@ -695,6 +748,7 @@
     body.innerHTML = html;
     view.newRL = null;
     view.rlJust = null;
+    view.unkJust = false;
   }
 
   /* ---------- Tab: Auswertung ---------- */
@@ -761,6 +815,11 @@
     } else if (a === "rladd") {
       if (window.SPRestelisten && window.SPRestelisten.open) window.SPRestelisten.open();
       else alert("Das Einlesen ist nicht verfügbar. Bitte die Seite neu laden.");
+    } else if (a === "unkview") {
+      view.unkOpen = !view.unkOpen; view.unkJust = view.unkOpen; render();
+      var ub = body.querySelector('[data-a="unkview"]'); if (ub) ub.focus({ preventScroll: true });
+    } else if (a === "unkoff") {
+      unkSet(b.getAttribute("data-nr"), null); render();
     } else if (a === "rlexp") {
       var ide = b.closest("[data-rl]").getAttribute("data-rl");
       view.rlExp[ide] = !view.rlExp[ide]; view.rlJust = view.rlExp[ide] ? ide : null; render();
@@ -798,6 +857,8 @@
 
   host.addEventListener("change", function (e) {
     var t = e.target;
+    if (t.hasAttribute && t.hasAttribute("data-unk")) { unkSet(t.getAttribute("data-unk"), t.checked ? {} : null); render(); return; }
+    if (t.hasAttribute && t.hasAttribute("data-unkg")) { unkSet(t.getAttribute("data-unkg"), { g: t.value.trim().slice(0, 80) }); return; }   // Grund: ohne Neuzeichnen speichern
     if (t.id === "auDueUntil") { var u = ui(); u.dueUntil = t.value; saveUi(u); render(); return; }
   });
 
