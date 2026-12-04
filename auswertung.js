@@ -366,21 +366,41 @@
      RESTELISTEN
      ============================================================ */
   function restelisten() { var o = readJson(RL_KEY, { lists: [] }); return Array.isArray(o.lists) ? o.lists : []; }
+  function listCity(l) { return l.city || String(l.name || "").split(" · ")[0] || "Resteliste"; }
+  function nk(s) { return String(s || "").toLowerCase().replace(/ß/g, "ss").replace(/strasse/g, "str").replace(/[^a-z0-9äöü]/g, ""); }
+  function sameAddr(a, k) {
+    if (!a.street || nk(a.street) !== nk(k.street) || nk(a.house) !== nk(k.house)) return false;
+    return a.zip && k.zip ? String(a.zip).trim() === String(k.zip).trim() : nk(a.city) === nk(k.city);
+  }
+  /* Stand jedes Hauses der Liste – live aus dem Terminkalender (über Kundennummer, Kunde oder Adresse) */
   function listProgress(l) {
-    var apts = appointments(), today = todayIso(), res = { total: 0, done: 0, open: [] };
+    var apts = appointments(), today = todayIso(), byNr = {};
+    customers().forEach(function (c) { if (c.nr) byNr[c.nr] = c; });
+    var res = { total: 0, done: 0, plan: 0, stale: 0, miss: 0, free: 0, open: [], rows: [] };
     (l.nrs || []).forEach(function (nr) {
-      var k = customers().filter(function (c) { return c.nr === nr; })[0];
+      var k = byNr[nr];
       if (!k) return;
       res.total++;
-      var dn = apts.some(function (a) { return a.kid === k.id && a.done && a.date >= l.date; });
-      if (dn) { res.done++; return; }
-      var plan = "", miss = false;
+      var doneA = null, planA = null, staleA = null, missA = null, last = "";
       apts.forEach(function (a) {
-        if (a.kid !== k.id) return;
-        if (!a.done && !a.missed && a.date >= today && (!plan || a.date < plan)) plan = a.date;
-        if (a.missed && a.date >= l.date) miss = true;
+        if (!((a.kid && a.kid === k.id) || (a.knr && String(a.knr) === nr) || (!a.kid && !a.knr && sameAddr(a, k)))) return;
+        var at = a.date + " " + (a.time || "");
+        if (a.done) {
+          if (a.date >= l.date) { if (!doneA || at > doneA.date + " " + (doneA.time || "")) doneA = a; }
+          else if (a.date > last) last = a.date;
+          return;
+        }
+        if (a.missed) { if (a.date >= l.date && (!missA || a.date > missA.date)) missA = a; return; }
+        if (a.date >= today) { if (!planA || at < planA.date + " " + (planA.time || "")) planA = a; return; }
+        if (a.date >= l.date && (!staleA || a.date > staleA.date)) staleA = a;
       });
-      res.open.push({ k: k, plan: plan, miss: miss });
+      var row = { k: k, nr: nr, st: "free", date: "", time: "", apt: "", last: last, plan: planA ? planA.date : "", miss: !!missA };
+      var use = doneA || planA || staleA || missA;
+      if (use) { row.date = use.date; row.time = use.time || ""; row.apt = use.id; }
+      row.st = doneA ? "done" : planA ? "plan" : staleA ? "stale" : missA ? "miss" : "free";
+      res[row.st]++;
+      if (row.st !== "done") res.open.push(row);
+      res.rows.push(row);
     });
     return res;
   }
@@ -452,6 +472,13 @@
     ".au-t{font-weight:700;font-size:.92rem}" +
     ".au-chip{display:inline-block;margin:3px 6px 0 0;padding:2px 8px;border-radius:999px;background:#f1f3f4;font-size:.76rem;font-weight:700}" +
     ".au-chip.late{background:#fdeccf;color:#8a4b00}.au-chip.none{background:#eef0f2;color:#6c757d}.au-chip.ok{background:#e4f3e6;color:#2d6a35}" +
+    ".au-chip.plan{background:#e6effa;color:#1d4f80}" +
+    ".au-rlst{margin:2px 0 0}" +
+    ".au-rlseg{margin:10px 0 4px}" +
+    ".au-item.au-go{cursor:pointer;border-radius:10px;margin:0 -6px;padding-left:6px;padding-right:6px;transition:background .15s}" +
+    ".au-item.au-go:hover,.au-item.au-go:focus-visible{background:#f4f7fa;outline:none}" +
+    ".au-goar{color:#9aa3aa;font-weight:700;margin-left:4px}" +
+    ".au-rli > span:last-child{text-align:right}" +
     ".au-chk{width:20px;height:20px}" +
     ".au-rltop{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 14px}" +
     ".au-rltop .au-sub{flex:1 1 220px}" +
@@ -489,7 +516,7 @@
   host.innerHTML = '<div class="au-tabs" id="auTabs"></div><div id="auBody"></div>';
   var tabsEl = host.querySelector("#auTabs"), body = host.querySelector("#auBody");
 
-  var view = { evMode: "week", evRef: todayIso(), openRL: {} };
+  var view = { evMode: "week", evRef: todayIso(), openRL: {}, rlAll: {} };
 
   function counts() {
     var u = ui();
@@ -579,21 +606,42 @@
   }
 
   /* ---------- Tab: Restelisten ---------- */
+  var WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  function rlChip(r) {
+    if (r.st === "done") return '<span class="au-chip ok">✓ erledigt ' + esc(fmtShort(r.date)) + "</span>";
+    if (r.st === "plan") return '<span class="au-chip plan">📅 ' + esc(WD[parseIso(r.date).getDay()] + " " + fmtShort(r.date) + (r.time ? " · " + r.time : "")) + "</span>";
+    if (r.st === "stale") return '<span class="au-chip late">Termin ' + esc(fmtShort(r.date)) + " – nicht abgehakt</span>";
+    if (r.st === "miss") return '<span class="au-chip late">nicht angetroffen ' + esc(fmtShort(r.date)) + "</span>";
+    return '<span class="au-chip none">kein Termin</span>';
+  }
   function renderListen() {
     var lists = restelisten().slice().sort(function (a, b) { return String(b.created).localeCompare(String(a.created)); }), html = "";
     html = '<div class="au-rltop"><button type="button" class="btn btn-gold" data-a="rladd">📄 Resteliste einlesen</button>' +
-      '<span class="au-sub">PDF, Foto oder Text – die Häuser werden als Kunden angelegt, vorhandene Kundennummern übersprungen.</span></div>';
-    if (!lists.length) html += '<div class="au-card"><h3>📄 Restelisten</h3><div class="au-empty">Noch keine Liste eingelesen. Danach siehst du hier, wie viele Häuser schon erledigt sind und welche noch fehlen – und kannst die offenen direkt einplanen.</div></div>';
+      '<span class="au-sub">PDF, Foto oder Text. Neue Kunden werden angelegt, vorhandene kommen trotzdem in die Liste. Eine neue Liste für denselben Ort ersetzt die alte.</span></div>';
+    if (!lists.length) html += '<div class="au-card"><h3>📄 Restelisten</h3><div class="au-empty">Noch keine Liste eingelesen. Danach siehst du hier jedes Haus mit seinem Termin aus dem Kalender – was erledigt ist, was geplant ist und was noch fehlt – und kannst die offenen direkt einplanen.</div></div>';
     lists.forEach(function (l) {
-      var p = listProgress(l), pct = p.total ? Math.round((p.done / p.total) * 100) : 0, open = !!view.openRL[l.id];
-      html += '<div class="au-card' + (view.newRL === l.id ? " au-new" : "") + '" data-rl="' + esc(l.id) + '"><h3>' + esc(l.name) + '</h3><div class="au-sub">eingelesen am ' + esc(fmtLong(l.date)) + "</div>" +
+      var p = listProgress(l), pct = p.total ? Math.round((p.done / p.total) * 100) : 0, open = !!view.openRL[l.id], all = !!view.rlAll[l.id];
+      var free = p.free + p.miss;
+      html += '<div class="au-card' + (view.newRL === l.id ? " au-new" : "") + '" data-rl="' + esc(l.id) + '"><h3>📄 ' + esc(listCity(l)) + '</h3><div class="au-sub">Resteliste vom ' + esc(fmtLong(l.date)) + (l.zip ? " · PLZ " + esc(l.zip) : "") + " · " + p.total + (p.total === 1 ? " Haus" : " Häuser") + "</div>" +
         '<div class="au-bar"><i style="width:' + pct + '%"></i></div><div><strong>' + p.done + " von " + p.total + "</strong> erledigt" + (p.open.length ? " · " + p.open.length + " offen" : " 🎉") + "</div>" +
-        '<div class="au-row">' + (p.open.length ? '<button type="button" class="btn btn-light" data-a="rltoggle">' + (open ? "Offene ausblenden" : "Offene anzeigen") + '</button><button type="button" class="btn btn-primary" data-a="rlplan">Offene einplanen</button>' : "") +
+        (p.open.length ? '<div class="au-rlst">' +
+          (p.plan ? '<span class="au-chip plan">📅 ' + p.plan + " mit Termin</span>" : "") +
+          (p.stale ? '<span class="au-chip late">' + p.stale + " nicht abgehakt</span>" : "") +
+          (p.miss ? '<span class="au-chip late">' + p.miss + " nicht angetroffen</span>" : "") +
+          (p.free ? '<span class="au-chip none">' + p.free + " ohne Termin</span>" : "") + "</div>" : "") +
+        '<div class="au-row"><button type="button" class="btn btn-light" data-a="rltoggle" aria-expanded="' + open + '">' + (open ? "Häuser ausblenden" : "Häuser anzeigen") + "</button>" +
+        (free ? '<button type="button" class="btn btn-primary" data-a="rlplan">' + (free === 1 ? "1 Haus einplanen" : free + " Häuser einplanen") + "</button>" : "") +
         '<span style="flex:1"></span><button type="button" class="btn btn-light" data-a="rldel" aria-label="Liste löschen">🗑</button></div>';
-      if (open) html += p.open.map(function (o) {
-        return '<div class="au-item nochk"><span><span class="au-t">' + esc(addrOf({ street: o.k.street, house: o.k.house })) + '</span><div class="au-sub">Kd-Nr ' + esc(o.k.nr) + (o.k.name ? " · " + esc(o.k.name) : "") + "</div></span>" +
-          "<span>" + (o.plan ? '<span class="au-chip ok">geplant ' + esc(fmtShort(o.plan)) + "</span>" : o.miss ? '<span class="au-chip late">nicht angetroffen</span>' : '<span class="au-chip none">offen</span>') + "</span></div>";
-      }).join("");
+      if (open) {
+        var shown = all ? p.rows : p.open;
+        html += '<div class="au-seg au-rlseg"><button type="button" data-rlf="open" class="' + (all ? "" : "on") + '">Offen (' + p.open.length + ')</button><button type="button" data-rlf="all" class="' + (all ? "on" : "") + '">Alle (' + p.total + ")</button></div>";
+        if (!shown.length) html += '<div class="au-empty">Alle Häuser dieser Liste sind erledigt 🎉</div>';
+        html += shown.map(function (r) {
+          var go = !!r.apt;
+          return '<div class="au-item nochk au-rli' + (go ? " au-go" : "") + '"' + (go ? ' data-apt="' + esc(r.apt) + '" role="button" tabindex="0" title="Im Terminkalender zeigen"' : "") + '><span><span class="au-t">' + esc(addrOf({ street: r.k.street, house: r.k.house })) + '</span><div class="au-sub">Kd-Nr ' + esc(r.k.nr) + (r.k.name ? " · " + esc(r.k.name) : "") + (r.st !== "done" && r.last ? " · zuletzt erledigt " + esc(fmtLong(r.last)) : "") + "</div></span>" +
+            "<span>" + rlChip(r) + (go ? '<span class="au-goar" aria-hidden="true">›</span>' : "") + "</span></div>";
+        }).join("");
+      }
       html += "</div>";
     });
     body.innerHTML = html;
@@ -635,6 +683,10 @@
     if (fold) { var uf = ui(), fk = fold.getAttribute("data-fold"); uf.folded = Object.assign({}, uf.folded); uf.folded[fk] = !uf.folded[fk]; saveUi(uf); view.justOpened = uf.folded[fk] ? null : fk; render(); view.justOpened = null; var nb = body.querySelector('[data-fold="' + fk + '"]'); if (nb) nb.focus({ preventScroll: true }); return; }
     var ev = e.target.closest("[data-ev]");
     if (ev) { view.evMode = ev.getAttribute("data-ev"); render(); return; }
+    var rlf = e.target.closest("[data-rlf]");
+    if (rlf) { var rlid = rlf.closest("[data-rl]").getAttribute("data-rl"); view.rlAll[rlid] = rlf.getAttribute("data-rlf") === "all"; render(); return; }
+    var go = e.target.closest("[data-apt]");
+    if (go) { if (window.spGotoAppointment) window.spGotoAppointment(go.getAttribute("data-apt")); return; }
     var b = e.target.closest("[data-a]");
     if (!b) return;
     var a = b.getAttribute("data-a"), u = ui();
@@ -665,8 +717,9 @@
     } else if (a === "rlplan") {
       var l = restelisten().filter(function (x) { return x.id === b.closest("[data-rl]").getAttribute("data-rl"); })[0];
       if (l) {
-        var pr = listProgress(l), apts = appointments(), map2 = {}, ids2 = pr.open.map(function (o) { return o.k.id; });
-        pr.open.forEach(function (o) {
+        var pr = listProgress(l), apts = appointments(), map2 = {};
+        var todo = pr.open.filter(function (o) { return o.st === "free" || o.st === "miss"; }), ids2 = todo.map(function (o) { return o.k.id; });   // nur Häuser ohne Termin
+        todo.forEach(function (o) {
           var w = {};
           dueItems(o.k, apts, todayIso(), endOfMonthIso(todayIso(), 1)).forEach(function (it) { w[it.w] = true; });
           map2[o.k.id] = w;
@@ -682,6 +735,12 @@
       view.evRef = view.evMode === "week" ? addDaysIso(view.evRef, 7 * dir) : addMonths(iso(new Date(parseIso(view.evRef).getFullYear(), parseIso(view.evRef).getMonth(), 1)), dir);
       render();
     }
+  });
+
+  host.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    var go = e.target.closest && e.target.closest("[data-apt]");
+    if (go && e.target === go) { e.preventDefault(); if (window.spGotoAppointment) window.spGotoAppointment(go.getAttribute("data-apt")); }
   });
 
   host.addEventListener("change", function (e) {
