@@ -378,6 +378,19 @@
     ".az-days label{flex-direction:row;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:#f1f3f4;cursor:pointer;font-size:.82rem}" +
     ".az-toast{position:fixed;left:12px;right:12px;bottom:24px;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:#1f2a33;color:#fff;padding:10px 16px;border-radius:12px;z-index:10050;font-size:.9rem;box-shadow:0 8px 28px rgba(0,0,0,.28)}" +
     ".az-empty{color:#6c757d;font-size:.9rem;padding:8px 0}" +
+    ".az-remind-set span{display:flex;align-items:flex-start;gap:8px;font-weight:700;color:#1f2a33;line-height:1.4}" +
+    ".az-remind-set input{width:18px;height:18px;flex:0 0 18px;margin-top:1px}" +
+    "@keyframes azRemIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}" +
+    ".az-rem{position:fixed;left:12px;right:12px;bottom:18px;margin:0 auto;max-width:420px;box-sizing:border-box;z-index:10040;background:#fff;color:#1f2a33;border:1px solid #e3e6e8;border-radius:16px;box-shadow:0 18px 44px rgba(15,20,25,.28);padding:14px;animation:azRemIn .28s cubic-bezier(.2,.8,.2,1)}" +
+    ".az-rem-h{display:flex;gap:10px;align-items:flex-start}" +
+    ".az-rem-ic{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:11px;background:#f3ecdb;font-size:1.2rem}" +
+    ".az-rem-h div{flex:1;min-width:0}.az-rem-h strong{display:block;font-size:1rem}.az-rem-h small{display:block;color:#6c757d;font-size:.82rem;margin-top:2px;line-height:1.4}" +
+    ".az-rem-x{border:0;background:none;font-size:1.1rem;color:#6c757d;cursor:pointer;padding:2px 6px;line-height:1}" +
+    ".az-rem-row{display:flex;gap:8px;align-items:flex-end;margin-top:12px}" +
+    ".az-rem-row label{display:flex;flex-direction:column;gap:3px;font-size:.76rem;font-weight:700;color:#6c757d}" +
+    ".az-rem-row .btn{flex:1;min-height:44px}" +
+    ".az-rem-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}" +
+    "@media (prefers-reduced-motion:reduce){.az-rem{animation:none}}" +
     "@keyframes azFlash{from{background:#fbf5e8}to{background:transparent}}" +
     ".az-flash{animation:azFlash .9s ease-out}" +
     "@media(max-width:600px){.az-form{grid-template-columns:1fr}.az-acts .btn{flex:1 1 100%;justify-content:center}.az-times label{flex:1 1 0}.az-times .az-inp{width:100%}}" +
@@ -503,6 +516,7 @@
       '<label>Arbeitgeber (Betrieb)<input class="az-inp" id="azFirm" value="' + esc(p.firm || st.businessName || "") + '" placeholder="Name des Betriebs"></label>' +
       '<label>Personalnummer (optional)<input class="az-inp" id="azNr" value="' + esc(p.nr || "") + '"></label>' +
       '<label class="wide">E-Mail des Chefs (für „Per Mail an Chef“)<input class="az-inp" id="azBoss" type="email" inputmode="email" value="' + esc(p.boss || st.bossEmail || "") + '" placeholder="chef@beispiel.de"></label>' +
+      '<label class="wide az-remind-set"><span><input type="checkbox" id="azRemind"' + (o.remind === false ? "" : " checked") + '> ⏰ Erinnern, die Arbeitszeit zu starten, sobald der erste Termin des Tages erledigt ist</span></label>' +
       '<label>Stunden pro Woche<input class="az-inp" id="azSoll" type="number" min="1" max="60" step="0.5" inputmode="decimal" value="' + esc(o.soll) + '"></label>' +
       '<label class="wide">Arbeitstage<span class="az-days">' + [1, 2, 3, 4, 5, 6].map(function (n) {
         return '<label><input type="checkbox" data-wd="' + n + '"' + (o.wdays.indexOf(n) >= 0 ? " checked" : "") + "> " + DAYS[n] + "</label>";
@@ -682,6 +696,7 @@
     else if (t.id === "azFirm") o.person.firm = t.value.trim();
     else if (t.id === "azNr") o.person.nr = t.value.trim();
     else if (t.id === "azBoss") o.person.boss = t.value.trim();
+    else if (t.id === "azRemind") { o.remind = t.checked; if (t.checked) delete o.remindSkip; }
     else return;
     azSave(o);
     $("azSet").querySelector("summary span").textContent = "⚙ Angaben für den Nachweis & Arbeitszeit · " + numDe(o.soll) + " Std. an " + o.wdays.length + " Tagen";
@@ -696,7 +711,69 @@
     if (e.key === AZ_KEY && !host.classList.contains("hub-hide")) { renderToday(); fillEdit(); renderMonth(); }
   });
 
-  window.SPArbeitszeit = { dayCalc: dayCalc, buildPdf: buildPdf, monthSums: monthSums, az: az, render: renderAll, setDay: setDay };
+  /* ============================================================
+     ERINNERUNG: Arbeitszeit starten, sobald der erste Termin erledigt ist
+     (abschaltbar unter „Angaben für den Nachweis“ oder direkt im Hinweis)
+     ============================================================ */
+  function closeRemind() { var r = document.getElementById("azRemCard"); if (r) r.remove(); }
+
+  function showRemind(suggest) {
+    closeRemind();
+    var r = document.createElement("div");
+    r.id = "azRemCard";
+    r.className = "az-rem";
+    r.setAttribute("role", "dialog");
+    r.setAttribute("aria-label", "Arbeitszeit starten");
+    r.innerHTML =
+      '<div class="az-rem-h"><span class="az-rem-ic" aria-hidden="true">⏱</span><div><strong>Arbeitszeit starten?</strong>' +
+      "<small>Du hast heute den ersten Termin erledigt – die Arbeitszeit läuft noch nicht. Wann hast du angefangen?</small></div>" +
+      '<button type="button" class="az-rem-x" data-r="later" aria-label="Später" title="Später">✕</button></div>' +
+      '<div class="az-rem-row"><label>Beginn<input type="time" class="az-inp" id="azRemTime" value="' + esc(suggest) + '"></label>' +
+      '<button type="button" class="btn btn-primary" data-r="start">▶ Beginn eintragen</button></div>' +
+      '<div class="az-rem-foot"><button type="button" class="az-link" data-r="today">Heute nicht mehr fragen</button>' +
+      '<button type="button" class="az-link" data-r="never">Nicht mehr erinnern</button></div>';
+    r.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-r]");
+      if (!b) return;
+      var w = b.getAttribute("data-r"), o = az(), t = todayIso();
+      if (w === "start") {
+        var v = r.querySelector("#azRemTime").value || nowHM(), cur = o.days[t] || {};
+        saveDay(t, { type: "arbeit", start: v, pause: cur.pause != null ? cur.pause : 30 });
+        closeRemind();
+        renderToday(); fillEdit(); renderMonth();
+        toast("Arbeitsbeginn " + v + " Uhr eingetragen");
+        return;
+      }
+      if (w === "today") { o.remindSkip = t; azSave(o); }
+      if (w === "never") {
+        o.remind = false; azSave(o); renderSet();
+        toast("Erinnerung ausgeschaltet – wieder einschalten unter Arbeitszeit → Angaben");
+      }
+      closeRemind();
+    });
+    document.body.appendChild(r);
+  }
+
+  window.addEventListener("sp-termin-erledigt", function (e) {
+    var d = e && e.detail, t = todayIso();
+    if (!d || d.date !== t || d.eod) return;            // nur Termine von heute; beim letzten Termin übernimmt das Feierabend-Fenster
+    var o = az();
+    if (o.remind === false || o.remindSkip === t) return;
+    var day = o.days[t] || {};
+    if ((day.type || "arbeit") !== "arbeit" || day.start) return;   // läuft schon oder Urlaub/Krank …
+    var m = toMin(d.firstTime || d.time);
+    var sug = m == null ? nowHM() : (function (x) { x = Math.max(0, x - (Number(d.firstTravel) || 0)); return pad(Math.floor(x / 60)) + ":" + pad(x % 60); })(m);
+    setTimeout(function () { showRemind(sug); }, 250);
+  });
+
+  window.SPArbeitszeit = {
+    todayEntry: function () { return az().days[todayIso()] || null; },
+    setToday: function (patch) { saveDay(todayIso(), patch); renderToday(); fillEdit(); renderMonth(); },
+    remindEnabled: function () { return az().remind !== false; },
+    bossMail: function () { return (az().person.boss || "").trim(); },
+    dayCalc: function (date, e, soll, wdays) { var o = az(); return dayCalc(date, e, soll != null ? soll : o.soll, wdays || o.wdays); },
+    buildPdf: buildPdf, monthSums: monthSums, az: az, render: renderAll, setDay: setDay
+  };
 
   renderAll();
 })();
