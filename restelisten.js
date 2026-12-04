@@ -376,6 +376,8 @@
     ".rl-st{font-size:.74rem;color:#8a9298;margin:0 0 6px 2px;min-height:0}" +
     ".rl-st.warn{color:#b9770e}.rl-st.bad{color:#b03a2e}" +
     ".rl-row.skip .rl-in{opacity:.5}" +
+    ".rl-st.have{color:#2e6f45}" +
+    ".rl-repl{display:block;font-size:.76rem;font-weight:600;color:#8a4b00;margin-top:2px}" +
     ".rl-head{display:grid;grid-template-columns:94px 1fr 56px 30px;gap:6px;font-size:.72rem;font-weight:700;color:#8a9298;margin:6px 0 2px}" +
     "@media (max-width:600px){.rl-row{grid-template-columns:92px 1fr 50px 26px}.rl-head{grid-template-columns:92px 1fr 50px 26px}}";
   document.head.appendChild(css);
@@ -383,7 +385,20 @@
   /* Die eingelesene Liste merken (für „Aufgaben → Restelisten“: Fortschritt, offene Häuser) */
   var RL_KEY = "schornstein-planer-restelisten-v1";
 
-  function saveList(rows, cityName) {
+  function cityKey(s) { return String(s || "").trim().toLowerCase().replace(/ß/g, "ss").replace(/\s+/g, " "); }
+  function listCity(l) { return l.city || String(l.name || "").split(" · ")[0]; }
+  function readLists() {
+    try { var o = JSON.parse(localStorage.getItem(RL_KEY) || "null") || {}; return Array.isArray(o.lists) ? o.lists : []; } catch (e) { return []; }
+  }
+  /* Bisherige Listen für denselben Ort (gleicher Ortsname; PLZ muss passen, wenn beide eine haben) */
+  function sameCity(cityName, zipCode) {
+    var ck = cityKey(cityName);
+    if (!ck) return [];
+    return readLists().filter(function (l) { return cityKey(listCity(l)) === ck && (!l.zip || !zipCode || l.zip === zipCode); });
+  }
+
+  /* Liste speichern – eine ältere Liste für denselben Ort wird dabei ersetzt */
+  function saveList(rows, cityName, zipCode) {
     try {
       var nrs = [];
       rows.forEach(function (r) {
@@ -392,22 +407,30 @@
         var nr = p.dex ? r.nr : p.haus + "." + String(p.zus).padStart(3, "0");
         if (nrs.indexOf(nr) < 0) nrs.push(nr);
       });
-      if (!nrs.length) return;
-      var city = cityName || "";
+      if (!nrs.length) return null;
+      var city = (cityName || "").trim(), zip = (zipCode || "").trim();
       var now = new Date(), d = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
+      var old = sameCity(city, zip), oldIds = old.map(function (l) { return l.id; });
+      if (old.length && listCity(old[0])) city = listCity(old[0]);   // Schreibweise der bisherigen Liste behalten („wahlrod“ → „Wahlrod“)
       var o = JSON.parse(localStorage.getItem(RL_KEY) || "null") || { lists: [] };
       if (!Array.isArray(o.lists)) o.lists = [];
-      o.lists.push({
+      o.lists = o.lists.filter(function (l) { return oldIds.indexOf(l.id) < 0; });
+      var item = {
         id: "rl" + now.getTime().toString(36),
         name: (city || "Resteliste") + " · " + now.getDate() + "." + (now.getMonth() + 1) + ".",
+        city: city,
+        zip: zip,
         date: d,
         created: now.toISOString(),
         nrs: nrs
-      });
+      };
+      o.lists.push(item);
       localStorage.setItem(RL_KEY, JSON.stringify(o));
-      try { window.dispatchEvent(new CustomEvent("sp-restelisten-geaendert", { detail: { id: o.lists[o.lists.length - 1].id } })); } catch (e2) {}
-    } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent("sp-restelisten-geaendert", { detail: { id: item.id, replaced: oldIds } })); } catch (e2) {}
+      return { list: item, replaced: old };
+    } catch (e) { return null; }
   }
+  function fmtD(s) { var p = String(s || "").split("-"); return p.length === 3 ? p[2] + "." + p[1] + "." + p[0] : ""; }
 
   function open() {
     var last = {};
@@ -428,9 +451,9 @@
       '<input id="rlFile" type="file" accept="application/pdf,image/*" multiple hidden></div>' +
       '<details class="rl-paste"><summary>Oder Text einfügen</summary><textarea id="rlText" placeholder="1793,000 Beilstein 3&#10;1794,000 Beilstein 5"></textarea>' +
       '<button type="button" class="btn btn-light" data-r="parse" style="margin-top:6px">Text auswerten</button></details>' +
-      '<div class="rl-msg" id="rlMsg">Gelesen werden die Spalten „LNr“ und „Straße“, alles andere wird ignoriert.</div>' +
+      '<div class="rl-msg" id="rlMsg">Gelesen werden die Spalten „LNr“ und „Straße“, alles andere wird ignoriert. Kunden, die schon in der Kundenverwaltung sind, kommen trotzdem als offene Häuser in die Liste. Eine neue Liste für denselben Ort ersetzt die alte.</div>' +
       '<div id="rlList"></div></div>' +
-      '<div class="kv-sheet-foot"><strong id="rlCount"></strong><button type="button" class="btn btn-primary" data-r="add" disabled>Hinzufügen</button></div></div>';
+      '<div class="kv-sheet-foot"><strong id="rlCount"></strong><button type="button" class="btn btn-primary" data-r="add" disabled>Übernehmen</button></div></div>';
     document.body.appendChild(ov);
 
     var $ = function (id) { return ov.querySelector("#" + id); };
@@ -454,9 +477,9 @@
       var p = K.parseNr(r.nr);
       if (!p) return { c: "bad", t: "Kundennummer ungültig – bitte korrigieren", skip: true };
       var nr = r.nr = (p.dex ? r.nr : p.haus + "." + String(p.zus).padStart(3, "0"));
-      if (existing[nr]) return { c: "", t: "schon vorhanden – wird übersprungen", skip: true };
       if (seen[nr]) return { c: "bad", t: "Nummer kommt in der Liste doppelt vor", skip: true };
       seen[nr] = true;
+      if (existing[nr]) return { c: "have", t: "✓ schon in der Kundenverwaltung – kommt in die Liste", have: true };
       if (!r.street.trim()) return { c: "bad", t: "Straße fehlt", skip: true };
       if (r.note === "order") return { c: "warn", t: "⚠ Nummer prüfen (passt nicht in die Reihenfolge)" };
       if (!r.house.trim()) return { c: "warn", t: "⚠ keine Hausnummer erkannt" };
@@ -464,6 +487,17 @@
       return { c: "", t: "" };
     }
 
+    var cnt = { all: 0, neu: 0, vorh: 0, warn: 0 };
+    function foot() {
+      var old = cnt.all ? sameCity(city.value, zip.value.trim()) : [];
+      $("rlCount").innerHTML = cnt.all
+        ? esc(cnt.all + (cnt.all === 1 ? " Haus" : " Häuser") + (cnt.neu ? " · " + cnt.neu + " neu" : "") + (cnt.vorh ? " · " + cnt.vorh + " vorhanden" : "") + (cnt.warn ? " · " + cnt.warn + " prüfen" : "")) +
+          (old.length ? '<small class="rl-repl">ersetzt die bisherige Liste ' + esc(listCity(old[0])) + " vom " + esc(fmtD(old[0].date)) + "</small>" : "")
+        : "";
+      var add = ov.querySelector('[data-r="add"]');
+      add.disabled = !cnt.all;
+      add.textContent = cnt.all === 1 ? "1 Haus übernehmen" : cnt.all ? cnt.all + " Häuser übernehmen" : "Übernehmen";
+    }
     function render() {
       var existing = {};
       K.list().forEach(function (k) { existing[k.nr] = true; });
@@ -471,7 +505,7 @@
       if (rows.length) html += '<div class="rl-head"><span>LNr</span><span>Straße</span><span>Nr.</span><span></span></div>';
       rows.forEach(function (r, i) {
         var s = stateOf(r, i, existing, seen);
-        if (s.skip) { if (existing[r.nr]) vorh++; } else { neu++; if (s.c === "warn") warn++; }
+        if (s.have) vorh++; else if (!s.skip) { neu++; if (s.c === "warn") warn++; }
         html += '<div class="rl-row' + (s.skip ? " skip" : "") + '" data-i="' + i + '">' +
           '<input class="rl-in" data-f="nr" value="' + esc(r.nr) + '" aria-label="Kundennummer">' +
           '<input class="rl-in" data-f="street" value="' + esc(r.street) + '" aria-label="Straße">' +
@@ -480,10 +514,8 @@
           '<div class="rl-st ' + s.c + '">' + esc(s.t) + "</div>";
       });
       $("rlList").innerHTML = html;
-      $("rlCount").textContent = rows.length ? neu + " neu" + (vorh ? " · " + vorh + " vorhanden" : "") + (warn ? " · " + warn + " prüfen" : "") : "";
-      var add = ov.querySelector('[data-r="add"]');
-      add.disabled = !neu;
-      add.textContent = neu === 1 ? "1 Kunden hinzufügen" : neu ? neu + " Kunden hinzufügen" : "Hinzufügen";
+      cnt = { all: neu + vorh, neu: neu, vorh: vorh, warn: warn };
+      foot();
     }
 
     function setRows(list, from) {
@@ -495,6 +527,7 @@
     }
 
     ov.addEventListener("input", function (e) {
+      if (e.target === city || e.target === zip) { foot(); return; }
       var f = e.target.getAttribute && e.target.getAttribute("data-f");
       if (!f) return;
       var row = e.target.closest(".rl-row"), r = rows[Number(row.getAttribute("data-i"))];
@@ -521,16 +554,23 @@
         if (!okTop()) return;
         var existing = {}, seen = {};
         K.list().forEach(function (k) { existing[k.nr] = true; });
-        var out = [];
+        var out = [], keep = [], have = 0;
         rows.forEach(function (r, i) {
           var s = stateOf(r, i, existing, seen);
-          if (!s.skip) out.push({ nr: r.nr, name: "", street: r.street.trim(), house: r.house.trim(), zip: zip.value.trim(), city: city.value.trim() });
+          if (s.skip) return;
+          keep.push(r);
+          if (s.have) have++;
+          else out.push({ nr: r.nr, name: "", street: r.street.trim(), house: r.house.trim(), zip: zip.value.trim(), city: city.value.trim() });
         });
-        var res = K.importData({ kunden: out });
-        saveList(rows, city.value.trim());
+        var res = out.length ? K.importData({ kunden: out }) : { added: 0, skipped: 0 };
+        var sv = saveList(keep, city.value.trim(), zip.value.trim());
+        var av = document.getElementById("aufgabenView");
         alert(
-          res.added + (res.added === 1 ? " Kunde" : " Kunden") + " neu hinzugefügt." +
-          (res.skipped ? "\n" + res.skipped + " übersprungen (Kundennummer ist schon vorhanden)." : "")
+          "✓ Resteliste „" + city.value.trim() + "“ übernommen: " + keep.length + (keep.length === 1 ? " Haus" : " Häuser") + ".\n" +
+          (res.added ? res.added + (res.added === 1 ? " Kunde" : " Kunden") + " neu hinzugefügt" + (have ? ", " + have + " schon in der Kundenverwaltung" : "") + "."
+            : "Alle Kunden waren schon in der Kundenverwaltung – sie stehen jetzt als offene Häuser in der Liste.") +
+          (sv && sv.replaced.length ? "\nDie bisherige Liste vom " + fmtD(sv.replaced[0].date) + " wurde ersetzt." : "") +
+          (!av || av.classList.contains("hub-hide") ? "\n\nZu finden unter „Aufgaben & Auswertung“ → Restelisten." : "")
         );
         busy = false;
         close();
@@ -573,7 +613,7 @@
     b.type = "button";
     b.id = "kvResteBtn";
     b.className = "btn btn-light";
-    b.title = "Resteliste (PDF oder Foto) einlesen und daraus Kunden ohne Namen anlegen";
+    b.title = "Resteliste (PDF oder Foto) einlesen: neue Kunden anlegen, offene Häuser unter „Aufgaben & Auswertung“ → Restelisten";
     b.textContent = "📄 Resteliste einlesen";
     b.addEventListener("click", open);
     tools.appendChild(b);
@@ -582,5 +622,5 @@
 
   if (!addButton()) document.addEventListener("DOMContentLoaded", addButton);
 
-  window.SPRestelisten = { parseLines: parseLines, prepCanvas: prepCanvas, open: open };
+  window.SPRestelisten = { parseLines: parseLines, prepCanvas: prepCanvas, open: open, saveList: saveList, sameCity: sameCity };
 })();
