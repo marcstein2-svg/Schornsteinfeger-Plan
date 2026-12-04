@@ -507,9 +507,16 @@
     [5, "Mansardendach"]
   ];
 
+  /* Vorgabe für „Schornsteinfegerbetrieb / Sachverständiger“ aus „Meine Angaben“ */
+  function defaultErs() {
+    try { var e = localStorage.getItem("schornstein-planer-ersteller-v1"); if (e) return e; } catch (x) {}
+    try { var d = JSON.parse(localStorage.getItem("schornstein-planer-v8") || "{}"); return (d.appointmentSettings && d.appointmentSettings.businessName) || ""; } catch (x) {}
+    return "";
+  }
+
   function emptyData() {
     return {
-      p: { n: "", kn: "", dt: today(), ers: "", en: "", ea: "", ga: "", bem: "" },
+      p: { n: "", kn: "", dt: today(), ers: defaultErs(), en: "", ea: "", ga: "", bem: "" },
       g: {
         vt: 2, fuel: "gas", nn: "", b: "", len: "", a: "", ht: "",
         al: "", al2: "", bo: "", att: "", sh: "", exist: "", bim: false
