@@ -1815,6 +1815,26 @@
     .sp-chip.on { border-color: var(--gold); background: #fbf5e7; }
     .sp-custedit { border: 0; background: transparent; font-size: 1rem; line-height: 1; padding: 4px 6px; min-height: 32px; border-radius: 8px; cursor: pointer; opacity: .65; }
     .sp-custedit:hover, .sp-custedit:focus-visible { opacity: 1; background: #f1f3f4; }
+    .sp-lblrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sp-lblrow label { margin-bottom: 0; }
+    .sp-mapbtn { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: .8rem; font-weight: 700; color: #1d4f80; cursor: pointer; line-height: 1.3; }
+    .sp-mapbtn:hover, .sp-mapbtn:focus-visible { background: #eef4fb; }
+    .sp-mapbtn:active { transform: scale(.96); }
+    .sp-mapbtn[hidden] { display: none; }
+    /* Feierabend-Fenster */
+    #spEodModal [hidden] { display: none !important; }
+    .sp-eod-hero { display: inline-block; animation: spEodPop .5s cubic-bezier(.2,.8,.2,1); }
+    @keyframes spEodPop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.12) rotate(4deg); opacity: 1; } 100% { transform: none; } }
+    .sp-eod-card { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: #fafbfb; }
+    .sp-eod-card > strong { display: block; font-size: .98rem; }
+    .sp-eod-card > small { display: block; color: var(--muted); font-size: .8rem; margin-top: 2px; }
+    .sp-eod-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 10px; }
+    .sp-eod-row label { display: flex; flex-direction: column; gap: 3px; font-size: .76rem; font-weight: 700; color: var(--muted); }
+    .sp-eod-row input { min-height: 42px; font-size: 16px; }
+    .sp-eod-row .btn { flex: 1 1 160px; min-height: 44px; }
+    .sp-eod-ok { margin-top: 8px; color: #2e6f45; font-weight: 700; font-size: .86rem; }
+    .sp-eod-never { border: 0; background: none; color: var(--muted); font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; margin-right: auto; padding: 6px 0; }
+    @media (prefers-reduced-motion: reduce) { .sp-eod-hero { animation: none; } }
     .sp-grp-list { display: grid; gap: 8px; margin-bottom: 4px; }
     .sp-grp-row { border: 1px solid #e3e6e8; border-radius: 12px; padding: 8px 10px; }
     .sp-grp-row.off { opacity: .5; }
@@ -2429,10 +2449,9 @@
         <div class="sp-toolbar-group sp-actions-row">
           <button class="btn btn-gold" type="button" id="spNewAppointment">+ Termin</button>
           <button class="btn btn-primary" type="button" id="spAutoOpen">⚡ <span class="sp-lbl-l">Termine automatisch einplanen</span><span class="sp-lbl-s">Automatisch einplanen</span></button>
-          <button class="btn btn-light sp-minor" type="button" id="spWaOpen" hidden>💬 WhatsApp-Pool<span class="sp-pool-count" id="spWaCount" hidden>0</span></button>
+          <button class="btn btn-light sp-minor" type="button" id="spWaOpen" hidden>💬 WhatsApp<span class="sp-lbl-l">-Pool</span><span class="sp-pool-count" id="spWaCount" hidden>0</span></button>
           <button class="btn btn-light sp-minor" type="button" id="spMailOpen" hidden>📧 Mail-Pool<span class="sp-pool-count" id="spMailCount" hidden>0</span></button>
           <button class="btn btn-light sp-minor" type="button" id="spPoolOpen">🗂 Druckpool<span class="sp-pool-count" id="spPoolCount" hidden>0</span></button>
-          <button class="btn btn-light sp-minor" type="button" id="spMapRoute">🗺 Route<span class="sp-lbl-l"> des Tages</span></button>
           <details class="sp-toolmore sp-minor" id="spToolMore">
             <summary class="btn btn-light sp-minor">⋯ Mehr</summary>
             <div class="sp-toolmore-menu">
@@ -2525,6 +2544,7 @@
                 <summary>E-Mail-Adresse des Chefs &amp; Ausgaben <small>Tanken usw. von den Bareinnahmen abziehen</small></summary>
                 <div class="sp-fields-body">
                   <div class="field" style="margin-top:12px"><label for="spBossEmail">E-Mail-Adresse des Chefs</label><input id="spBossEmail" type="email" autocomplete="off" placeholder="chef@beispiel.de"></div>
+                  <label class="sp-work" style="margin-top:10px;display:flex"><input type="checkbox" id="spEodOn"><span>🏁 Wenn der letzte Termin des Tages erledigt ist: Fenster mit „Feierabend eintragen“ und „Abrechnung an den Chef senden“ öffnen</span></label>
                   <div class="sp-exp-box">
                     <div class="sp-works-title">Ausgaben aus den Bareinnahmen (z. B. Tanken) – werden in der Erledigt-Liste abgezogen</div>
                     <div id="spExpList"></div>
@@ -2561,6 +2581,7 @@
               <div class="field"><label for="spEmployeeName">Mitarbeiter</label><input id="spEmployeeName" type="text" placeholder="Name des Mitarbeiters"></div>
               <div class="field"><label for="spPhone">Telefon</label><input id="spPhone" type="tel" placeholder="Telefonnummer"></div>
               <div class="field"><label for="spBusinessAddress">Betriebsanschrift</label><input id="spBusinessAddress" type="text" placeholder="Straße, PLZ Ort"></div>
+              <div class="field"><label for="spMapApp">Karten-App (🗺️ im Termin)</label><select id="spMapApp"><option value="auto">Automatisch (iPhone/Mac: Apple Karten, sonst Google Maps)</option><option value="apple">Apple Karten</option><option value="google">Google Maps</option></select></div>
             </div>
           </div>
         </details>
@@ -3690,6 +3711,12 @@
         oder ohne Standort planen. Die Berechnung von Routen und Fahrzeiten
         erfolgt lokal auf dem Gerät des Nutzers, ohne einen externen Routendienst.
       </p>
+      <p>
+        Tippt der Nutzer im Termin auf das Karten-Symbol (🗺️), wird die Anschrift
+        dieses Termins an Apple Karten (Apple Inc.) bzw. Google Maps (Google
+        Ireland Ltd.) übergeben, um sie dort anzuzeigen. Das geschieht nur auf
+        Tippen; es gelten dann die Datenschutzbestimmungen des jeweiligen Anbieters.
+      </p>
 
       <h2>
         10. Versand der Erledigt-Liste per E-Mail
@@ -4302,6 +4329,35 @@
   </div>
 </div>
 
+<div class="sp-modal-backdrop" id="spEodModal" hidden>
+  <div class="sp-modal" role="dialog" aria-modal="true" aria-labelledby="spEodTitle">
+    <h3 id="spEodTitle" style="margin-top:0"><span class="sp-eod-hero" aria-hidden="true">🏁</span> Geschafft – alle Termine für heute erledigt!</h3>
+    <p class="sp-muted" id="spEodSum" style="margin:0"></p>
+    <div class="sp-eod-card" id="spEodAz">
+      <strong>⏱ Arbeitszeit beenden</strong>
+      <small id="spEodAzInfo"></small>
+      <div class="sp-eod-row">
+        <label id="spEodStartWrap">Beginn<input id="spEodStart" type="time"></label>
+        <label>Ende<input id="spEodEnd" type="time"></label>
+        <label>Pause (Min.)<input id="spEodPause" type="number" min="0" max="240" step="5" inputmode="numeric" style="width:84px"></label>
+        <button class="btn btn-gold" type="button" id="spEodAzSave">■ Feierabend eintragen</button>
+      </div>
+      <div class="sp-eod-ok" id="spEodAzState"></div>
+    </div>
+    <div class="sp-eod-card" id="spEodMailBox">
+      <strong>✉️ Abrechnung an den Chef</strong>
+      <small>Erledigt-Liste von heute als PDF – mit Kasse und Ausgaben – per E-Mail.</small>
+      <div class="field" id="spEodBossWrap" style="margin-top:10px"><label for="spEodBoss">E-Mail-Adresse des Chefs</label><input id="spEodBoss" type="email" inputmode="email" autocomplete="off" placeholder="chef@beispiel.de"></div>
+      <div class="sp-eod-row"><button class="btn btn-primary" type="button" id="spEodMail">✉️ Abrechnung senden</button></div>
+      <div class="sp-eod-ok" id="spEodMailState" style="color:#1d4f80"></div>
+    </div>
+    <div class="sp-modal-actions" style="align-items:center">
+      <button type="button" class="sp-eod-never" id="spEodNever">Nicht mehr anzeigen</button>
+      <button class="btn btn-light" type="button" id="spEodClose">Schließen</button>
+    </div>
+  </div>
+</div>
+
 <div class="sp-modal-backdrop" id="spMailModal" hidden>
   <div class="sp-modal" role="dialog" aria-modal="true" aria-labelledby="spMailTitle">
     <h3 id="spMailTitle">📧 Mail-Pool</h3>
@@ -4386,7 +4442,7 @@
       <div class="field"><label for="spAptDate">Datum</label><input id="spAptDate" type="date"></div>
       <div class="field"><label for="spAptTime">Uhrzeit</label><input id="spAptTime" type="time" step="60"></div>
       <div class="field sp-full"><label for="spAptCustomer">Kunde</label><input id="spAptCustomer" type="text" placeholder="Vor- und Nachname"></div>
-      <div class="field sp-full"><label for="spAptStreet">Straße</label><input id="spAptStreet" type="text" placeholder="Straße"></div>
+      <div class="field sp-full"><div class="sp-lblrow"><label for="spAptStreet">Straße</label><button class="sp-mapbtn" type="button" id="spAptMap" title="Adresse in Apple Karten / Google Maps öffnen" aria-label="Adresse in Karten öffnen" hidden>🗺️ Karte</button></div><input id="spAptStreet" type="text" placeholder="Straße"></div>
       <div class="field"><label for="spAptHouse">Hausnummer</label><input id="spAptHouse" type="text" placeholder="Hausnummer"></div>
       <div class="field"><label for="spAptZip">PLZ</label><input id="spAptZip" type="text" inputmode="numeric" placeholder="PLZ"></div>
       <div class="field"><label for="spAptCity">Ort</label><input id="spAptCity" type="text" placeholder="Ort"></div>
@@ -7670,6 +7726,9 @@
     document.querySelectorAll("[data-sp-view]").forEach(b => b.addEventListener("click", () => { moduleState.view = b.dataset.spView; render(); }));
     $("spAptPickCustomer").addEventListener("click", pickCustomerForAppointment);
     $("spAptEditCustomer").addEventListener("click", editCustomerFromAppointment);
+    $("spAptMap").addEventListener("click", openAptMap);
+    ["spAptStreet", "spAptHouse", "spAptZip", "spAptCity"].forEach(id => $(id).addEventListener("input", updateMapBtn));
+    bindEod();
     $("spAptPay").addEventListener("change", () => { $("spAptPayWrap").hidden = !$("spAptPay").checked; if ($("spAptPay").checked) $("spAptPayAmount").focus(); });
     $("spAptFindings").addEventListener("click", () => { const c = moduleState.aptCustomer; if (c && window.SPMaengel) window.SPMaengel.open(c.id, showAptCustomerInfo); });
     ["spAptDate", "spAptTime", "spAptDuration"].forEach(id => $(id).addEventListener("change", updateWishHint));
@@ -7688,7 +7747,11 @@
     $("spCashAmount").addEventListener("keydown", e => { if (e.key === "Enter") saveCash(); });
     $("spMissCancel").addEventListener("click", closeMissModal);
     $("spMissRe").addEventListener("click", reRegister);
-    $("spMissOnly").addEventListener("click", () => { markMissed(moduleState.missId, true, $("spMissNote").value.trim()); closeMissModal(); render(); });
+    $("spMissOnly").addEventListener("click", () => {
+      const a0 = appointments().find(x => x.id === moduleState.missId), was = a0 ? dayComplete(a0.date) : true;
+      markMissed(moduleState.missId, true, $("spMissNote").value.trim()); closeMissModal(); render();
+      if (a0) maybeEod(a0.date, was);
+    });
     $("spMissUndo").addEventListener("click", () => { markMissed(moduleState.missId, false, $("spMissNote").value.trim()); closeMissModal(); render(); });
     $("spMissFromApt").addEventListener("click", () => { const id = moduleState.editingId; closeModal(); openMissModal(id); });
     $("spMoveCancel").addEventListener("click", closeMoveModal);
@@ -7757,7 +7820,6 @@
     $("spRouteStartGps").addEventListener("click", routeStartFromGps);
     $("spRouteStartGeo").addEventListener("click", routeStartFromAddress);
     $("spRouteGeoMissing").addEventListener("click", geocodeSelected);
-    $("spMapRoute").addEventListener("click", openDayRoute);
     $("spAutoPreview").addEventListener("click", autoPreviewClick);
     $("spAutoPreview").addEventListener("input", autoPreviewInput);
     $("spAutoPreview").addEventListener("change", autoPreviewChange);
@@ -7776,6 +7838,7 @@
     $("spExportSelectedIcs").addEventListener("click", () => { const a = appointments().find(x => x.id === moduleState.selectedId); if (a) downloadICS([a], `termin-${a.date}-${a.time.replace(':','')}.ics`); });
     $("spExportRangeIcs").addEventListener("click", exportRange);
     ["spBusinessName","spEmployeeName","spPhone","spBusinessAddress","spBossEmail"].forEach(id => $(id).addEventListener("input", saveSettings));
+    ["spEodOn","spMapApp"].forEach(id => $(id).addEventListener("change", saveSettings));
     ["spProposalFrom","spProposalTo"].forEach(id => $(id).addEventListener("change", renderProposalList));
     $("year").addEventListener("change", () => render());
     $("state").addEventListener("change", () => render());
@@ -7807,9 +7870,11 @@
     $("spPhone").value = s.phone;
     $("spBusinessAddress").value = s.businessAddress;
     $("spBossEmail").value = s.bossEmail || "";
+    $("spEodOn").checked = s.eodReminder !== false;
+    $("spMapApp").value = s.mapApp || "auto";
   }
   function saveSettings() {
-    persist({ appointmentSettings: { ...settings(), businessName:$("spBusinessName").value.trim(), employeeName:$("spEmployeeName").value.trim(), phone:$("spPhone").value.trim(), businessAddress:$("spBusinessAddress").value.trim(), bossEmail:$("spBossEmail").value.trim() } });
+    persist({ appointmentSettings: { ...settings(), businessName:$("spBusinessName").value.trim(), employeeName:$("spEmployeeName").value.trim(), phone:$("spPhone").value.trim(), businessAddress:$("spBusinessAddress").value.trim(), bossEmail:$("spBossEmail").value.trim(), eodReminder: $("spEodOn").checked, mapApp: $("spMapApp").value || "auto" } });
   }
 
   function move(delta) {
@@ -8080,6 +8145,7 @@
     $("spAptNotes").value = a?.notes || "";
     $("spAptBossNote").value = a?.bossNote || "";
     setPayForm(a?.payDirect, a?.payAmount);
+    setTimeout(updateMapBtn, 0);
     $("spAptHint").value = a?.hint || "";
     $("spAptTravelB").value = a?.travelBefore || "";
     $("spAptTravelA").value = a?.travelAfter || "";
@@ -8506,28 +8572,6 @@
     alert(`${r.found} von ${r.total} Standorten gefunden.` + (r.failed ? `\n${r.failed} Adressen wurden nicht gefunden – bitte in der Kundenverwaltung prüfen oder per GPS ergänzen.` : ""));
   }
 
-  /* Karten-App: Route des angezeigten Tages (Adressen in Terminreihenfolge, bis 10 Stopps je Link) */
-  function openDayRoute() {
-    const day = iso(moduleState.date);
-    const stops = appointments().filter(a => a.date === day && !a.missed)
-      .sort((a, b) => (a.time || "").localeCompare(b.time || ""))
-      .map(a => [[a.street, a.house].filter(Boolean).join(" "), [a.zip, a.city].filter(Boolean).join(" ")].filter(Boolean).join(", "))
-      .filter(Boolean);
-    if (!stops.length) return alert("Für diesen Tag sind keine Termine mit Adresse eingetragen.");
-    const per = 10, parts = Math.ceil(stops.length / per), part = (moduleState.mapPart || 0) % parts;
-    const seg = stops.slice(part * per, part * per + per);
-    const enc = encodeURIComponent;
-    let url = "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + enc(seg[seg.length - 1]);
-    /* Start = erster Termin des Tages (nicht der aktuelle Standort); weitere Teile beginnen am letzten Stopp davor */
-    const origin = part > 0 ? stops[part * per - 1] : seg[0];
-    const via = part > 0 ? seg.slice(0, -1) : seg.slice(1, -1);
-    if (stops.length > 1) url += "&origin=" + enc(origin);
-    if (via.length) url += "&waypoints=" + via.map(enc).join("%7C");
-    moduleState.mapPart = part + 1;
-    window.open(url, "_blank");
-    if (parts > 1) alert(`Route Teil ${part + 1} von ${parts} geöffnet (${stops.length} Stopps, höchstens ${per} je Karte). Nochmal tippen für den nächsten Teil.`);
-  }
-
   /* Berechnet, welcher Kunde auf welchen Tag/welche Uhrzeit kommt (ohne zu speichern) */
   function planAuto() {
     const res = { error: "", placed: [], unplaced: [], skipped: [], exhausted: [], candidates: 0, baseDur: 0 };
@@ -8882,8 +8926,103 @@
     if (cash) $("spCashAmount").focus();
   }
   function closeDoneModal() { $("spDoneModal").hidden = true; moduleState.doneId = null; }
+  /* ===== Feierabend: letzter Termin des Tages erledigt ===== */
+  function dayComplete(day) { const l = appointments().filter(a => a.date === day); return l.length > 0 && l.every(a => a.done || a.missed); }
+  function maybeEod(day, wasComplete) {
+    if (day !== iso(new Date()) || wasComplete || settings().eodReminder === false || !dayComplete(day)) return false;
+    setTimeout(openEod, 380);
+    return true;
+  }
+  const hmNow = () => { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+  function eodAzRender() {
+    const AZ = window.SPArbeitszeit, e = AZ && AZ.todayEntry ? AZ.todayEntry() : null;
+    const on = !!(AZ && AZ.todayEntry && AZ.remindEnabled() && (!e || (e.type || "arbeit") === "arbeit"));
+    $("spEodAz").hidden = !on;
+    if (!on) return;
+    const t = iso(new Date()), hasStart = !!(e && e.start), hasEnd = !!(e && e.end);
+    $("spEodStartWrap").hidden = hasStart;
+    if (!hasStart) {
+      const first = appointments().filter(a => a.date === t && a.done).sort((x, y) => String(x.time).localeCompare(String(y.time)))[0];
+      const m = first ? Math.max(0, toMin(first.time) - clampTravel(first.travelBefore)) : null;
+      $("spEodStart").value = m == null ? "" : pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+    }
+    $("spEodEnd").value = hasEnd ? e.end : hmNow();
+    $("spEodPause").value = e && e.pause != null ? e.pause : 30;
+    $("spEodAzInfo").textContent = hasStart ? "Beginn heute: " + e.start + " Uhr" : "Heute ist noch kein Beginn eingetragen – bitte mit eintragen.";
+    $("spEodAzSave").textContent = hasEnd ? "Ende ändern" : "■ Feierabend eintragen";
+    if (hasEnd) {
+      const c = AZ.dayCalc(t, e);
+      $("spEodAzState").textContent = "✓ Feierabend " + e.end + " Uhr eingetragen – heute " + Math.floor(c.ist / 60) + ":" + pad(Math.round(c.ist) % 60) + " h gearbeitet.";
+    } else $("spEodAzState").textContent = "";
+  }
+  function openEod() {
+    if (!$("spAppointmentModal").hidden || !$("spDoneModal").hidden || !$("spMissModal").hidden) return;   // nicht über ein offenes Fenster legen
+    const t = iso(new Date()), list = appointments().filter(a => a.date === t);
+    const done = list.filter(a => a.done), missed = list.filter(a => a.missed && !a.done);
+    let bar = 0; done.forEach(a => { if (a.invoice === "bar" && a.amount > 0) bar += a.amount; });
+    $("spEodSum").textContent = done.length + " erledigt" + (missed.length ? " · " + missed.length + " nicht angetroffen" : "") + (bar > 0 ? " · bar kassiert " + fmtEUR(bar) : "") + " – schönen Feierabend!";
+    eodAzRender();
+    const AZ = window.SPArbeitszeit;
+    const to = (settings().bossEmail || (AZ && AZ.bossMail ? AZ.bossMail() : "") || "").trim();
+    $("spEodBoss").value = to;
+    $("spEodBossWrap").hidden = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(to);
+    $("spEodMailState").textContent = "";
+    $("spEodModal").hidden = false;
+  }
+  function closeEod() { $("spEodModal").hidden = true; }
+  function bindEod() {
+    $("spEodClose").addEventListener("click", closeEod);
+    $("spEodModal").addEventListener("click", e => { if (e.target === $("spEodModal")) closeEod(); });
+    $("spEodAzSave").addEventListener("click", () => {
+      const AZ = window.SPArbeitszeit; if (!AZ || !AZ.setToday) return;
+      const e = AZ.todayEntry() || {}, start = e.start || $("spEodStart").value, end = $("spEodEnd").value;
+      if (!start) { alert("Bitte den Beginn eintragen."); $("spEodStart").focus(); return; }
+      if (!end) { alert("Bitte das Ende eintragen."); $("spEodEnd").focus(); return; }
+      AZ.setToday({ type: "arbeit", start, end, pause: Math.max(0, Math.min(240, Math.round(Number($("spEodPause").value) || 0))) });
+      eodAzRender();
+    });
+    $("spEodMail").addEventListener("click", async () => {
+      let to = $("spEodBoss").value.trim();
+      if (!$("spEodBossWrap").hidden) {
+        if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(to)) { alert("Bitte eine gültige E-Mail-Adresse des Chefs eintragen."); $("spEodBoss").focus(); return; }
+        persist({ appointmentSettings: { ...settings(), bossEmail: to } });
+        $("spBossEmail").value = to;
+        $("spEodBossWrap").hidden = true;
+      }
+      const t = iso(new Date());
+      if (!appointments().some(a => a.date === t && a.done)) { $("spEodMailState").textContent = "Heute ist kein Termin als erledigt markiert – es gibt nichts abzurechnen."; return; }
+      await mailDone(false, { to, dates: [t], status: msg => { $("spEodMailState").textContent = msg; } });
+      if (!$("spEodMailState").textContent) $("spEodMailState").textContent = "✓ Abrechnung vorbereitet.";
+    });
+    $("spEodNever").addEventListener("click", () => {
+      persist({ appointmentSettings: { ...settings(), eodReminder: false } });
+      $("spEodOn").checked = false;
+      closeEod();
+      showNotice("🏁 Feierabend-Fenster ausgeschaltet – wieder einschalten unter „Drucken, Listen & Export“ → E-Mail-Adresse des Chefs.");
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("spEodModal").hidden) closeEod(); });
+  }
+
+  /* ===== 🗺️ Adresse des Termins in Apple Karten oder Google Maps öffnen ===== */
+  function aptAddress() {
+    return [[$("spAptStreet").value.trim(), $("spAptHouse").value.trim()].filter(Boolean).join(" "), [$("spAptZip").value.trim(), $("spAptCity").value.trim()].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  }
+  function updateMapBtn() { $("spAptMap").hidden = !($("spAptStreet").value.trim() || $("spAptCity").value.trim() || $("spAptZip").value.trim()); }
+  function mapsUrl(addr) {
+    const app = settings().mapApp || "auto";
+    const apple = app === "apple" || (app === "auto" && /iPhone|iPad|iPod|Macintosh|Mac OS X/.test(navigator.userAgent));
+    return apple ? "https://maps.apple.com/?q=" + encodeURIComponent(addr) : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(addr);
+  }
+  function openAptMap() {
+    const addr = aptAddress();
+    if (!addr) return alert("Bitte zuerst die Adresse eintragen.");
+    window.open(mapsUrl(addr), "_blank");
+  }
+
   function setDone(invoice, amount) {
     const id = moduleState.doneId;
+    const before = appointments().find(a => a.id === id);
+    const wasComplete = before ? dayComplete(before.date) : true;
     persist({ appointments: appointments().map(a => {
       if (a.id !== id) return a;
       const n = { ...a, done: true, doneAt: new Date().toISOString(), invoice };
@@ -8894,6 +9033,15 @@
       return n;
     }) });
     closeDoneModal(); render();
+    /* Bescheid geben, dass ein Termin erledigt wurde (z. B. für die Erinnerung „Arbeitszeit starten“) */
+    if (before && !before.done) {
+      const t = iso(new Date()), doneToday = appointments().filter(a => a.done && a.date === t).sort((x, y) => String(x.time).localeCompare(String(y.time)));
+      const first = doneToday[0] || before;
+      const eod = maybeEod(before.date, wasComplete);   // letzter Termin des Tages → Feierabend-Fenster (übernimmt dann auch den Arbeitsbeginn)
+      try {
+        window.dispatchEvent(new CustomEvent("sp-termin-erledigt", { detail: { id, date: before.date, time: before.time, firstTime: first.time, firstTravel: clampTravel(first.travelBefore), eod } }));
+      } catch {}
+    }
   }
   function chooseInvoice(inv) {
     if (inv !== "bar") return setDone(inv);
@@ -10395,7 +10543,7 @@
   }
 
   /* ================= Erledigt-Liste per E-Mail an den Chef ================= */
-  function mailStatus(msg) { const el = $("spMailStatus"); el.textContent = msg; el.hidden = !msg; }
+  function mailStatusEl(msg) { const el = $("spMailStatus"); el.textContent = msg; el.hidden = !msg; }
   function doneDatesFor(range) {
     if (!range) { const d = $("spDayDate").value; if (!d) { alert("Bitte einen Tag wählen."); return null; } return [d]; }
     const from = $("spProposalFrom").value, to = $("spProposalTo").value;
@@ -10404,15 +10552,17 @@
     for (let d = fromIso(from); iso(d) <= to; d = addDays(d, 1)) dates.push(iso(d));
     return dates;
   }
-  async function mailDone(range) {
-    const to = ($("spBossEmail").value || "").trim();
+  async function mailDone(range, opt) {
+    const mailStatus = opt && opt.status ? opt.status : mailStatusEl;
+    const to = ((opt && opt.to) || $("spBossEmail").value || "").trim();
     if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(to)) {
+      if (opt) { alert("Bitte die E-Mail-Adresse des Chefs eintragen."); return false; }
       alert("Bitte zuerst die E-Mail-Adresse des Chefs eintragen.");
       $("spBossBox").open = true;
       $("spBossEmail").scrollIntoView({ block: "center" }); $("spBossEmail").focus();
       return;
     }
-    const dates = doneDatesFor(range);
+    const dates = opt && opt.dates ? opt.dates : doneDatesFor(range);
     if (!dates) return;
     const doc = printDays(dates, "done", false);
     if (!doc) return;
