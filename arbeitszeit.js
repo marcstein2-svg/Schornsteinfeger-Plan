@@ -454,9 +454,20 @@
     ".az-tchip{border:1px solid #d5dbe0;background:#fff;color:#1f2a33;border-radius:999px;padding:7px 13px;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;min-height:38px;transition:background .15s,border-color .15s}" +
     ".az-tchip:hover{border-color:#b9c1c8}.az-tchip[aria-checked=true]{background:#1f2a33;border-color:#1f2a33;color:#fff}" +
     ".az-tchip[data-type=urlaub][aria-checked=true]{background:#2d8a4a;border-color:#2d8a4a}" +
-    ".az-range{align-items:flex-end;padding:10px;border-radius:12px;background:#f4faf6;border:1px solid #d3eadb}" +
-    ".az-range[hidden],.az-row[hidden]{display:none}" +
-    ".az-range label{flex:1 1 150px}.az-range .btn{flex:1 1 150px;min-height:42px}" +
+    ".az-row[hidden],.az-urange[hidden],.az-uhint[hidden]{display:none}" +
+    ".az-uhint{margin:2px 0 4px;font-size:.8rem;color:#8a4b00}.az-uhint .az-link{color:#2d6a35;font-weight:700;padding-left:0}" +
+    ".az-urange{margin-top:12px;padding:12px;border-radius:12px;background:#f4faf6;border:1px solid #d3eadb}" +
+    ".az-urh{display:flex;align-items:center;justify-content:space-between;gap:8px}" +
+    ".az-urdates{align-items:flex-end}.az-urdates label{flex:1 1 140px}.az-urdates .az-inp{width:100%}" +
+    ".az-urprev{font-size:.84rem;line-height:1.45;color:#1f2a33;min-height:1.2em}.az-urprev b{color:#2d6a35}.az-urprev .m{color:#6c757d}.az-urprev .w{color:#8a4b00}" +
+    ".az-uracts .btn{flex:1 1 150px;min-height:42px}" +
+    ".az-uper{margin-top:10px}.az-uper h4{margin:0 0 4px;font-size:.84rem;color:#4f5962}" +
+    ".az-uprow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #eef0f2;font-size:.9rem}.az-uprow:first-of-type{border-top:0}" +
+    ".az-uprow span{flex:1;min-width:0}.az-uprow small{display:block;color:#6c757d;font-size:.76rem}" +
+    ".az-uprow .az-rem-x{font-size:.95rem}" +
+    ".az-uacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.az-uacts .btn{min-height:40px}" +
+    ".az-uacts .az-uadd{flex:1 1 100%}" +
+    ".az-uacts .az-uout{flex:1 1 0;padding-left:8px;padding-right:8px;font-size:.86rem;justify-content:center}" +
     "@keyframes azFlash{from{background:#fbf5e8}to{background:transparent}}" +
     ".az-flash{animation:azFlash .9s ease-out}" +
     "@media(max-width:600px){.az-form{grid-template-columns:1fr}.az-acts .btn{flex:1 1 100%;justify-content:center}.az-times label{flex:1 1 0}.az-times .az-inp{width:100%}}" +
@@ -467,7 +478,12 @@
 
   var TYPE_LBL = { arbeit: "Arbeit", urlaub: "🏖 Urlaub", krank: "Krank", feiertag: "Feiertag", frei: "Frei" };
   host.innerHTML =
-    '<div class="az-card" id="azUrlaub"><div id="azUTop"></div><div id="azUForm"></div></div>' +
+    '<div class="az-card" id="azUrlaub"><div id="azUTop"></div>' +
+    '<div class="az-urange" id="azURange" hidden><div class="az-urh"><strong>🏖 Urlaub eintragen</strong><button type="button" class="az-rem-x" data-a="urclose" aria-label="Schließen" title="Schließen">✕</button></div>' +
+    '<div class="az-row az-urdates"><label>von<input type="date" class="az-inp" id="azUFrom"></label><label>bis<input type="date" class="az-inp" id="azUTo"></label></div>' +
+    '<div class="az-urprev" id="azUPrev" aria-live="polite"></div>' +
+    '<div class="az-row az-uracts"><button type="button" class="btn btn-primary" data-a="urapply">🏖 Urlaub eintragen</button><button type="button" class="btn btn-light" data-a="urdel">Zeitraum löschen</button></div></div>' +
+    '<div id="azUForm"></div></div>' +
     '<div class="az-card" id="azToday"></div>' +
     '<div class="az-card" id="azEdit">' +
     '<h3>Tag eintragen oder ändern</h3>' +
@@ -478,8 +494,7 @@
     Object.keys(AZ_TYPES).map(function (t) { return '<button type="button" class="az-tchip" role="radio" aria-checked="false" data-type="' + t + '" title="' + AZ_TYPES[t] + '">' + TYPE_LBL[t] + "</button>"; }).join("") + "</div>" +
     '<select class="az-inp" id="azType" hidden aria-hidden="true" tabindex="-1">' +
     Object.keys(AZ_TYPES).map(function (t) { return '<option value="' + t + '">' + AZ_TYPES[t] + "</option>"; }).join("") + "</select></div>" +
-    '<div class="az-row az-range" id="azRange" hidden><label>Urlaub bis (für mehrere Tage)<input type="date" class="az-inp" id="azUntil"></label>' +
-    '<button type="button" class="btn btn-light" data-a="urange">🏖 Zeitraum eintragen</button></div>' +
+    '<div class="az-uhint" id="azUHint" hidden><span id="azUNote"></span><button type="button" class="az-link" data-a="uropen">Mehrere Tage am Stück? Urlaub von – bis eintragen</button></div>' +
     '<div class="az-row az-times" id="azTimes">' +
     '<label>Beginn<input type="time" class="az-inp" id="azStart"></label>' +
     '<label>Ende<input type="time" class="az-inp" id="azEnd"></label>' +
@@ -512,11 +527,9 @@
   function fillEdit() {
     var o = az(), d = view.day, e = o.days[d] || {}, type = e.type || "arbeit";
     if ($("azDate").value !== d) $("azDate").value = d;
-    $("azDayName").textContent = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][parseIso(d).getDay()] + (d === todayIso() ? " (heute)" : d === addDaysIso(todayIso(), -1) ? " (gestern)" : "");
+    $("azDayName").textContent = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][parseIso(d).getDay()] + (d === todayIso() ? " (heute)" : d === addDaysIso(todayIso(), -1) ? " (gestern)" : "") + (holidayName(d) ? " · Feiertag: " + holidayName(d) : "");
     $("azType").value = type;
     syncTypes(type);
-    $("azUntil").min = addDaysIso(d, 1);
-    if ($("azUntil").value && $("azUntil").value <= d) $("azUntil").value = "";
     $("azStart").value = e.start || "";
     $("azEnd").value = e.end || "";
     $("azPause").value = e.pause != null ? e.pause : 30;
@@ -530,7 +543,8 @@
   function updateSum() {
     var o = az(), d = view.day, e = o.days[d], type = (e && e.type) || $("azType").value || "arbeit", c = dayCalc(d, e || { type: type }, o.soll, o.wdays);
     $("azTimes").hidden = type !== "arbeit";
-    $("azRange").hidden = type !== "urlaub";
+    $("azUHint").hidden = type !== "urlaub";
+    $("azUNote").textContent = type !== "urlaub" ? "" : holidayName(d) ? "Feiertag (" + holidayName(d) + ") – zählt nicht als Urlaubstag. " : !isWorkday(o, d) ? "Kein Arbeitstag – zählt nicht als Urlaubstag. " : "";
     syncTypes(type);
     var txt;
     if (!e) txt = '<span class="az-sub">Noch nichts eingetragen' + (c.soll ? " · Soll " + fmtHM(c.soll) : "") + "</span>";
@@ -563,6 +577,285 @@
 
   /* ---------- Urlaub (oben) ---------- */
   function dayWord(n) { return numDe(n) + (Math.abs(n) === 1 ? " Tag" : " Tage"); }
+  var WD2 = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  function dShort(d) { return WD2[parseIso(d).getDay()] + " " + fmtShort(d); }
+  function isAutoHol(e, d) { return e && e.type === "feiertag" && (e.auto || (holidayName(d) && e.note === holidayName(d))); }
+
+  /* Was würde ein Zeitraum von–bis bedeuten? (Arbeitstage, Feiertage, belegte Tage) */
+  function rangeScan(from, to) {
+    var o = az(), r = { n: 0, perYear: {}, hol: [], busy: [], have: 0, del: 0, off: 0 };
+    for (var d = from; d <= to; d = addDaysIso(d, 1)) {
+      var e = o.days[d], t = e ? e.type || "arbeit" : "", h = holidayName(d);
+      if (e && (t === "urlaub" || isAutoHol(e, d))) r.del++;
+      if (!isWorkday(o, d)) { r.off++; continue; }
+      if (h) { r.hol.push({ d: d, name: h }); continue; }
+      if (e && t !== "urlaub" && !(t === "arbeit" && !e.start && !e.end)) { r.busy.push({ d: d, t: AZ_TYPES[t] || t }); continue; }
+      if (t === "urlaub") r.have++;
+      r.n++;
+      var y = d.slice(0, 4); r.perYear[y] = (r.perYear[y] || 0) + 1;
+    }
+    return r;
+  }
+  function rangeVals() {
+    var f = $("azUFrom").value, t = $("azUTo").value;
+    if (f && !t) t = f;
+    return { f: f, t: t };
+  }
+  function rangePreview() {
+    var v = rangeVals(), el = $("azUPrev");
+    if (!v.f) { el.innerHTML = '<span class="m">Ersten und letzten Urlaubstag wählen – Wochenenden und Feiertage werden automatisch herausgerechnet.</span>'; return; }
+    if (v.t < v.f) { el.innerHTML = '<span class="w">„bis“ liegt vor „von“.</span>'; return; }
+    if (parseIso(v.t) - parseIso(v.f) > 92 * 86400000) { el.innerHTML = '<span class="w">Bitte höchstens 3 Monate auf einmal.</span>'; return; }
+    var r = rangeScan(v.f, v.t), ys = Object.keys(r.perYear).sort(), parts = [];
+    parts.push("<b>" + dayWord(r.n).replace("Tag", "Urlaubstag") + "</b>" + (ys.length > 1 ? " (" + ys.map(function (y) { return numDe(r.perYear[y]) + " in " + y; }).join(", ") + ")" : ""));
+    if (r.hol.length) parts.push("Feiertag" + (r.hol.length > 1 ? "e" : "") + ": " + r.hol.map(function (x) { return fmtShort(x.d) + " " + x.name; }).join(", ") + " – zählen nicht");
+    if (r.off) parts.push('<span class="m">' + r.off + (r.off === 1 ? " freier Tag (Wochenende)" : " freie Tage (Wochenende)") + " zählen nicht</span>");
+    if (r.busy.length) parts.push('<span class="w">' + r.busy.map(function (x) { return fmtShort(x.d) + " " + x.t; }).join(", ") + " – bleibt so</span>");
+    el.innerHTML = esc(fmtLong(v.f)) + (v.t !== v.f ? " – " + esc(fmtLong(v.t)) : "") + ": " + parts.map(function (p, i) { return i ? p : p; }).join(" · ");
+  }
+  function openRange(from, to) {
+    var box = $("azURange");
+    box.hidden = false;
+    $("azUFrom").value = from || $("azUFrom").value || "";
+    $("azUTo").value = to || (from && (!$("azUTo").value || $("azUTo").value < from) ? from : $("azUTo").value) || "";
+    rangePreview();
+    if (box.getBoundingClientRect().top < 60 || box.getBoundingClientRect().bottom > window.innerHeight) box.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (!$("azUFrom").value) $("azUFrom").focus({ preventScroll: true });
+  }
+  function rangeApply() {
+    var v = rangeVals();
+    if (!v.f) { toast("Bitte den ersten Urlaubstag (von) wählen."); $("azUFrom").focus(); return; }
+    if (v.t < v.f) { toast("„bis“ liegt vor „von“."); return; }
+    if (parseIso(v.t) - parseIso(v.f) > 92 * 86400000) { toast("Bitte höchstens 3 Monate auf einmal eintragen."); return; }
+    var o = az(), n = 0, hol = 0, skip = 0;
+    for (var d = v.f; d <= v.t; d = addDaysIso(d, 1)) {
+      if (!isWorkday(o, d)) continue;
+      var e = o.days[d], t = e ? e.type || "arbeit" : "", h = holidayName(d);
+      if (h) { if (!e || (t === "arbeit" && !e.start && !e.end) || t === "urlaub") { saveDay(d, { type: "feiertag", start: "", end: "", note: h, auto: true }); hol++; } continue; }
+      if (e && t !== "urlaub" && !(t === "arbeit" && !e.start && !e.end)) { skip++; continue; }   // schon belegt (Arbeit, Krank …)
+      if (t !== "urlaub") saveDay(d, { type: "urlaub", start: "", end: "", note: (e && e.note) || "" });
+      n++;
+      o = az();
+    }
+    $("azURange").hidden = true;
+    $("azUFrom").value = ""; $("azUTo").value = "";
+    renderToday(); fillEdit(); renderMonth();
+    toast("🏖 Urlaub " + fmtShort(v.f) + (v.t !== v.f ? "–" + fmtShort(v.t) : "") + ": " + dayWord(n) + (hol ? " · " + hol + " Feiertag" + (hol > 1 ? "e" : "") + " berücksichtigt" : "") + (skip ? " · " + skip + " schon belegt" : ""));
+  }
+  function rangeDelete(f, t, ask) {
+    var o = az(), list = [];
+    for (var d = f; d <= t; d = addDaysIso(d, 1)) { var e = o.days[d]; if (e && (e.type === "urlaub" || isAutoHol(e, d))) list.push(d); }
+    var nU = list.filter(function (d) { return o.days[d].type === "urlaub"; }).length;
+    if (!list.length) { toast("In diesem Zeitraum ist kein Urlaub eingetragen."); return false; }
+    if (ask && !confirm("Urlaub vom " + fmtLong(f) + (t !== f ? " bis " + fmtLong(t) : "") + " löschen? (" + nU + " Urlaubseintr" + (nU === 1 ? "ag" : "äge") + ")")) return false;
+    list.forEach(function (d) { var x = az(); delete x.days[d]; azSave(x); });
+    renderToday(); fillEdit(); renderMonth();
+    toast("Urlaub " + fmtShort(f) + (t !== f ? "–" + fmtShort(t) : "") + " gelöscht");
+    return true;
+  }
+
+  /* Zusammenhängende Urlaubszeiträume eines Jahres (Wochenenden/Feiertage dazwischen unterbrechen nicht) */
+  function uPeriods(o, y) {
+    var ds = Object.keys(o.days).filter(function (k) { return k.slice(0, 4) === String(y) && o.days[k].type === "urlaub" && isWorkday(o, k) && !holidayName(k); }).sort(), out = [], cur = null;
+    function nextCount(d) { var x = addDaysIso(d, 1), i = 0; while (i++ < 20 && (!isWorkday(o, x) || holidayName(x))) x = addDaysIso(x, 1); return x; }
+    ds.forEach(function (d) {
+      if (cur && nextCount(cur.to) === d) { cur.to = d; cur.n++; return; }
+      cur = { from: d, to: d, n: 1 }; out.push(cur);
+    });
+    out.forEach(function (p) {
+      p.hol = [];
+      for (var d = p.from; d <= p.to; d = addDaysIso(d, 1)) if (holidayName(d) && isWorkday(o, d)) p.hol.push({ d: d, name: holidayName(d) });
+    });
+    return out;
+  }
+  function perText(p) { return dShort(p.from) + (p.to !== p.from ? " – " + dShort(p.to) : "") + p.to.slice(0, 4); }
+
+  /* ---------- Urlaubsübersicht drucken / teilen ---------- */
+  function urlaubDoc(y) {
+    var o = az(), r = urlaubYear(o, y), ps = uPeriods(o, y), t = todayIso(), st = appSettings(), p = o.person || {};
+    return {
+      y: y, r: r, name: (p.name || "").trim(), firm: (p.firm || st.businessName || "").trim(), nr: (p.nr || "").trim(),
+      plan: ps.filter(function (x) { return x.to >= t; }), done: ps.filter(function (x) { return x.to < t; }),
+      takenPast: r ? r.taken - r.fut : ps.filter(function (x) { return x.to < t; }).reduce(function (a, x) { return a + x.n; }, 0),
+      fut: r ? r.fut : ps.filter(function (x) { return x.to >= t; }).reduce(function (a, x) { return a + x.n; }, 0)
+    };
+  }
+  function urlaubText(y) {
+    var d = urlaubDoc(y), L = ["Urlaubsübersicht " + y + (d.name ? " – " + d.name : "")];
+    if (d.r) L.push("Anspruch " + numDe(d.r.anspruch) + (d.r.carry ? " · Resturlaub aus " + (y - 1) + ": " + numDe(d.r.carry) : "") + " · genommen " + numDe(d.takenPast) + " · geplant " + numDe(d.fut) + " · verbleibend " + numDe(d.r.left));
+    function line(x) { return "• " + perText(x) + ": " + numDe(x.n) + (x.n === 1 ? " Urlaubstag" : " Urlaubstage") + (x.hol.length ? " (Feiertag " + x.hol.map(function (h) { return fmtShort(h.d); }).join(", ") + ")" : ""); }
+    L.push("", "Geplant:");
+    if (d.plan.length) d.plan.forEach(function (x) { L.push(line(x)); }); else L.push("– kein Urlaub geplant");
+    if (d.done.length || (d.r && d.r.vor)) {
+      L.push("", "Bereits genommen:");
+      d.done.forEach(function (x) { L.push(line(x)); });
+      if (d.r && d.r.vor) L.push("• " + dayWord(d.r.vor) + " vorab (nicht in der App eingetragen)");
+    }
+    if (d.firm) L.push("", d.firm);
+    return L.join("\n");
+  }
+  function pdfKit() {
+    var W = 595.28, H = 841.89, pages = [], ops = null;
+    var k = {
+      W: W, H: H, pages: pages,
+      page: function () { ops = []; pages.push(ops); },
+      use: function (pg) { ops = pg; },
+      T: function (x, y, text, opt) {
+        opt = opt || {};
+        var size = opt.size || 9, bold = !!opt.bold, b = opt.raw ? text : pb(text);
+        if (opt.maxW) { while (b.length > 1 && tw(b, bold, size) > opt.maxW) b = b.slice(0, -2) + "\x85"; }
+        var w = tw(b, bold, size), xx = opt.align === "right" ? x - w : opt.align === "center" ? x - w / 2 : x;
+        ops.push("BT /" + (bold ? "F2" : "F1") + " " + f2(size) + " Tf " + col(opt.color || "#1f2a33") + " rg " + f2(xx) + " " + f2(H - y) + " Td (" + pesc(b) + ") Tj ET");
+        return w;
+      },
+      R: function (x, y, w, h, fill) { ops.push(col(fill) + " rg " + f2(x) + " " + f2(H - y - h) + " " + f2(w) + " " + f2(h) + " re f"); },
+      L: function (x1, y1, x2, y2, color, lw) { ops.push(col(color || "#c9ced2") + " RG " + f2(lw || 0.5) + " w " + f2(x1) + " " + f2(H - y1) + " m " + f2(x2) + " " + f2(H - y2) + " l S"); },
+      wrap: function (text, bold, size, maxW) {
+        var words = pb(text).split(/\s+/).filter(Boolean), lines = [], cur = "";
+        words.forEach(function (w) { var t2 = cur ? cur + " " + w : w; if (tw(t2, bold, size) <= maxW) cur = t2; else { if (cur) lines.push(cur); cur = w; } });
+        if (cur) lines.push(cur);
+        return lines.length ? lines : [""];
+      },
+      blob: function (title, author) {
+        var objs = ["<< /Type /Catalog /Pages 2 0 R >>", "", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"], kids = [];
+        pages.forEach(function (pg) {
+          var stream = pg.join("\n"), pid = objs.length + 1;
+          kids.push(pid + " 0 R");
+          objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (pid + 1) + " 0 R >>");
+          objs.push("<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
+        });
+        objs[1] = "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + pages.length + " >>";
+        objs.push("<< /Title (" + pesc(pb(title)) + ") /Author (" + pesc(pb(author || "")) + ") /Creator (Schornstein Planer) /Producer (Schornstein Planer) >>");
+        var pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n", offs = [];
+        objs.forEach(function (ob, i) { offs.push(pdf.length); pdf += i + 1 + " 0 obj\n" + ob + "\nendobj\n"; });
+        var xr = pdf.length;
+        pdf += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n" + offs.map(function (v) { return String(v).padStart(10, "0") + " 00000 n \n"; }).join("") +
+          "trailer\n<< /Size " + (objs.length + 1) + " /Root 1 0 R /Info " + objs.length + " 0 R >>\nstartxref\n" + xr + "\n%%EOF";
+        var bytes = new Uint8Array(pdf.length);
+        for (var i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 255;
+        return new Blob([bytes], { type: "application/pdf" });
+      }
+    };
+    return k;
+  }
+  function buildUrlaubPdf(y) {
+    var d = urlaubDoc(y), k = pdfKit(), ML = 40, CW = k.W - 2 * ML, yy = 0, now = new Date();
+    var C = [{ t: "Zeitraum", w: 200 }, { t: "Urlaubstage", w: 74 }, { t: "Hinweis", w: 0 }];
+    C[2].w = CW - C[0].w - C[1].w;
+    function head() { k.R(ML, yy, CW, 17, "#1f2a33"); var x = ML; C.forEach(function (c) { k.T(x + 6, yy + 11.6, c.t, { size: 8, bold: true, color: "#ffffff" }); x += c.w; }); yy += 17; }
+    function newPage() { k.page(); yy = 46; k.T(ML, yy, "Urlaubsübersicht " + y + " – Fortsetzung", { size: 11, bold: true }); yy += 16; }
+    function need(h) { if (yy + h > k.H - 64) newPage(); }
+    k.page(); yy = 46;
+    k.T(ML, yy, "Urlaubsübersicht", { size: 19, bold: true });
+    k.T(ML + CW, yy, String(y), { size: 15, bold: true, align: "right" });
+    yy += 10; k.L(ML, yy, ML + CW, yy, "#c9a14a", 1.4); yy += 18;
+    function info(x, label, val, w) { k.T(x, yy, label, { size: 7.5, color: "#6c757d", bold: true }); k.T(x, yy + 11, val || "–", { size: 10, bold: !!val, maxW: w }); }
+    var half = CW / 2 - 6;
+    info(ML, "ARBEITNEHMER/IN", d.name, half); info(ML + CW / 2 + 6, "ARBEITGEBER", d.firm, half); yy += 28;
+    info(ML, "PERSONALNUMMER", d.nr, half); info(ML + CW / 2 + 6, "STAND", fmtLong(todayIso()), half); yy += 32;
+    /* Kennzahlen */
+    var K = d.r ? [["Anspruch " + y, d.r.anspruch], ["Resturlaub " + (y - 1), d.r.carry], ["genommen", d.takenPast], ["geplant", d.fut], ["verbleibend", d.r.left]] : [["genommen", d.takenPast], ["geplant", d.fut]];
+    var bw = (CW - (K.length - 1) * 8) / K.length;
+    K.forEach(function (kv, i) {
+      var x = ML + i * (bw + 8), last = d.r && i === K.length - 1;
+      k.R(x, yy, bw, 42, last ? "#eef7f0" : "#f4f6f7");
+      k.T(x + bw / 2, yy + 20, numDe(kv[1]), { size: 15, bold: true, align: "center", color: last ? (kv[1] < 0 ? "#b03a2e" : "#2d6a35") : "#1f2a33" });
+      k.T(x + bw / 2, yy + 34, kv[0], { size: 7.6, align: "center", color: "#4f5962", maxW: bw - 6 });
+    });
+    yy += 58;
+    function section(title, list, empty) {
+      need(40);
+      k.T(ML, yy, title, { size: 11.5, bold: true }); yy += 8;
+      head();
+      if (!list.length) { k.T(ML + 6, yy + 12, empty, { size: 9, color: "#8a9199" }); yy += 18; k.L(ML, yy, ML + CW, yy, "#dfe3e6", 0.5); yy += 16; return; }
+      list.forEach(function (x) {
+        var hint = x.hol ? (x.hol.length ? "Feiertag" + (x.hol.length > 1 ? "e" : "") + ": " + x.hol.map(function (h) { return fmtShort(h.d) + " " + h.name; }).join(", ") : "") : x.hint || "";
+        var hl = hint ? k.wrap(hint, false, 8.6, C[2].w - 12) : [""], rh = Math.max(18, 7 + hl.length * 11);
+        need(rh);
+        k.T(ML + 6, yy + 12, x.label || perText(x), { size: 9.5, bold: true, maxW: C[0].w - 10 });
+        k.T(ML + C[0].w + C[1].w - 14, yy + 12, numDe(x.n), { size: 9.5, bold: true, align: "right" });
+        hl.forEach(function (t, i) { k.T(ML + C[0].w + C[1].w + 6, yy + 12 + i * 11, t, { raw: true, size: 8.6, color: "#4f5962" }); });
+        yy += rh; k.L(ML, yy, ML + CW, yy, "#dfe3e6", 0.5);
+      });
+      var sum = list.reduce(function (a, x) { return a + x.n; }, 0);
+      yy += 13; k.T(ML + C[0].w + C[1].w - 14, yy, "Summe " + numDe(sum), { size: 9, bold: true, align: "right" }); yy += 18;
+    }
+    section("Geplanter Urlaub", d.plan, "Kein Urlaub geplant.");
+    var done = d.done.slice();
+    if (d.r && d.r.vor) done.push({ label: "vorab (nicht in der App eingetragen)", n: d.r.vor, hint: "" });
+    section("Bereits genommen", done, "Noch kein Urlaub genommen.");
+    /* Unterschriften */
+    need(70);
+    yy += 30;
+    [[ML, "Datum, Unterschrift Arbeitnehmer/in"], [ML + CW / 2 + 12, "Genehmigt: Datum, Unterschrift Arbeitgeber"]].forEach(function (v) {
+      k.L(v[0], yy, v[0] + CW / 2 - 12, yy, "#4f5962", 0.6);
+      k.T(v[0], yy + 11, v[1], { size: 7.6, color: "#4f5962" });
+    });
+    var stamp = pad(now.getDate()) + "." + pad(now.getMonth() + 1) + "." + now.getFullYear() + ", " + pad(now.getHours()) + ":" + pad(now.getMinutes()) + " Uhr";
+    k.pages.forEach(function (pg, i) {
+      k.use(pg);
+      k.L(ML, k.H - 40, ML + CW, k.H - 40, "#c9ced2", 0.5);
+      k.T(ML, k.H - 28, "Erstellt am " + stamp + " mit dem Schornstein Planer" + (d.name ? " · " + d.name : ""), { size: 7.4, color: "#6c757d", maxW: CW - 70 });
+      k.T(ML + CW, k.H - 28, "Seite " + (i + 1) + " von " + k.pages.length, { size: 7.4, color: "#6c757d", align: "right" });
+    });
+    var fname = "Urlaub_" + y + (d.name ? "_" + d.name.replace(/[^A-Za-z0-9ÄÖÜäöüß-]+/g, "_").replace(/_+$/, "") : "") + ".pdf";
+    return { blob: k.blob("Urlaubsübersicht " + y + (d.name ? " – " + d.name : ""), d.name), name: fname, pages: k.pages.length };
+  }
+  function urlaubHtml(y) {
+    var d = urlaubDoc(y);
+    function rows(list, empty) {
+      if (!list.length) return '<tr><td colspan="3" class="m">' + empty + "</td></tr>";
+      return list.map(function (x) {
+        var hint = x.hol ? x.hol.map(function (h) { return fmtShort(h.d) + " " + h.name; }).join(", ") : "";
+        return "<tr><td><b>" + esc(x.label || perText(x)) + '</b></td><td class="r"><b>' + numDe(x.n) + "</b></td><td>" + (hint ? "Feiertag" + (x.hol.length > 1 ? "e" : "") + ": " + esc(hint) : "") + "</td></tr>";
+      }).join("") + '<tr class="s"><td></td><td class="r">Summe ' + numDe(list.reduce(function (a, x) { return a + x.n; }, 0)) + "</td><td></td></tr>";
+    }
+    var done = d.done.slice(); if (d.r && d.r.vor) done.push({ label: "vorab (nicht in der App eingetragen)", n: d.r.vor });
+    var K = d.r ? [["Anspruch " + y, d.r.anspruch], ["Resturlaub " + (y - 1), d.r.carry], ["genommen", d.takenPast], ["geplant", d.fut], ["verbleibend", d.r.left]] : [["genommen", d.takenPast], ["geplant", d.fut]];
+    return '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Urlaubsübersicht ' + y + "</title><style>" +
+      "@page{size:A4;margin:14mm 14mm 16mm}*{box-sizing:border-box}body{font-family:Helvetica,Arial,sans-serif;color:#1f2a33;font-size:10pt;margin:0}" +
+      ".top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #c9a14a;padding-bottom:5px}h1{font-size:18pt;margin:0}.top span{font-size:14pt;font-weight:700}" +
+      ".info{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:12px 0}.info small{display:block;font-size:7pt;font-weight:700;color:#6c757d}.info b{font-size:10pt}" +
+      ".k{display:flex;gap:8px;margin:6px 0 14px}.k div{flex:1;background:#f4f6f7;border-radius:6px;text-align:center;padding:7px 4px}.k div:last-child{background:#eef7f0}.k b{display:block;font-size:14pt}.k span{font-size:7.5pt;color:#4f5962}" +
+      "h2{font-size:11.5pt;margin:14px 0 4px}table{width:100%;border-collapse:collapse}th{background:#1f2a33;color:#fff;text-align:left;font-size:8.5pt;padding:5px 6px}td{padding:6px;border-bottom:1px solid #dfe3e6;vertical-align:top;font-size:9.5pt}" +
+      ".r{text-align:right}.m{color:#8a9199}tr.s td{border:0;font-weight:700;font-size:9pt}tr{page-break-inside:avoid}" +
+      ".sig{display:flex;gap:24px;margin-top:46px}.sig div{flex:1;border-top:1px solid #4f5962;padding-top:3px;font-size:7.5pt;color:#4f5962}.foot{margin-top:18px;font-size:7.5pt;color:#6c757d}" +
+      '</style></head><body><div class="top"><h1>Urlaubsübersicht</h1><span>' + y + "</span></div>" +
+      '<div class="info"><div><small>ARBEITNEHMER/IN</small><b>' + esc(d.name || "–") + "</b></div><div><small>ARBEITGEBER</small><b>" + esc(d.firm || "–") + "</b></div>" +
+      "<div><small>PERSONALNUMMER</small><b>" + esc(d.nr || "–") + "</b></div><div><small>STAND</small><b>" + esc(fmtLong(todayIso())) + "</b></div></div>" +
+      '<div class="k">' + K.map(function (kv) { return "<div><b>" + numDe(kv[1]) + "</b><span>" + esc(kv[0]) + "</span></div>"; }).join("") + "</div>" +
+      '<h2>Geplanter Urlaub</h2><table><thead><tr><th style="width:42%">Zeitraum</th><th class="r" style="width:14%">Urlaubstage</th><th>Hinweis</th></tr></thead><tbody>' + rows(d.plan, "Kein Urlaub geplant.") + "</tbody></table>" +
+      '<h2>Bereits genommen</h2><table><thead><tr><th style="width:42%">Zeitraum</th><th class="r" style="width:14%">Urlaubstage</th><th>Hinweis</th></tr></thead><tbody>' + rows(done, "Noch kein Urlaub genommen.") + "</tbody></table>" +
+      '<div class="sig"><div>Datum, Unterschrift Arbeitnehmer/in</div><div>Genehmigt: Datum, Unterschrift Arbeitgeber</div></div>' +
+      '<div class="foot">Erstellt am ' + esc(fmtLong(todayIso())) + " mit dem Schornstein Planer</div></body></html>";
+  }
+  function isIOS() { return window.navigator.standalone === true || /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  function urlaubSharePdf(y) {
+    var doc = buildUrlaubPdf(y), file = null;
+    try { file = new File([doc.blob], doc.name, { type: "application/pdf" }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: "Urlaubsübersicht " + y }).catch(function (err) { if (!err || err.name !== "AbortError") { download(doc); toast("PDF gespeichert"); } });
+      return;
+    }
+    download(doc);
+    toast("PDF „" + doc.name + "“ gespeichert");
+  }
+  function urlaubPrint(y) {
+    if (isIOS()) { urlaubSharePdf(y); return; }        // iPhone/iPad: Drucken über das Teilen-Menü
+    var old = document.getElementById("azPrintFrame"); if (old) old.remove();
+    var fr = document.createElement("iframe");
+    fr.id = "azPrintFrame"; fr.setAttribute("aria-hidden", "true");
+    fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+    document.body.appendChild(fr);
+    var dd = fr.contentWindow.document; dd.open(); dd.write(urlaubHtml(y)); dd.close();
+    setTimeout(function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { urlaubSharePdf(y); } }, 250);
+  }
+  function urlaubShareText(y) {
+    var text = urlaubText(y);
+    if (navigator.share) { navigator.share({ title: "Urlaubsübersicht " + y, text: text }).catch(function () {}); return; }
+    var ok = function () { toast("Urlaubsübersicht als Text kopiert"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, function () { alert(text); }); else alert(text);
+  }
   function renderUrlaub() {
     var o = az(), y = Number(view.month.slice(0, 4)), r = urlaubYear(o, y), html;
     html = '<div class="az-uh"><h3>🏖 Urlaub ' + y + "</h3>" + (r ? '<button type="button" class="az-link" data-a="uedit" aria-expanded="' + !!view.uEdit + '">' + (view.uEdit ? "Fertig" : "Urlaubstage ändern") + "</button>" : "") + "</div>";
@@ -580,6 +873,13 @@
       if (r.carry > 0) html += '<div class="az-carry"><b>' + numDe(r.carryLeft) + "</b><span>Resturlaub aus " + (y - 1) + " übrig<small>" + dayWord(r.carry) + " übertragen" + (r.usedCarry ? " · " + numDe(r.usedCarry) + " davon genommen" : "") + " – wird zuerst verbraucht</small></span></div>";
       if (r.newLeft < 0) html += '<div class="az-warn">Es ist mehr Urlaub eingetragen, als für ' + y + " zur Verfügung steht.</div>";
     }
+    var plan = uPeriods(o, y).filter(function (p) { return p.to >= todayIso(); }), any = Object.keys(o.days).some(function (k) { return k.slice(0, 4) === String(y) && o.days[k].type === "urlaub"; });
+    if (plan.length) html += '<div class="az-uper"><h4>Geplant</h4>' + plan.map(function (p) {
+      return '<div class="az-uprow"><span><b>' + esc(perText(p)) + "</b> · " + dayWord(p.n) + (p.hol.length ? "<small>Feiertag" + (p.hol.length > 1 ? "e" : "") + ": " + esc(p.hol.map(function (h) { return fmtShort(h.d) + " " + h.name; }).join(", ")) + " – zählen nicht</small>" : "") + "</span>" +
+        '<button type="button" class="az-rem-x" data-a="urdelp" data-f="' + p.from + '" data-t="' + p.to + '" aria-label="Urlaub ' + esc(perText(p)) + ' löschen" title="Löschen">✕</button></div>';
+    }).join("") + "</div>";
+    html += '<div class="az-uacts"><button type="button" class="btn btn-gold az-uadd" data-a="uropen">＋ Urlaub eintragen (von – bis)</button>' +
+      (any || r ? '<button type="button" class="btn btn-light az-uout" data-a="uprint">🖨 Drucken</button><button type="button" class="btn btn-light az-uout" data-a="updf">📤 PDF teilen</button><button type="button" class="btn btn-light az-uout" data-a="utext">💬 Als Text</button>' : "") + "</div>";
     $("azUTop").innerHTML = html;
     var showForm = !r || !!view.uEdit, key = showForm ? y + (r ? "e" : "n") : "";
     if (view.uFormKey !== key || !showForm) {
@@ -593,8 +893,8 @@
         "<label>Resturlaub aus " + (y - 1) + '<input class="az-inp" id="azUCarry" type="number" min="0" max="60" step="0.5" inputmode="decimal" value="' + esc(cv) + '" placeholder="' + (ac ? "automatisch: " + numDe(ac) : "0") + '"></label>' +
         '<label class="wide">Schon genommen in ' + y + ", aber nicht in der App eingetragen (optional)" + '<input class="az-inp" id="azUVor" type="number" min="0" max="60" step="0.5" inputmode="decimal" value="' + esc(u.vor[y] != null && u.vor[y] !== "" ? u.vor[y] : "") + '" placeholder="0"></label>' +
         "</div>" +
-        '<p class="az-hint">Einen Urlaubstag trägst du unten unter „Tag eintragen“ mit <strong>🏖 Urlaub</strong> ein – für mehrere Tage am Stück mit „Urlaub bis“. ' +
-        "Gezählt werden nur deine Arbeitstage; Wochenenden und Feiertage zählen nicht. Beim Jahreswechsel startet der Zähler neu – übrige Tage werden automatisch als Resturlaub ins nächste Jahr übernommen und dort extra angezeigt.</p>";
+        '<p class="az-hint">Urlaub trägst du mit „＋ Urlaub eintragen (von – bis)“ ein – oder einzeln unten unter „Tag eintragen“ mit <strong>🏖 Urlaub</strong>. ' +
+        "Gezählt werden nur deine Arbeitstage; Wochenenden und die Feiertage deines Bundeslands werden automatisch herausgerechnet. Beim Jahreswechsel startet der Zähler neu – übrige Tage werden automatisch als Resturlaub ins nächste Jahr übernommen und dort extra angezeigt.</p>";
     }
   }
 
@@ -785,31 +1085,16 @@
     } else if (a === "prev" || a === "next") setDay(addDaysIso(view.day, a === "prev" ? -1 : 1));
     else if (a === "mprev" || a === "mnext") { view.month = addMonth(view.month, a === "mprev" ? -1 : 1); view.status = ""; renderMonth(); }
     else if (a === "uedit") { view.uEdit = !view.uEdit; renderUrlaub(); if (view.uEdit) { var ti = $("azUTage"); if (ti) ti.focus({ preventScroll: true }); } }
-    else if (a === "urange") urlaubRange();
+    else if (a === "uropen") { var tp = $("azType").value === "urlaub" && b.closest("#azEdit") ? view.day : ""; openRange(tp || ""); }
+    else if (a === "urclose") $("azURange").hidden = true;
+    else if (a === "urapply") rangeApply();
+    else if (a === "urdel") { var rv = rangeVals(); if (!rv.f) { toast("Bitte von und bis wählen."); return; } if (rangeDelete(rv.f, rv.t, true)) { $("azURange").hidden = true; } }
+    else if (a === "urdelp") rangeDelete(b.getAttribute("data-f"), b.getAttribute("data-t"), true);
+    else if (a === "uprint" || a === "updf" || a === "utext") { var uy = Number(view.month.slice(0, 4)); if (a === "uprint") urlaubPrint(uy); else if (a === "updf") urlaubSharePdf(uy); else urlaubShareText(uy); }
     else if (a === "pdf") sharePdf();
     else if (a === "mail") mailBoss();
     else if (a === "text") copyText();
   });
-
-  /* Urlaub für mehrere Tage: nur Arbeitstage; Feiertage werden als Feiertag eingetragen, belegte Tage bleiben */
-  function urlaubRange() {
-    var from = view.day, until = $("azUntil").value;
-    if (!until || until <= from) { toast("Bitte bei „Urlaub bis“ ein Datum nach dem " + fmtShort(from) + " wählen."); $("azUntil").focus(); return; }
-    if (parseIso(until) - parseIso(from) > 92 * 86400000) { toast("Bitte höchstens 3 Monate auf einmal eintragen."); return; }
-    var o = az(), n = 0, hol = 0, skip = 0;
-    for (var d = from; d <= until; d = addDaysIso(d, 1)) {
-      if (!isWorkday(o, d)) continue;
-      var e = o.days[d], t = e ? e.type || "arbeit" : "", h = holidayName(d);
-      if (e && t !== "urlaub" && !(t === "arbeit" && !e.start && !e.end)) { if (!(h && t === "feiertag")) skip++; continue; }   // schon belegt (Arbeit, Krank …)
-      if (h) { if (!e) { saveDay(d, { type: "feiertag", start: "", end: "", note: h }); hol++; } continue; }
-      if (t !== "urlaub") saveDay(d, { type: "urlaub", start: "", end: "", note: (e && e.note) || "" });
-      n++;
-      o = az();
-    }
-    $("azUntil").value = "";
-    renderToday(); fillEdit(); renderMonth();
-    toast("🏖 Urlaub " + fmtShort(from) + "–" + fmtShort(until) + ": " + dayWord(n) + (hol ? " · " + hol + " Feiertag" + (hol > 1 ? "e" : "") : "") + (skip ? " · " + skip + " schon belegt" : ""));
-  }
 
   function onEdit(e) {
     var id = e.target.id;
@@ -822,6 +1107,13 @@
   $("azEdit").addEventListener("change", onEdit);
   $("azEdit").addEventListener("input", function (e) {
     if (e.target.id === "azStart" || e.target.id === "azEnd" || e.target.id === "azPause" || e.target.id === "azNote") onEdit(e);
+  });
+
+  ["input", "change"].forEach(function (ev) {
+    $("azURange").addEventListener(ev, function (e) {
+      if (e.target.id === "azUFrom" && $("azUFrom").value && (!$("azUTo").value || $("azUTo").value < $("azUFrom").value)) $("azUTo").value = $("azUFrom").value;
+      if (e.target.id === "azUFrom" || e.target.id === "azUTo") { $("azUTo").min = $("azUFrom").value || ""; rangePreview(); }
+    });
   });
 
   $("azUrlaub").addEventListener("change", function (e) {
@@ -928,6 +1220,7 @@
     bossMail: function () { return (az().person.boss || "").trim(); },
     dayCalc: function (date, e, soll, wdays) { var o = az(); return dayCalc(date, e, soll != null ? soll : o.soll, wdays || o.wdays); },
     urlaub: function (y) { return urlaubYear(az(), y || new Date().getFullYear()); },
+    urlaubPdf: buildUrlaubPdf, urlaubText: urlaubText, urlaubHtml: urlaubHtml, urlaubPeriods: function (y) { return uPeriods(az(), y); },
     buildPdf: buildPdf, monthSums: monthSums, az: az, render: renderAll, setDay: setDay
   };
 
