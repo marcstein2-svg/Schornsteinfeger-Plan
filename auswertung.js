@@ -473,6 +473,29 @@
     ".au-chip{display:inline-block;margin:3px 6px 0 0;padding:2px 8px;border-radius:999px;background:#f1f3f4;font-size:.76rem;font-weight:700}" +
     ".au-chip.late{background:#fdeccf;color:#8a4b00}.au-chip.none{background:#eef0f2;color:#6c757d}.au-chip.ok{background:#e4f3e6;color:#2d6a35}" +
     ".au-chip.plan{background:#e6effa;color:#1d4f80}" +
+    /* Restelisten kompakt: Gesamtübersicht + ein aufklappbarer Eintrag pro Ort */
+    ".au-rlsum-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}" +
+    ".au-rlsum-h h3{margin:0}" +
+    ".au-rlsum-h .btn{min-height:38px;padding:6px 14px;font-size:.88rem}" +
+    ".au-grid.au-rlkpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 6px}" +
+    ".au-rlkpis .au-kpi{text-align:center;padding:9px 4px}.au-rlkpis .au-kpi b{font-size:1.45rem;line-height:1.2}" +
+    ".au-rlo-meta{display:flex;align-items:center;gap:8px}.au-rlo-meta .au-sub{flex:1;min-width:0}" +
+    ".au-rlo-del{border:0;background:none;font-size:1rem;cursor:pointer;padding:6px;border-radius:8px;opacity:.65}.au-rlo-del:hover,.au-rlo-del:focus-visible{opacity:1;background:#f1f3f4}" +
+    ".au-rlo-b .au-row .btn{min-height:40px}" +
+    ".au-kpi-plan{background:#f3f7fc;border-color:#dde8f5}.au-kpi-plan b{color:#1d4f80}" +
+    ".au-rlorte{padding:4px 10px}" +
+    ".au-rlo{border-top:1px solid #eef0f2;border-radius:10px}.au-rlo:first-child{border-top:0}" +
+    ".au-rlo-h{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;border:0;background:none;padding:11px 2px;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:10px}" +
+    ".au-rlo-h:hover,.au-rlo-h:focus-visible{background:#f7f9fb;outline:none}" +
+    ".au-rlo-h .au-chev{justify-self:center;margin:0}" +
+    ".au-rlo:not(.exp) .au-rlo-h .au-chev{transform:rotate(-45deg)}" +
+    ".au-rlo-n{min-width:0}.au-rlo-n b{display:block;font-size:.98rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    ".au-rlo-n small{display:block;color:#6c757d;font-size:.76rem;margin-top:1px}" +
+    ".au-rlo-bar{display:block;height:3px;border-radius:9px;background:#eef0f2;margin-top:5px;overflow:hidden;max-width:180px}.au-rlo-bar i{display:block;height:100%;background:#2d8a4a}" +
+    ".au-rlo-c{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.au-rlo-c .au-chip{margin:0;white-space:nowrap}" +
+    ".au-rlo-b{padding:0 2px 12px 26px}" +
+    ".au-rlo.au-new{animation:auNew 1.6s ease-out}" +
+    "@media (max-width:600px){.au-rlo-b{padding-left:4px}.au-rlsum-h .btn{flex:0 0 auto}.au-rlo-b .au-row .btn{flex:1 1 0;justify-content:center;padding-left:8px;padding-right:8px}}" +
     ".au-rlst{margin:2px 0 0}" +
     ".au-rlseg{margin:10px 0 4px}" +
     ".au-item.au-go{cursor:pointer;border-radius:10px;margin:0 -6px;padding-left:6px;padding-right:6px;transition:background .15s}" +
@@ -480,12 +503,9 @@
     ".au-goar{color:#9aa3aa;font-weight:700;margin-left:4px}" +
     ".au-rli > span:last-child{text-align:right}" +
     ".au-chk{width:20px;height:20px}" +
-    ".au-rltop{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 14px}" +
-    ".au-rltop .au-sub{flex:1 1 220px}" +
     "@keyframes auNew{0%{box-shadow:0 0 0 3px rgba(201,161,74,.55)}100%{box-shadow:0 0 0 0 rgba(201,161,74,0)}}" +
     ".au-card.au-new{animation:auNew 1.6s ease-out}" +
-    "@media (max-width:600px){.au-rltop .btn{flex:1 1 100%;justify-content:center}}" +
-    "@media (prefers-reduced-motion:reduce){.au-card.au-new{animation:none}}" +
+    "@media (prefers-reduced-motion:reduce){.au-card.au-new,.au-rlo.au-new{animation:none}}" +
     ".au-bar{height:8px;border-radius:99px;background:#eef0f2;overflow:hidden;margin:8px 0}" +
     ".au-bar i{display:block;height:100%;background:#2d8a4a}" +
     ".au-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}" +
@@ -516,7 +536,7 @@
   host.innerHTML = '<div class="au-tabs" id="auTabs"></div><div id="auBody"></div>';
   var tabsEl = host.querySelector("#auTabs"), body = host.querySelector("#auBody");
 
-  var view = { evMode: "week", evRef: todayIso(), openRL: {}, rlAll: {} };
+  var view = { evMode: "week", evRef: todayIso(), openRL: {}, rlAll: {}, rlExp: {} };
 
   function counts() {
     var u = ui();
@@ -615,37 +635,66 @@
     return '<span class="au-chip none">kein Termin</span>';
   }
   function renderListen() {
-    var lists = restelisten().slice().sort(function (a, b) { return String(b.created).localeCompare(String(a.created)); }), html = "";
-    html = '<div class="au-rltop"><button type="button" class="btn btn-gold" data-a="rladd">📄 Resteliste einlesen</button>' +
-      '<span class="au-sub">PDF, Foto oder Text. Neue Kunden werden angelegt, vorhandene kommen trotzdem in die Liste. Eine neue Liste für denselben Ort ersetzt die alte.</span></div>';
-    if (!lists.length) html += '<div class="au-card"><h3>📄 Restelisten</h3><div class="au-empty">Noch keine Liste eingelesen. Danach siehst du hier jedes Haus mit seinem Termin aus dem Kalender – was erledigt ist, was geplant ist und was noch fehlt – und kannst die offenen direkt einplanen.</div></div>';
-    lists.forEach(function (l) {
-      var p = listProgress(l), pct = p.total ? Math.round((p.done / p.total) * 100) : 0, open = !!view.openRL[l.id], all = !!view.rlAll[l.id];
-      var free = p.free + p.miss;
-      html += '<div class="au-card' + (view.newRL === l.id ? " au-new" : "") + '" data-rl="' + esc(l.id) + '"><h3>📄 ' + esc(listCity(l)) + '</h3><div class="au-sub">Resteliste vom ' + esc(fmtLong(l.date)) + (l.zip ? " · PLZ " + esc(l.zip) : "") + " · " + p.total + (p.total === 1 ? " Haus" : " Häuser") + "</div>" +
-        '<div class="au-bar"><i style="width:' + pct + '%"></i></div><div><strong>' + p.done + " von " + p.total + "</strong> erledigt" + (p.open.length ? " · " + p.open.length + " offen" : " 🎉") + "</div>" +
-        (p.open.length ? '<div class="au-rlst">' +
-          (p.plan ? '<span class="au-chip plan">📅 ' + p.plan + " mit Termin</span>" : "") +
-          (p.stale ? '<span class="au-chip late">' + p.stale + " nicht abgehakt</span>" : "") +
-          (p.miss ? '<span class="au-chip late">' + p.miss + " nicht angetroffen</span>" : "") +
-          (p.free ? '<span class="au-chip none">' + p.free + " ohne Termin</span>" : "") + "</div>" : "") +
-        '<div class="au-row"><button type="button" class="btn btn-light" data-a="rltoggle" aria-expanded="' + open + '">' + (open ? "Häuser ausblenden" : "Häuser anzeigen") + "</button>" +
-        (free ? '<button type="button" class="btn btn-primary" data-a="rlplan">' + (free === 1 ? "1 Haus einplanen" : free + " Häuser einplanen") + "</button>" : "") +
-        '<span style="flex:1"></span><button type="button" class="btn btn-light" data-a="rldel" aria-label="Liste löschen">🗑</button></div>';
-      if (open) {
-        var shown = all ? p.rows : p.open;
-        html += '<div class="au-seg au-rlseg"><button type="button" data-rlf="open" class="' + (all ? "" : "on") + '">Offen (' + p.open.length + ')</button><button type="button" data-rlf="all" class="' + (all ? "on" : "") + '">Alle (' + p.total + ")</button></div>";
-        if (!shown.length) html += '<div class="au-empty">Alle Häuser dieser Liste sind erledigt 🎉</div>';
-        html += shown.map(function (r) {
-          var go = !!r.apt;
-          return '<div class="au-item nochk au-rli' + (go ? " au-go" : "") + '"' + (go ? ' data-apt="' + esc(r.apt) + '" role="button" tabindex="0" title="Im Terminkalender zeigen"' : "") + '><span><span class="au-t">' + esc(addrOf({ street: r.k.street, house: r.k.house })) + '</span><div class="au-sub">Kd-Nr ' + esc(r.k.nr) + (r.k.name ? " · " + esc(r.k.name) : "") + (r.st !== "done" && r.last ? " · zuletzt erledigt " + esc(fmtLong(r.last)) : "") + "</div></span>" +
-            "<span>" + rlChip(r) + (go ? '<span class="au-goar" aria-hidden="true">›</span>' : "") + "</span></div>";
-        }).join("");
+    var lists = restelisten().map(function (l) { return { l: l, p: listProgress(l) }; });
+    lists.sort(function (x, y) {                                   // Orte mit Resten zuerst, sonst nach Name
+      var ox = x.p.open.length ? 0 : 1, oy = y.p.open.length ? 0 : 1;
+      return ox - oy || listCity(x.l).localeCompare(listCity(y.l), "de");
+    });
+    var tot = { open: 0, ang: 0, free: 0, miss: 0, orte: 0 };
+    lists.forEach(function (o) { tot.open += o.p.open.length; tot.ang += o.p.plan + o.p.stale; tot.free += o.p.free + o.p.miss; if (o.p.open.length) tot.orte++; });
+    if (view.newRL) view.rlExp[view.newRL] = true;
+
+    var html = '<div class="au-card au-rlsum"><div class="au-rlsum-h"><h3>📄 Restelisten</h3><button type="button" class="btn btn-gold" data-a="rladd">📄 Resteliste einlesen</button></div>';
+    if (!lists.length) {
+      html += '<div class="au-empty">Noch keine Liste eingelesen. Danach siehst du hier pro Ort, wie viele Häuser noch offen und wie viele schon angemeldet sind – und kannst die offenen direkt einplanen. Kunden, die schon in der Kundenverwaltung sind, kommen trotzdem in die Liste; eine neue Liste für denselben Ort ersetzt die alte.</div></div>';
+      body.innerHTML = html; view.newRL = null; return;
+    }
+    html += '<div class="au-grid au-rlkpis">' +
+      '<div class="au-kpi"><b>' + tot.open + '</b><span>Resten gesamt</span></div>' +
+      '<div class="au-kpi au-kpi-plan"><b>' + tot.ang + '</b><span>📅 angemeldet</span></div>' +
+      '<div class="au-kpi"><b>' + tot.free + '</b><span>ohne Termin</span></div></div>' +
+      '<div class="au-sub">' + (tot.open ? "in " + tot.orte + (tot.orte === 1 ? " Ort" : " Orten") : "Alle Restelisten sind erledigt 🎉") + "</div></div>";
+
+    html += '<div class="au-card au-rlorte">';
+    lists.forEach(function (o) {
+      var l = o.l, p = o.p, id = l.id, exp = !!view.rlExp[id], open = !!view.openRL[id], all = !!view.rlAll[id];
+      var pct = p.total ? Math.round((p.done / p.total) * 100) : 0, ang = p.plan + p.stale, free = p.free + p.miss;
+      html += '<div class="au-rlo' + (exp ? " exp" : "") + (view.newRL === id ? " au-new" : "") + '" data-rl="' + esc(id) + '">' +
+        '<button type="button" class="au-rlo-h" data-a="rlexp" aria-expanded="' + exp + '">' +
+          '<span class="au-chev" aria-hidden="true"></span>' +
+          '<span class="au-rlo-n"><b>' + esc(listCity(l)) + '</b><small>' + p.done + " von " + p.total + " erledigt · Liste vom " + esc(fmtShort(l.date)) + '</small><i class="au-rlo-bar"><i style="width:' + pct + '%"></i></i></span>' +
+          '<span class="au-rlo-c">' + (p.open.length
+            ? '<span class="au-chip none">' + p.open.length + " offen</span>" + (ang ? '<span class="au-chip plan">📅 ' + ang + " angemeldet</span>" : "")
+            : '<span class="au-chip ok">✓ fertig</span>') + "</span>" +
+        "</button>";
+      if (exp) {
+        html += '<div class="au-rlo-b au-fbody' + (view.rlJust === id ? " anim" : "") + '">' +
+          '<div class="au-rlo-meta"><span class="au-sub">Resteliste vom ' + esc(fmtLong(l.date)) + (l.zip ? " · PLZ " + esc(l.zip) : "") + " · " + p.total + (p.total === 1 ? " Haus" : " Häuser") + '</span><button type="button" class="au-rlo-del" data-a="rldel" aria-label="Liste löschen" title="Liste löschen">🗑</button></div>' +
+          (p.open.length ? '<div class="au-rlst">' +
+            (p.plan ? '<span class="au-chip plan">📅 ' + p.plan + " mit Termin</span>" : "") +
+            (p.stale ? '<span class="au-chip late">' + p.stale + " Termin nicht abgehakt</span>" : "") +
+            (p.miss ? '<span class="au-chip late">' + p.miss + " nicht angetroffen</span>" : "") +
+            (p.free ? '<span class="au-chip none">' + p.free + " ohne Termin</span>" : "") + "</div>" : "") +
+          '<div class="au-row"><button type="button" class="btn btn-light" data-a="rltoggle" aria-expanded="' + open + '">' + (open ? "Häuser ausblenden" : "Häuser anzeigen") + "</button>" +
+          (free ? '<button type="button" class="btn btn-primary" data-a="rlplan">' + (free === 1 ? "1 Haus einplanen" : free + " Häuser einplanen") + "</button>" : "") + "</div>";
+        if (open) {
+          var shown = all ? p.rows : p.open;
+          html += '<div class="au-seg au-rlseg"><button type="button" data-rlf="open" class="' + (all ? "" : "on") + '">Offen (' + p.open.length + ')</button><button type="button" data-rlf="all" class="' + (all ? "on" : "") + '">Alle (' + p.total + ")</button></div>";
+          if (!shown.length) html += '<div class="au-empty">Alle Häuser dieser Liste sind erledigt 🎉</div>';
+          html += shown.map(function (r) {
+            var go = !!r.apt;
+            return '<div class="au-item nochk au-rli' + (go ? " au-go" : "") + '"' + (go ? ' data-apt="' + esc(r.apt) + '" role="button" tabindex="0" title="Im Terminkalender zeigen"' : "") + '><span><span class="au-t">' + esc(addrOf({ street: r.k.street, house: r.k.house })) + '</span><div class="au-sub">Kd-Nr ' + esc(r.k.nr) + (r.k.name ? " · " + esc(r.k.name) : "") + (r.st !== "done" && r.last ? " · zuletzt erledigt " + esc(fmtLong(r.last)) : "") + "</div></span>" +
+              "<span>" + rlChip(r) + (go ? '<span class="au-goar" aria-hidden="true">›</span>' : "") + "</span></div>";
+          }).join("");
+        }
+        html += "</div>";
       }
       html += "</div>";
     });
+    html += "</div>";
     body.innerHTML = html;
     view.newRL = null;
+    view.rlJust = null;
   }
 
   /* ---------- Tab: Auswertung ---------- */
@@ -712,6 +761,10 @@
     } else if (a === "rladd") {
       if (window.SPRestelisten && window.SPRestelisten.open) window.SPRestelisten.open();
       else alert("Das Einlesen ist nicht verfügbar. Bitte die Seite neu laden.");
+    } else if (a === "rlexp") {
+      var ide = b.closest("[data-rl]").getAttribute("data-rl");
+      view.rlExp[ide] = !view.rlExp[ide]; view.rlJust = view.rlExp[ide] ? ide : null; render();
+      var hb = body.querySelector('[data-rl="' + ide + '"] .au-rlo-h'); if (hb) hb.focus({ preventScroll: true });
     } else if (a === "rltoggle") {
       var id1 = b.closest("[data-rl]").getAttribute("data-rl"); view.openRL[id1] = !view.openRL[id1]; render();
     } else if (a === "rlplan") {
