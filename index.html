@@ -1817,6 +1817,30 @@
     .sp-custedit:hover, .sp-custedit:focus-visible { opacity: 1; background: #f1f3f4; }
     .sp-lblrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .sp-lblrow label { margin-bottom: 0; }
+    /* Meine Angaben */
+    .sp-ang .sp-ang-grp { border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-top: 14px; background: #fff; }
+    .sp-ang .sp-ang-grp h3 { margin: 0 0 4px; font-size: 1.02rem; }
+    .sp-ang .sp-ang-use { margin: 0 0 10px; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+    .sp-ang .sp-ang-grp .sp-ang-use:last-child { margin: 10px 0 0; }
+    .sp-ang .field label small { display: block; font-weight: 600; color: var(--muted); font-size: .74rem; margin-top: 1px; }
+    .sp-ang .sp-form-grid .sp-full { grid-column: 1 / -1; }
+    .sp-ang-days { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sp-ang .sp-ang-days label { display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px; border-radius: 999px; background: #f1f3f4; cursor: pointer; font-size: .86rem; font-weight: 700; margin: 0; }
+    .sp-ang .sp-ang-days input { width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: var(--gold); }
+    .sp-ang-sub { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 8px; padding-top: 12px; border-top: 1px solid #eef0f2; }
+    .sp-ang-ynav { display: inline-flex; align-items: center; gap: 8px; }
+    .sp-ang-ynav .btn { min-height: 34px; padding: 4px 12px; }
+    .sp-ang-start { display: flex; flex-direction: column; gap: 6px; font-size: .86rem; }
+    .sp-ang-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sp-ang-btns .btn { min-height: 38px; padding: 6px 12px; font-size: .86rem; }
+    .sp-ang .sp-ang-chk { display: flex; margin-top: 10px; align-items: flex-start; font-weight: 700; line-height: 1.4; }
+    .sp-ang-foot { color: var(--muted); font-size: .78rem; margin: 14px 2px 0; }
+    @keyframes spAngFlash { 0% { box-shadow: 0 0 0 3px rgba(201,161,74,.6); } 100% { box-shadow: 0 0 0 0 rgba(201,161,74,0); } }
+    .sp-ang-flash { animation: spAngFlash 1.6s ease-out; border-radius: 12px; }
+    .sp-eod-miss { margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: #fff4e0; color: #7a4600; font-size: .84rem; }
+    .sp-eod-miss[hidden] { display: none; }
+    .sp-eod-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: #1d4f80; text-decoration: underline; cursor: pointer; }
+    @media (prefers-reduced-motion: reduce) { .sp-ang-flash { animation: none; } }
     .sp-mapbtn { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: .8rem; font-weight: 700; color: #1d4f80; cursor: pointer; line-height: 1.3; }
     .sp-mapbtn:hover, .sp-mapbtn:focus-visible { background: #eef4fb; }
     .sp-mapbtn:active { transform: scale(.96); }
@@ -2541,10 +2565,9 @@
               </div>
               <p class="sp-muted" id="spMailStatus" hidden style="margin:8px 0 0"></p>
               <details class="sp-fields" id="spBossBox">
-                <summary>E-Mail-Adresse des Chefs &amp; Ausgaben <small>Tanken usw. von den Bareinnahmen abziehen</small></summary>
+                <summary>Ausgaben <small>Tanken usw. von den Bareinnahmen abziehen</small></summary>
                 <div class="sp-fields-body">
-                  <div class="field" style="margin-top:12px"><label for="spBossEmail">E-Mail-Adresse des Chefs</label><input id="spBossEmail" type="email" autocomplete="off" placeholder="chef@beispiel.de"></div>
-                  <label class="sp-work" style="margin-top:10px;display:flex"><input type="checkbox" id="spEodOn"><span>🏁 Wenn der letzte Termin des Tages erledigt ist: Fenster mit „Feierabend eintragen“ und „Abrechnung an den Chef senden“ öffnen</span></label>
+                  <p class="sp-muted" style="margin:10px 0 0;font-size:.84rem">Die E-Mail-Adresse des Chefs steht unter <a href="#angaben" data-hub="angaben">👤 Meine Angaben</a>.</p>
                   <div class="sp-exp-box">
                     <div class="sp-works-title">Ausgaben aus den Bareinnahmen (z. B. Tanken) – werden in der Erledigt-Liste abgezogen</div>
                     <div id="spExpList"></div>
@@ -2568,23 +2591,6 @@
           </div>
         </details>
 
-        <details class="sp-collapse sp-collapse-inner" data-sp-collapse="settings">
-          <summary>
-            <span aria-hidden="true">⚙</span>
-            <span>Betrieb &amp; Angaben</span>
-            <span class="sp-chevron" aria-hidden="true"></span>
-          </summary>
-          <div class="sp-collapse-body">
-            <p class="sp-muted">Diese Angaben stehen auf Anmeldezetteln, Listen und Quittungen. Sie werden automatisch gespeichert.</p>
-            <div class="sp-form-grid sp-business-grid">
-              <div class="field"><label for="spBusinessName">Betrieb</label><input id="spBusinessName" type="text" placeholder="Name des Schornsteinfegerbetriebs"></div>
-              <div class="field"><label for="spEmployeeName">Mitarbeiter</label><input id="spEmployeeName" type="text" placeholder="Name des Mitarbeiters"></div>
-              <div class="field"><label for="spPhone">Telefon</label><input id="spPhone" type="tel" placeholder="Telefonnummer"></div>
-              <div class="field"><label for="spBusinessAddress">Betriebsanschrift</label><input id="spBusinessAddress" type="text" placeholder="Straße, PLZ Ort"></div>
-              <div class="field"><label for="spMapApp">Karten-App (🗺️ im Termin)</label><select id="spMapApp"><option value="auto">Automatisch (iPhone/Mac: Apple Karten, sonst Google Maps)</option><option value="apple">Apple Karten</option><option value="google">Google Maps</option></select></div>
-            </div>
-          </div>
-        </details>
 
       </div>
 
@@ -2629,81 +2635,7 @@
 
         </div>
 
-        <div class="field">
-
-          <label for="state">
-            Bundesland
-          </label>
-
-          <select id="state">
-
-            <option value="BW">
-              Baden-Württemberg
-            </option>
-
-            <option value="BY">
-              Bayern
-            </option>
-
-            <option value="BE">
-              Berlin
-            </option>
-
-            <option value="BB">
-              Brandenburg
-            </option>
-
-            <option value="HB">
-              Bremen
-            </option>
-
-            <option value="HH">
-              Hamburg
-            </option>
-
-            <option value="HE">
-              Hessen
-            </option>
-
-            <option value="MV">
-              Mecklenburg-Vorpommern
-            </option>
-
-            <option value="NI">
-              Niedersachsen
-            </option>
-
-            <option value="NW">
-              Nordrhein-Westfalen
-            </option>
-
-            <option value="RP">
-              Rheinland-Pfalz
-            </option>
-
-            <option value="SL">
-              Saarland
-            </option>
-
-            <option value="SN">
-              Sachsen
-            </option>
-
-            <option value="ST">
-              Sachsen-Anhalt
-            </option>
-
-            <option value="SH">
-              Schleswig-Holstein
-            </option>
-
-            <option value="TH">
-              Thüringen
-            </option>
-
-          </select>
-
-        </div>
+        
 
         <div class="field">
 
@@ -2787,6 +2719,138 @@
     </div>
 
     </details>
+
+    <!-- MEINE ANGABEN -->
+    <section class="card sp-ang" id="angabenView">
+      <div class="card-header">
+        <div>
+          <h2>Meine Angaben</h2>
+          <p>Alles an einem Ort – wird automatisch gespeichert und überall verwendet, wo es gebraucht wird.</p>
+        </div>
+        <div class="section-icon">👤</div>
+      </div>
+
+      <div class="sp-ang-grp">
+        <h3>🏢 Betrieb</h3>
+        <p class="sp-ang-use">Steht auf Anmeldezetteln, Quittungen, Erledigt-Liste, Arbeitszeitnachweis, Urlaubsübersicht und Berechnungen.</p>
+        <div class="sp-form-grid">
+          <div class="field"><label for="spBusinessName">Name des Betriebs</label><input id="spBusinessName" type="text" autocomplete="organization" placeholder="z. B. Schornsteinfegerbetrieb Muster"></div>
+          <div class="field"><label for="spBusinessAddress">Betriebsanschrift</label><input id="spBusinessAddress" type="text" autocomplete="street-address" placeholder="Straße, PLZ Ort"></div>
+          <div class="field"><label for="state">Bundesland <small>für die Feiertage im Kalender, in der Arbeitszeit und beim Urlaub</small></label>
+            <select id="state">
+
+            <option value="BW">
+              Baden-Württemberg
+            </option>
+
+            <option value="BY">
+              Bayern
+            </option>
+
+            <option value="BE">
+              Berlin
+            </option>
+
+            <option value="BB">
+              Brandenburg
+            </option>
+
+            <option value="HB">
+              Bremen
+            </option>
+
+            <option value="HH">
+              Hamburg
+            </option>
+
+            <option value="HE">
+              Hessen
+            </option>
+
+            <option value="MV">
+              Mecklenburg-Vorpommern
+            </option>
+
+            <option value="NI">
+              Niedersachsen
+            </option>
+
+            <option value="NW">
+              Nordrhein-Westfalen
+            </option>
+
+            <option value="RP">
+              Rheinland-Pfalz
+            </option>
+
+            <option value="SL">
+              Saarland
+            </option>
+
+            <option value="SN">
+              Sachsen
+            </option>
+
+            <option value="ST">
+              Sachsen-Anhalt
+            </option>
+
+            <option value="SH">
+              Schleswig-Holstein
+            </option>
+
+            <option value="TH">
+              Thüringen
+            </option>
+
+          </select>
+          </div>
+          <div class="field"><label for="spBossEmail">E-Mail-Adresse des Chefs <small>Erledigt-Liste, Abrechnung, Arbeitszeitnachweis</small></label><input id="spBossEmail" type="email" inputmode="email" autocomplete="off" placeholder="chef@beispiel.de"></div>
+          <div class="field"><label for="spTaxNo">Steuernummer des Betriebs <small>für Quittungen</small></label><input id="spTaxNo" type="text" autocomplete="off" placeholder="z. B. 12/345/67890"></div>
+          <div class="field"><label for="spVatId">USt-IdNr. <small>optional, für Quittungen</small></label><input id="spVatId" type="text" autocomplete="off" placeholder="DE123456789"></div>
+          <div class="field sp-full"><label for="spErs">Ersteller auf Berechnungen <small>Luftverbund und Schornsteinhöhe – leer lassen = Name des Betriebs</small></label><input id="spErs" type="text" autocomplete="off"></div>
+        </div>
+      </div>
+
+      <div class="sp-ang-grp">
+        <h3>🙋 Ich</h3>
+        <div class="sp-form-grid">
+          <div class="field"><label for="spEmployeeName">Name gegenüber Kunden <small>auf Anmeldezetteln, Quittungen und in Nachrichten</small></label><input id="spEmployeeName" type="text" placeholder="Vor- und Nachname"></div>
+          <div class="field"><label for="spPhone">Telefon <small>steht auf den Anmeldezetteln</small></label><input id="spPhone" type="tel" autocomplete="tel" placeholder="Telefonnummer"></div>
+          <div class="field"><label for="azName">Vollständiger Name <small>wie im Arbeitsvertrag – für den Arbeitszeitnachweis</small></label><input id="azName" type="text" autocomplete="name" placeholder="Vor- und Nachname"></div>
+          <div class="field"><label for="azNr">Personalnummer <small>optional</small></label><input id="azNr" type="text" autocomplete="off"></div>
+        </div>
+      </div>
+
+      <div class="sp-ang-grp">
+        <h3>⏱ Arbeitszeit &amp; Urlaub</h3>
+        <div class="sp-form-grid">
+          <div class="field"><label for="azSoll">Stunden pro Woche <small>für Soll und Überstunden</small></label><input id="azSoll" type="number" min="1" max="60" step="0.5" inputmode="decimal"></div>
+          <div class="field"><label>Arbeitstage <small>Teilzeit: nur die eigenen Tage</small></label><div class="sp-ang-days" id="azDays">
+            <label><input type="checkbox" data-wd="1"> Mo</label><label><input type="checkbox" data-wd="2"> Di</label><label><input type="checkbox" data-wd="3"> Mi</label><label><input type="checkbox" data-wd="4"> Do</label><label><input type="checkbox" data-wd="5"> Fr</label><label><input type="checkbox" data-wd="6"> Sa</label>
+          </div></div>
+        </div>
+        <div class="sp-ang-sub" id="spAngUrlaub"><strong>🏖 Urlaub</strong><span class="sp-ang-ynav"><button type="button" class="btn btn-light" data-ang-y="-1" aria-label="Vorjahr">‹</button><b id="azUYear"></b><button type="button" class="btn btn-light" data-ang-y="1" aria-label="nächstes Jahr">›</button></span></div>
+        <div class="sp-form-grid">
+          <div class="field"><label for="azUTage">Urlaubstage im Jahr <span class="azUY"></span></label><input id="azUTage" type="number" min="0" max="60" step="0.5" inputmode="decimal" placeholder="z. B. 30"></div>
+          <div class="field"><label for="azUCarry">Resturlaub aus <span class="azUY1"></span> <small>leer lassen = automatisch übernommen</small></label><input id="azUCarry" type="number" min="0" max="60" step="0.5" inputmode="decimal"></div>
+          <div class="field sp-full"><label for="azUVor">Schon genommen in <span class="azUY"></span>, aber nicht in der App eingetragen <small>optional</small></label><input id="azUVor" type="number" min="0" max="60" step="0.5" inputmode="decimal" placeholder="0"></div>
+        </div>
+        <p class="sp-ang-use">Beim Jahreswechsel startet der Urlaubszähler neu – übrige Tage werden automatisch als Resturlaub übernommen. Urlaub selbst trägst du unter ⏱ Arbeitszeit ein.</p>
+      </div>
+
+      <div class="sp-ang-grp">
+        <h3>🚗 Unterwegs &amp; Erinnerungen</h3>
+        <div class="sp-form-grid">
+          <div class="field"><label for="spMapApp">Karten-App <small>für 🗺️ Karte im Termin</small></label><select id="spMapApp"><option value="auto">Automatisch (iPhone/Mac: Apple Karten, sonst Google Maps)</option><option value="apple">Apple Karten</option><option value="google">Google Maps</option></select></div>
+          <div class="field"><label>Startpunkt für Fahrzeiten <small>Betrieb oder Zuhause – für „Automatisch einplanen“</small></label><div class="sp-ang-start"><span id="spRouteStartInfo"></span><div class="sp-ang-btns"><button type="button" class="btn btn-light" id="spRouteStartGps">📍 Aktueller Standort</button><button type="button" class="btn btn-light" id="spRouteStartGeo">🔎 Betriebsanschrift</button></div></div></div>
+        </div>
+        <label class="sp-work sp-ang-chk"><input type="checkbox" id="azRemind"><span>⏰ Erinnern, die Arbeitszeit zu starten, sobald der erste Termin des Tages erledigt ist</span></label>
+        <label class="sp-work sp-ang-chk"><input type="checkbox" id="spEodOn"><span>🏁 Wenn der letzte Termin des Tages erledigt ist: Fenster mit „Feierabend eintragen“ und „Abrechnung an den Chef senden“ öffnen</span></label>
+      </div>
+      <p class="sp-ang-foot">Die Angaben bleiben auf diesem Gerät und sind in der Gesamtsicherung enthalten.</p>
+    </section>
+
 
     <!-- LEISTUNG -->
 
@@ -4104,12 +4168,11 @@
       <div class="field"><label for="spRcVat">Umsatzsteuer</label><select id="spRcVat"><option value="19">19 % Umsatzsteuer</option><option value="7">7 % Umsatzsteuer</option><option value="0">Kleinunternehmer (§ 19 UStG)</option></select></div>
       <div class="field"><label for="spRcServiceDate">Leistungsdatum</label><input id="spRcServiceDate" type="date"></div>
       <div class="field"><label for="spRcDate">Datum der Quittung</label><input id="spRcDate" type="date"></div>
-      <div class="field"><label for="spRcTaxNo">Steuernummer des Betriebs</label><input id="spRcTaxNo" type="text" autocomplete="off" placeholder="z. B. 12/345/67890"></div>
-      <div class="field"><label for="spRcVatId">USt-IdNr. (optional)</label><input id="spRcVatId" type="text" autocomplete="off" placeholder="DE123456789"></div>
       <div class="field"><label for="spRcFormat">Papierformat</label><select id="spRcFormat"><option value="a4">A4 – Original oben, Durchschrift unten</option><option value="a5">A5 hochkant – eine Quittung pro Blatt</option><option value="a5x2">2 × A5 auf A4 quer – Original links, Durchschrift rechts</option></select></div>
     </div>
     <div class="field" style="margin-top:10px"><label for="spRcWork">Leistung (erscheint auf der Quittung)</label><textarea id="spRcWork" rows="2"></textarea></div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="spRcCopy" checked> Durchschrift für den Betrieb mitdrucken (zweites Exemplar)</label>
+    <p class="sp-muted" id="spRcIssuer" style="margin:10px 0 0;font-size:.84rem"></p>
     <p class="sp-muted" id="spRcWarn" style="margin:10px 0 0;color:#a02f2f" hidden></p>
     <div class="sp-modal-actions">
       <button class="btn btn-light" type="button" id="spRcCancel">Abbrechen</button>
@@ -4275,11 +4338,7 @@
       <label class="sp-work" style="display:flex"><input type="checkbox" id="spAutoRoute"><span>Kürzeste Fahrroute berücksichtigen<br><small class="sp-muted" style="font-weight:600">Die Kunden werden nach ihrem Standort so geordnet, dass möglichst wenig gefahren wird. Kunden ohne Standort werden nach Ort und Straße einsortiert.</small></span></label>
       <label class="sp-work" style="display:flex;margin-top:8px"><input type="checkbox" id="spAutoDrive"><span>Fahrtzeit zwischen den Kunden aus der Entfernung berechnen<br><small class="sp-muted" style="font-weight:600">Wird als „Fahrtzeit vorher“ eingeplant (Luftlinie × 1,3, auf 5 Minuten aufgerundet). Eine größere eingetragene Fahrtzeit gilt weiterhin.</small></span></label>
       <div class="sp-form-grid" style="margin-top:8px"><div class="field"><label for="spAutoSpeed">Ø Geschwindigkeit (km/h)</label><input id="spAutoSpeed" type="number" min="10" max="130" inputmode="numeric"></div></div>
-      <div class="sp-muted" style="margin-top:8px;font-size:.84rem"><strong>Startpunkt (Betrieb/Zuhause):</strong> <span id="spRouteStartInfo"></span></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
-        <button type="button" class="btn btn-light" id="spRouteStartGps">📍 Aktuellen Standort verwenden</button>
-        <button type="button" class="btn btn-light" id="spRouteStartGeo">🔎 Betriebsadresse suchen</button>
-      </div>
+      <div class="sp-muted" style="margin-top:8px;font-size:.84rem"><strong>Startpunkt (Betrieb/Zuhause):</strong> <span id="spRouteStartInfo2"></span> · <a href="#angaben" data-ang-go="spRouteStartGps">ändern unter 👤 Meine Angaben</a></div>
       <div class="sp-muted" style="margin-top:8px;font-size:.84rem" id="spRouteMissing"></div>
       <button type="button" class="btn btn-light" id="spRouteGeoMissing" style="margin-top:6px" hidden>🔎 Fehlende Standorte online suchen</button>
     </div>
@@ -4347,7 +4406,7 @@
     <div class="sp-eod-card" id="spEodMailBox">
       <strong>✉️ Abrechnung an den Chef</strong>
       <small>Erledigt-Liste von heute als PDF – mit Kasse und Ausgaben – per E-Mail.</small>
-      <div class="field" id="spEodBossWrap" style="margin-top:10px"><label for="spEodBoss">E-Mail-Adresse des Chefs</label><input id="spEodBoss" type="email" inputmode="email" autocomplete="off" placeholder="chef@beispiel.de"></div>
+      <div class="sp-eod-miss" id="spEodBossWrap" hidden>Die E-Mail-Adresse des Chefs fehlt noch. <button type="button" class="sp-eod-link" data-ang-go="spBossEmail">In „Meine Angaben“ eintragen ›</button></div>
       <div class="sp-eod-row"><button class="btn btn-primary" type="button" id="spEodMail">✉️ Abrechnung senden</button></div>
       <div class="sp-eod-ok" id="spEodMailState" style="color:#1d4f80"></div>
     </div>
@@ -7711,6 +7770,7 @@
     const today = iso(new Date());
     ["spProposalFrom","spExportFrom"].forEach(id => { if (!$(id).value) $(id).value = today; });
     ["spProposalTo","spExportTo"].forEach(id => { if (!$(id).value) $(id).value = iso(addDays(new Date(), 31)); });
+    migrateAngaben();
     loadSettings();
     render();
   }
@@ -7742,7 +7802,6 @@
     $("spReceiptOpen").addEventListener("click", () => { const id = moduleState.doneId; closeDoneModal(); openReceiptModal(id); });
     $("spRcCancel").addEventListener("click", closeReceiptModal);
     $("spRcCreate").addEventListener("click", createReceipt);
-    ["spRcTaxNo", "spRcVatId"].forEach(i => $(i).addEventListener("input", updateReceiptWarn));
     $("spRcVat").addEventListener("change", updateReceiptWarn);
     $("spCashAmount").addEventListener("keydown", e => { if (e.key === "Enter") saveCash(); });
     $("spMissCancel").addEventListener("click", closeMissModal);
@@ -7837,7 +7896,17 @@
     $("spPrintRange").addEventListener("click", printRangeProposals);
     $("spExportSelectedIcs").addEventListener("click", () => { const a = appointments().find(x => x.id === moduleState.selectedId); if (a) downloadICS([a], `termin-${a.date}-${a.time.replace(':','')}.ics`); });
     $("spExportRangeIcs").addEventListener("click", exportRange);
-    ["spBusinessName","spEmployeeName","spPhone","spBusinessAddress","spBossEmail"].forEach(id => $(id).addEventListener("input", saveSettings));
+    ["spBusinessName","spEmployeeName","spPhone","spBusinessAddress","spBossEmail","spTaxNo","spVatId"].forEach(id => $(id).addEventListener("input", saveSettings));
+    $("spErs").addEventListener("input", () => { try { const v = $("spErs").value.trim(); if (v) localStorage.setItem(ERS_KEY, v); else localStorage.removeItem(ERS_KEY); } catch {} });
+    /* „Meine Angaben“: beim Öffnen frisch füllen; Verweise aus anderen Fenstern */
+    if ($("angabenView")) new MutationObserver(() => { if (!$("angabenView").classList.contains("hub-hide")) loadSettings(); }).observe($("angabenView"), { attributes: true, attributeFilter: ["class"] });
+    document.addEventListener("click", e => {
+      const g = e.target.closest && e.target.closest("[data-ang-go]");
+      if (!g) return;
+      e.preventDefault();
+      ["spEodModal", "spAutoModal", "spReceiptModal", "spDoneModal"].forEach(id => { if ($(id)) $(id).hidden = true; });
+      if (window.spGoAngaben) window.spGoAngaben(g.getAttribute("data-ang-go"));
+    });
     ["spEodOn","spMapApp"].forEach(id => $(id).addEventListener("change", saveSettings));
     ["spProposalFrom","spProposalTo"].forEach(id => $(id).addEventListener("change", renderProposalList));
     $("year").addEventListener("change", () => render());
@@ -7863,6 +7932,26 @@
     });
   }
 
+  const ERS_KEY = "schornstein-planer-ersteller-v1";
+  function readErs() { try { return localStorage.getItem(ERS_KEY) || ""; } catch { return ""; } }
+  /* Früher an mehreren Stellen eingegebene Angaben einmalig zusammenführen */
+  function migrateAngaben() {
+    const s = settings(), patch = {};
+    let az = null;
+    try { az = JSON.parse(localStorage.getItem("schornstein-planer-arbeitszeit-v1") || "null"); } catch {}
+    const p = az && az.person ? az.person : {};
+    if (!String(s.businessName || "").trim() && String(p.firm || "").trim()) patch.businessName = String(p.firm).trim();
+    if (!String(s.bossEmail || "").trim() && String(p.boss || "").trim()) patch.bossEmail = String(p.boss).trim();
+    if (Object.keys(patch).length) persist({ appointmentSettings: { ...s, ...patch } });
+    if (az && az.person && ("firm" in az.person || "boss" in az.person)) {   // ab jetzt nur noch zentral in „Meine Angaben“
+      delete az.person.firm; delete az.person.boss;
+      try { localStorage.setItem("schornstein-planer-arbeitszeit-v1", JSON.stringify(az)); } catch {}
+    }
+  }
+  function renderRouteStart() {
+    const st = routeStart(), txt = st ? `${st.label || "festgelegt"} (${st.lat.toFixed(4)}, ${st.lon.toFixed(4)})` : "nicht festgelegt – die Route beginnt beim ersten Kunden";
+    ["spRouteStartInfo", "spRouteStartInfo2"].forEach(id => { if ($(id)) $(id).textContent = txt; });
+  }
   function loadSettings() {
     const s = settings();
     $("spBusinessName").value = s.businessName;
@@ -7872,9 +7961,15 @@
     $("spBossEmail").value = s.bossEmail || "";
     $("spEodOn").checked = s.eodReminder !== false;
     $("spMapApp").value = s.mapApp || "auto";
+    $("spTaxNo").value = s.taxNo || "";
+    $("spVatId").value = s.vatId || "";
+    $("spErs").value = readErs();
+    $("spErs").placeholder = s.businessName || "Name des Betriebs";
+    renderRouteStart();
   }
   function saveSettings() {
-    persist({ appointmentSettings: { ...settings(), businessName:$("spBusinessName").value.trim(), employeeName:$("spEmployeeName").value.trim(), phone:$("spPhone").value.trim(), businessAddress:$("spBusinessAddress").value.trim(), bossEmail:$("spBossEmail").value.trim(), eodReminder: $("spEodOn").checked, mapApp: $("spMapApp").value || "auto" } });
+    persist({ appointmentSettings: { ...settings(), businessName:$("spBusinessName").value.trim(), employeeName:$("spEmployeeName").value.trim(), phone:$("spPhone").value.trim(), businessAddress:$("spBusinessAddress").value.trim(), bossEmail:$("spBossEmail").value.trim(), eodReminder: $("spEodOn").checked, mapApp: $("spMapApp").value || "auto", taxNo: $("spTaxNo").value.trim(), vatId: $("spVatId").value.trim() } });
+    $("spErs").placeholder = $("spBusinessName").value.trim() || "Name des Betriebs";
   }
 
   function move(delta) {
@@ -8547,14 +8642,15 @@
     return { order: merged, before, after: tourLen(order, st), optimized: true, noLoc: noLoc.length };
   }
   function renderRouteInfo() {
-    const st = routeStart(), n = autoState.kunden.length, miss = autoState.kunden.filter(k => !hasLoc(k)).length;
-    $("spRouteStartInfo").textContent = st ? `${st.label || "festgelegt"} (${st.lat.toFixed(4)}, ${st.lon.toFixed(4)})` : "nicht festgelegt – die Route beginnt beim ersten Kunden";
+    const n = autoState.kunden.length, miss = autoState.kunden.filter(k => !hasLoc(k)).length;
+    renderRouteStart();
     $("spRouteMissing").textContent = n ? (miss ? `${miss} von ${n} ausgewählten Kunden haben noch keinen Standort.` : `Alle ${n} ausgewählten Kunden haben einen Standort.`) : "";
     $("spRouteGeoMissing").hidden = !miss;
   }
   function saveRouteStart(pt) {
     persist({ appointmentSettings: { ...settings(), routeStart: pt } });
-    renderRouteInfo(); updateAuto();
+    renderRouteStart();
+    if (!$("spAutoModal").hidden) { renderRouteInfo(); updateAuto(); }
   }
   async function routeStartFromGps() {
     if (!window.SPKunden) return;
@@ -8563,7 +8659,7 @@
   }
   async function routeStartFromAddress() {
     const adr = (settings().businessAddress || "").trim();
-    if (!adr) return alert("Bitte zuerst im Bereich „Terminvorschlag drucken“ die Anschrift des Betriebs eintragen.");
+    if (!adr) { alert("Bitte zuerst oben die Betriebsanschrift eintragen."); $("spBusinessAddress").focus(); return; }
     try {
       const p = await window.SPKunden.geocodeText(adr);
       if (!p) return alert("Die Betriebsadresse wurde nicht gefunden. Bitte prüfen oder den aktuellen Standort verwenden.");
@@ -8970,9 +9066,9 @@
     $("spEodSum").textContent = done.length + " erledigt" + (missed.length ? " · " + missed.length + " nicht angetroffen" : "") + (bar > 0 ? " · bar kassiert " + fmtEUR(bar) : "") + " – schönen Feierabend!";
     eodAzRender();
     const AZ = window.SPArbeitszeit;
-    const to = (settings().bossEmail || (AZ && AZ.bossMail ? AZ.bossMail() : "") || "").trim();
-    $("spEodBoss").value = to;
-    $("spEodBossWrap").hidden = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(to);
+    const to = (settings().bossEmail || (AZ && AZ.bossMail ? AZ.bossMail() : "") || "").trim(), okTo = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(to);
+    $("spEodBossWrap").hidden = okTo;
+    $("spEodMail").disabled = !okTo;
     $("spEodMailState").textContent = "";
     $("spEodModal").hidden = false;
   }
@@ -8989,13 +9085,8 @@
       eodAzRender();
     });
     $("spEodMail").addEventListener("click", async () => {
-      let to = $("spEodBoss").value.trim();
-      if (!$("spEodBossWrap").hidden) {
-        if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(to)) { alert("Bitte eine gültige E-Mail-Adresse des Chefs eintragen."); $("spEodBoss").focus(); return; }
-        persist({ appointmentSettings: { ...settings(), bossEmail: to } });
-        $("spBossEmail").value = to;
-        $("spEodBossWrap").hidden = true;
-      }
+      const to = (settings().bossEmail || "").trim();
+      if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(to)) { $("spEodBossWrap").hidden = false; return; }
       const t = iso(new Date());
       if (!appointments().some(a => a.date === t && a.done)) { $("spEodMailState").textContent = "Heute ist kein Termin als erledigt markiert – es gibt nichts abzurechnen."; return; }
       await mailDone(false, { to, dates: [t], status: msg => { $("spEodMailState").textContent = msg; } });
@@ -9005,7 +9096,7 @@
       persist({ appointmentSettings: { ...settings(), eodReminder: false } });
       $("spEodOn").checked = false;
       closeEod();
-      showNotice("🏁 Feierabend-Fenster ausgeschaltet – wieder einschalten unter „Drucken, Listen & Export“ → E-Mail-Adresse des Chefs.");
+      showNotice("🏁 Feierabend-Fenster ausgeschaltet – wieder einschalten unter 👤 Meine Angaben.");
     });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("spEodModal").hidden) closeEod(); });
   }
@@ -10125,8 +10216,6 @@
     $("spRcWork").value = a.receiptWork || worksText(a).join(", ") || "Schornsteinfegerarbeiten";
     $("spRcServiceDate").value = a.date || iso(new Date());
     $("spRcDate").value = a.receiptDate || iso(new Date());
-    $("spRcTaxNo").value = s.taxNo || "";
-    $("spRcVatId").value = s.vatId || "";
     $("spRcVat").value = VAT_MODES[a.receiptVat] ? a.receiptVat : (VAT_MODES[s.vatMode] ? s.vatMode : "19");
     $("spRcCopy").checked = s.receiptCopy !== false;
     $("spRcFormat").value = ["a4", "a5", "a5x2"].includes(s.receiptFormat) ? s.receiptFormat : "a4";
@@ -10137,13 +10226,14 @@
   }
   function closeReceiptModal() { $("spReceiptModal").hidden = true; moduleState.receiptId = null; }
   function updateReceiptWarn() {
-    const s = settings(), miss = [];
+    const s = settings(), miss = [], tax = String(s.taxNo || "").trim(), vid = String(s.vatId || "").trim();
     if (!s.businessName && !s.employeeName) miss.push("Betrieb / Name");
     if (!s.businessAddress) miss.push("Betriebsanschrift");
-    if (!$("spRcTaxNo").value.trim() && !$("spRcVatId").value.trim() && $("spRcVat").value !== "0") miss.push("Steuernummer oder USt-IdNr");
-    else if (!$("spRcTaxNo").value.trim() && !$("spRcVatId").value.trim()) miss.push("Steuernummer");
+    if (!tax && !vid && $("spRcVat").value !== "0") miss.push("Steuernummer oder USt-IdNr.");
+    else if (!tax && !vid) miss.push("Steuernummer");
+    $("spRcIssuer").innerHTML = (tax || vid ? esc([tax ? "Steuernummer " + tax : "", vid ? "USt-IdNr. " + vid : ""].filter(Boolean).join(" · ")) + " · " : "") + '<a href="#angaben" data-ang-go="' + (tax || vid ? "spBusinessName" : "spTaxNo") + '">Angaben des Betriebs ändern</a>';
     $("spRcWarn").hidden = !miss.length;
-    $("spRcWarn").textContent = miss.length ? "Es fehlt noch: " + miss.join(", ") + (miss.some(m => m.startsWith("Betrieb")) ? " (Betrieb, Mitarbeiter und Anschrift trägst du im Planer bei „Betrieb“ ein)." : ".") : "";
+    $("spRcWarn").innerHTML = miss.length ? "Es fehlt noch: " + esc(miss.join(", ")) + ' – bitte unter <a href="#angaben" data-ang-go="' + (miss.some(m => m.startsWith("Steuer")) && miss.length === 1 ? "spTaxNo" : "spBusinessName") + '">👤 Meine Angaben</a> eintragen.' : "";
   }
   function createReceipt() {
     const id = moduleState.receiptId;
@@ -10162,7 +10252,7 @@
       counter[year] = (Number(counter[year]) || 0) + 1;
       no = "Q-" + year + "-" + String(counter[year]).padStart(4, "0");
     }
-    const newSettings = { ...cur, taxNo: $("spRcTaxNo").value.trim(), vatId: $("spRcVatId").value.trim(), vatMode: vat, receiptCopy: copy, receiptFormat: fmt, receiptCounter: counter };
+    const newSettings = { ...cur, vatMode: vat, receiptCopy: copy, receiptFormat: fmt, receiptCounter: counter };
     const cust = a.kid && window.SPKunden ? window.SPKunden.get(a.kid) : null;
     const old = receiptRecords().find(x => x.no === no);
     const now = new Date().toISOString();
@@ -10563,11 +10653,9 @@
     const mailStatus = opt && opt.status ? opt.status : mailStatusEl;
     const to = ((opt && opt.to) || $("spBossEmail").value || "").trim();
     if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/.test(to)) {
-      if (opt) { alert("Bitte die E-Mail-Adresse des Chefs eintragen."); return false; }
-      alert("Bitte zuerst die E-Mail-Adresse des Chefs eintragen.");
-      $("spBossBox").open = true;
-      $("spBossEmail").scrollIntoView({ block: "center" }); $("spBossEmail").focus();
-      return;
+      alert("Bitte zuerst unter „Meine Angaben“ die E-Mail-Adresse des Chefs eintragen.");
+      if (window.spGoAngaben) window.spGoAngaben("spBossEmail");
+      return opt ? false : undefined;
     }
     const dates = opt && opt.dates ? opt.dates : doneDatesFor(range);
     if (!dates) return;
