@@ -8064,6 +8064,13 @@
     }).join("");
     box.innerHTML = `<div class="sp-search-head">${res.length} Treffer${res.length > MAX ? " (die ersten " + MAX + " – bitte genauer suchen)" : ""} · antippen zeigt den Termin im Kalender</div>${rows}`;
   }
+  /* Von außen (z. B. Restelisten): in den Terminkalender wechseln und den Termin zeigen */
+  window.spGotoAppointment = function (id) {
+    if (!appointments().some(x => x.id === id)) return false;
+    try { if (window.SPMenu) window.SPMenu.go("termine"); } catch {}
+    setTimeout(() => gotoAppointment(id), 90);
+    return true;
+  };
   function gotoAppointment(id) {
     const a = appointments().find(x => x.id === id);
     if (!a) return;
