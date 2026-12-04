@@ -92,11 +92,20 @@
       group: "Arbeit",
       text: "Kundenliste, Intervalle, Restelisten",
       show: ["#kundenView"]
+    },
+    {
+      id: "angaben",
+      icon: "\u{1F464}",
+      title: "Meine Angaben",
+      nav: "Angaben",
+      group: "Einstellungen",
+      text: "Betrieb, Name, Arbeitszeit, Urlaub, Erinnerungen",
+      show: ["#angabenView"]
     }
   ];
 
   /* Reihenfolge im Menü */
-  var MENU_ORDER = ["termine", "aufgaben", "arbeitszeit", "kunden", "leistung", "luftverbund", "vdi"];
+  var MENU_ORDER = ["termine", "aufgaben", "arbeitszeit", "kunden", "leistung", "luftverbund", "vdi", "angaben"];
   var DEFAULT_VIEW = "termine";
   var LAST_KEY = "sp-letzte-ansicht";
 
@@ -108,7 +117,9 @@
     planung: "leistung",
     uebersicht: "leistung",
     feiertage: "leistung",
-    historie: "leistung"
+    historie: "leistung",
+    einstellungen: "angaben",
+    "meine-angaben": "angaben"
   };
 
   var home = document.getElementById("homePage");
@@ -130,7 +141,8 @@
     ["kunden", "\u{1F465}", "Kundenverwaltung", "Kunden mit Kundennummer und Hinweisen für unterwegs, Kehr- und Messintervalle – auch für ganze Orte – und Restelisten aus PDF oder Foto einlesen."],
     ["leistung", "\u{1F9F9}", "Leistung & Übersicht", "Jahresplanung mit Soll/Ist-Vergleich, freie Tage, Feiertage je Bundesland und Historie."],
     ["luftverbund", "\u{1F525}", "Luftverbund", "Verbrennungsluftversorgung nach TRGI 2018 berechnen – Schutzziel 1 und 2."],
-    ["vdi", "\u{1F4D0}", "Schornsteinhöhe", "Mündungshöhe und Rezirkulationszone nach VDI 3781 Blatt 4 – mit Skizze und PDF."]
+    ["vdi", "\u{1F4D0}", "Schornsteinhöhe", "Mündungshöhe und Rezirkulationszone nach VDI 3781 Blatt 4 – mit Skizze und PDF."],
+    ["angaben", "\u{1F464}", "Meine Angaben", "Betrieb, Name, Telefon, Arbeitszeit, Urlaubstage und Erinnerungen – einmal eintragen, überall verwendet."]
   ];
   var FEEDBACK_MAIL = "kontakt@schornstein-planer.de";
 
@@ -552,6 +564,13 @@
 
       set("kunden", k ? String(k) : "");
     } catch (e) {}
+
+    try {
+      var as = (JSON.parse(localStorage.getItem("schornstein-planer-v8") || "{}").appointmentSettings) || {};
+      var miss = ["businessName", "employeeName", "phone"].filter(function (x) { return !String(as[x] || "").trim(); }).length;
+
+      set("angaben", miss ? (miss === 1 ? "1 fehlt" : miss + " fehlen") : "", true);
+    } catch (e) {}
   }
 
   function isOpen() {
@@ -812,6 +831,19 @@
       history.pushState(null, "", "#" + (find(id) ? id : current));
     } catch (e) {}
   }
+
+  /* „Meine Angaben“ öffnen und ein bestimmtes Feld zeigen (aus anderen Funktionen) */
+  window.spGoAngaben = function (focusId) {
+    go("angaben");
+    setTimeout(function () {
+      var el = focusId && document.getElementById(focusId);
+      if (!el) return;
+      var box = el.closest(".field") || el.closest(".sp-ang-chk") || el;
+      box.scrollIntoView({ block: "center", behavior: "smooth" });
+      try { el.focus({ preventScroll: true }); } catch (e) {}
+      box.classList.remove("sp-ang-flash"); void box.offsetWidth; box.classList.add("sp-ang-flash");
+    }, 180);
+  };
 
   /* ============================================================
      KLICKS AUF [data-hub]
