@@ -68,7 +68,14 @@
     var vd = parse(data["schornsteinplaner_vdi3781_v1"]) || {};
     var projects = Array.isArray(lv) ? lv : Array.isArray(lv.projects) ? lv.projects : [];
 
+    var az = parse(data["schornstein-planer-arbeitszeit-v1"]) || {};
+    var mg = parse(data["schornstein-planer-maengel-v1"]) || {};
+    var rl = parse(data["schornstein-planer-restelisten-v1"]) || {};
+
     return {
+      zeit: az.days && typeof az.days === "object" ? Object.keys(az.days).length : 0,
+      maengel: Array.isArray(mg.items) ? mg.items.length : 0,
+      listen: Array.isArray(rl.lists) ? rl.lists.length : 0,
       termine: Array.isArray(plan.appointments) ? plan.appointments.length : 0,
       kunden: Array.isArray(kd.kunden) ? kd.kunden.length : 0,
       projekte: projects.length,
@@ -172,7 +179,10 @@
       "• " + sum.termine + " Termine\n" +
       "• " + sum.kunden + " Kunden\n" +
       "• " + sum.projekte + " Luftverbund-Projekte\n" +
-      "• " + sum.vdi + " Schornsteinhöhen-Berechnungen (VDI 3781)\n\n" +
+      "• " + sum.vdi + " Schornsteinhöhen-Berechnungen (VDI 3781)\n" +
+      "• " + sum.zeit + " Tage Arbeitszeit\n" +
+      "• " + sum.maengel + " Auffälligkeiten\n" +
+      "• " + sum.listen + " Restelisten\n\n" +
       "Der bisherige Stand wird vorher automatisch zwischengespeichert (Rückgängig möglich). Fortfahren?";
 
     if (!confirm(msg)) return;
@@ -285,7 +295,7 @@
     var sum = summary(collect());
     var last = localStorage.getItem(LAST_KEY);
     var age = last ? (Date.now() - new Date(last).getTime()) / 86400000 : Infinity;
-    var hasData = sum.termine + sum.kunden + sum.projekte > 0;
+    var hasData = sum.termine + sum.kunden + sum.projekte + sum.zeit + sum.maengel > 0;
     var warn = hasData && age > 7;
     var undo = parse(localStorage.getItem(UNDO_KEY));
 
@@ -296,14 +306,16 @@
       (last ? "Letzte Sicherung: " + E(fmt(last)) : "Noch nie gesichert") +
       "</strong>" +
       (warn ? (last ? "Älter als 7 Tage – bitte jetzt sichern.<br>" : "Bitte jetzt einmal sichern.<br>") : "") +
-      "Gespeichert: " + sum.termine + " Termine, " + sum.kunden + " Kunden, " + sum.projekte + " Luftverbund-Projekte, " + sum.vdi + " Schornsteinhöhen-Berechnungen.</div>" +
+      "Gespeichert: " + sum.termine + " Termine, " + sum.kunden + " Kunden, " + sum.zeit + " Tage Arbeitszeit, " + sum.maengel + " Auffälligkeiten, " + sum.listen + " Restelisten, " +
+      sum.projekte + " Luftverbund-Projekte, " + sum.vdi + " Schornsteinhöhen-Berechnungen.</div>" +
       '<button type="button" class="btn btn-primary sg-act" id="sgBackup">\u{1F4BE} Alles sichern</button>' +
       '<label class="btn btn-gold sg-act" for="sgImport">\u{1F4C2} Alles einlesen</label>' +
       '<input id="sgImport" type="file" accept="application/json,.json" hidden>' +
       (undo && undo.data
         ? '<button type="button" class="btn btn-light sg-act sg-undo" id="sgUndo">\u21A9 Stand vor dem letzten Einlesen wiederherstellen (' + E(fmt(undo.savedAt)) + ")</button>"
         : "") +
-      '<p class="sg-note">Sichert alles in einer Datei: Termine, Kunden, Luftverbund-Projekte, Schornsteinhöhen-Berechnungen, Einstellungen und Quittungsnummern. ' +
+      '<p class="sg-note">Sichert alles in einer Datei: Termine, Kunden (mit E-Mail, Intervallen, Bezahlung vor Ort), Arbeitszeit, Auffälligkeiten mit Fotos, Restelisten, ' +
+      "Mail- und WhatsApp-Vorlagen, Luftverbund-Projekte, Schornsteinhöhen-Berechnungen, Einstellungen und Quittungsnummern. " +
       "Beim Einlesen werden die aktuellen Daten ersetzt (vorher wird automatisch der alte Stand zwischengespeichert). " +
       "Auf dem iPhone öffnet „Alles sichern“ das Teilen-Menü (In Dateien sichern).</p>";
 
@@ -357,7 +369,7 @@
       var last = localStorage.getItem(LAST_KEY);
       var age = last ? (Date.now() - new Date(last).getTime()) / 86400000 : Infinity;
 
-      return sum.termine + sum.kunden + sum.projekte > 0 && age > 7;
+      return sum.termine + sum.kunden + sum.projekte + sum.zeit + sum.maengel > 0 && age > 7;
     })());
   }
 
@@ -379,7 +391,7 @@
       var last = localStorage.getItem(LAST_KEY);
       var age = last ? (Date.now() - new Date(last).getTime()) / 86400000 : Infinity;
 
-      if (!(sum.termine + sum.kunden + sum.projekte > 0 && age > 7)) return;
+      if (!(sum.termine + sum.kunden + sum.projekte + sum.zeit + sum.maengel > 0 && age > 7)) return;
 
       var snooze = localStorage.getItem(SNOOZE_KEY);
 
