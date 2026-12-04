@@ -383,7 +383,28 @@
     var o = readJson(RL_KEY, { lists: [] }) || { lists: [] };
     if (!o.unklar || typeof o.unklar !== "object") o.unklar = {};
     if (patch === null) delete o.unklar[nr];
-    else o.unklar[nr] = Object.assign({ y: new Date().getFullYear(), d: todayIso(), g: "" }, o.unklar[nr] && o.unklar[nr].y === new Date().getFullYear() ? o.unklar[nr] : {}, patch);
+    else {
+      o.unklar[nr] = Object.assign({ y: new Date().getFullYear(), d: todayIso(), g: "" }, o.unklar[nr] && o.unklar[nr].y === new Date().getFullYear() ? o.unklar[nr] : {}, patch);
+      if (o.extern) delete o.extern[nr];            // unklar und „erledigt durch“ schließen sich aus
+    }
+    writeJson(RL_KEY, o);
+  }
+
+  /* „Erledigt durch Kollege / Chef / Aushilfe“: zählt als erledigt (wird von den Resten abgezogen), gilt bis Jahresende */
+  var BY = ["Kollege", "Chef", "Aushilfe"];
+  function extMap() {
+    var o = readJson(RL_KEY, {}), m = o && o.extern && typeof o.extern === "object" ? o.extern : {}, y = new Date().getFullYear(), r = {};
+    Object.keys(m).forEach(function (nr) { if (m[nr] && m[nr].y === y && BY.indexOf(m[nr].by) >= 0) r[nr] = m[nr]; });
+    return r;
+  }
+  function extSet(nr, by) {
+    var o = readJson(RL_KEY, { lists: [] }) || { lists: [] };
+    if (!o.extern || typeof o.extern !== "object") o.extern = {};
+    if (!by) delete o.extern[nr];
+    else {
+      o.extern[nr] = { by: by, d: todayIso(), y: new Date().getFullYear() };
+      if (o.unklar) delete o.unklar[nr];
+    }
     writeJson(RL_KEY, o);
   }
 
@@ -603,9 +624,9 @@
 
   /* Stand jedes Hauses der Liste – live aus dem Terminkalender (über Kundennummer, Kunde oder Adresse) */
   function listProgress(l) {
-    var apts = appointments(), today = todayIso(), byNr = {}, unk = unkMap();
+    var apts = appointments(), today = todayIso(), byNr = {}, unk = unkMap(), ext = extMap();
     customers().forEach(function (c) { if (c.nr) byNr[c.nr] = c; });
-    var res = { total: 0, done: 0, plan: 0, stale: 0, miss: 0, free: 0, unk: 0, open: [], rows: [], unkRows: [] };
+    var res = { total: 0, done: 0, ext: 0, plan: 0, stale: 0, miss: 0, free: 0, unk: 0, open: [], rows: [], unkRows: [] };
     (l.nrs || []).forEach(function (nr) {
       var k = byNr[nr];
       if (!k) return;
@@ -627,6 +648,9 @@
       if (use) { row.date = use.date; row.time = use.time || ""; row.apt = use.id; }
       row.st = doneA ? "done" : planA ? "plan" : staleA ? "stale" : missA ? "miss" : "free";
       res.rows.push(row);
+      if (row.st !== "done" && ext[nr]) {               // von Kollege/Chef/Aushilfe erledigt → zählt als erledigt
+        row.ext = ext[nr]; row.st = "ext"; res.total++; res.done++; res.ext++; return;
+      }
       if (row.st !== "done" && unk[nr]) { row.unk = unk[nr]; res.unk++; res.unkRows.push(row); return; }   // unklar: zählt nicht mit
       res.total++;
       res[row.st]++;
@@ -737,6 +761,11 @@
     ".au-unk{display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;min-width:42px}" +
     ".au-unk small{font-size:.66rem;font-weight:700;color:#8a9298}" +
     ".au-rli.is-unk .au-t{color:#6c757d}" +
+    ".au-rli.is-ext .au-t{color:#2d6a35}" +
+    ".au-rlby{grid-column:2;margin-top:-2px}" +
+    ".au-by{font:inherit;font-size:.76rem;font-weight:700;color:#4f5962;background:#fff;border:1px solid #d5dbe0;border-radius:999px;padding:3px 8px;max-width:100%;cursor:pointer}" +
+    ".au-by.on{background:#e4f3e6;border-color:#bfe0c5;color:#2d6a35}" +
+    "@media (pointer:coarse){.au-by{font-size:16px;font-weight:600;padding:4px 10px}}" +
     ".au-unk-tip{margin:0 0 2px}" +
     ".au-chip.unk{background:#efe9f7;color:#5b3f86}" +
     ".au-kpi-unk{font:inherit;color:inherit;background:#fff;cursor:pointer;transition:border-color .15s,background .15s}" +
@@ -877,6 +906,7 @@
   var WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
   function rlChip(r) {
     if (r.st === "done") return '<span class="au-chip ok">✓ erledigt ' + esc(fmtShort(r.date)) + "</span>";
+    if (r.st === "ext") return '<span class="au-chip ok">✓ ' + esc(r.ext.by) + "</span>";
     if (r.st === "plan") return '<span class="au-chip plan">📅 ' + esc(WD[parseIso(r.date).getDay()] + " " + fmtShort(r.date) + (r.time ? " · " + r.time : "")) + "</span>";
     if (r.st === "stale") return '<span class="au-chip late">Termin ' + esc(fmtShort(r.date)) + " – nicht abgehakt</span>";
     if (r.st === "miss") return '<span class="au-chip late">nicht angetroffen ' + esc(fmtShort(r.date)) + "</span>";
@@ -941,20 +971,23 @@
             (p.stale ? '<span class="au-chip late">' + p.stale + " Termin nicht abgehakt</span>" : "") +
             (p.miss ? '<span class="au-chip late">' + p.miss + " nicht angetroffen</span>" : "") +
             (p.free ? '<span class="au-chip none">' + p.free + " ohne Termin</span>" : "") + "</div>" : "") +
-          (p.unk ? '<div class="au-rlst"><span class="au-chip unk">' + p.unk + " unklar – zählen nicht mit</span></div>" : "") +
+          (p.ext || p.unk ? '<div class="au-rlst">' + (p.ext ? '<span class="au-chip ok">✓ ' + p.ext + " von Kollege/Chef/Aushilfe erledigt</span>" : "") + (p.unk ? '<span class="au-chip unk">' + p.unk + " unklar – zählen nicht mit</span>" : "") + "</div>" : "") +
           '<div class="au-row"><button type="button" class="btn btn-light" data-a="rltoggle" aria-expanded="' + open + '">' + (open ? "Häuser ausblenden" : "Häuser anzeigen") + "</button>" +
           (free ? '<button type="button" class="btn btn-primary" data-a="rlplan">' + (free === 1 ? "1 Haus einplanen" : free + " Häuser einplanen") + "</button>" : "") + "</div>";
         if (open) {
           var shown = all ? p.rows : p.open;
           html += '<div class="au-seg au-rlseg"><button type="button" data-rlf="open" class="' + (all ? "" : "on") + '">Offen (' + p.open.length + ')</button><button type="button" data-rlf="all" class="' + (all ? "on" : "") + '">Alle (' + p.rows.length + ")</button></div>" +
-            (p.open.length ? '<div class="au-sub au-unk-tip">Häkchen „unklar“ = wird dieses Jahr nicht bearbeitet</div>' : "");
+            (p.open.length ? '<div class="au-sub au-unk-tip">Häkchen „unklar“ = wird dieses Jahr nicht bearbeitet · „Erledigt durch …“ = hat ein Kollege, der Chef oder die Aushilfe gemacht</div>' : "");
           if (!shown.length) html += '<div class="au-empty">' + (p.unk ? "Keine offenen Häuser mehr – " + p.unk + " unklar (unter „Alle“)." : "Alle Häuser dieser Liste sind erledigt 🎉") + "</div>";
           html += shown.map(function (r) {
-            var go = !!r.apt && !r.unk;
-            return '<div class="au-item au-rli' + (r.unk ? " is-unk" : "") + '">' +
+            var go = !!r.apt && !r.unk && r.st !== "ext";
+            var bySel = r.st === "done" ? "" : '<div class="au-rlby"><select class="au-by' + (r.ext ? " on" : "") + '" data-by="' + esc(r.nr) + '" aria-label="Erledigt durch">' +
+              '<option value="">' + (r.ext ? "✕ zurücknehmen" : "✓ Erledigt durch …") + "</option>" +
+              BY.map(function (x) { return '<option value="' + x + '"' + (r.ext && r.ext.by === x ? " selected" : "") + ">" + (r.ext && r.ext.by === x ? "✓ Erledigt durch " + x : x) + "</option>"; }).join("") + "</select></div>";
+            return '<div class="au-item au-rli' + (r.unk ? " is-unk" : "") + (r.st === "ext" ? " is-ext" : "") + '">' +
               (r.st === "done" ? "<span></span>" : '<label class="au-unk" title="Wird dieses Jahr nicht bearbeitet – zählt nicht als Rest"><input type="checkbox" class="au-chk" data-unk="' + esc(r.nr) + '"' + (r.unk ? " checked" : "") + "><small>unklar</small></label>") +
-              '<span class="au-rlimain' + (go ? " au-go" : "") + '"' + (go ? ' data-apt="' + esc(r.apt) + '" role="button" tabindex="0" title="Im Terminkalender zeigen"' : "") + '><span><span class="au-t">' + esc(addrOf({ street: r.k.street, house: r.k.house })) + '</span><div class="au-sub">Kd-Nr ' + esc(r.k.nr) + (r.k.name ? " · " + esc(r.k.name) : "") + (r.unk && r.unk.g ? " · " + esc(r.unk.g) : "") + (r.st !== "done" && !r.unk && r.last ? " · zuletzt erledigt " + esc(fmtLong(r.last)) : "") + "</div></span>" +
-              '<span class="au-rlic">' + (r.unk ? '<span class="au-chip unk">unklar</span>' : rlChip(r)) + (go ? '<span class="au-goar" aria-hidden="true">›</span>' : "") + "</span></span></div>";
+              '<span class="au-rlimain' + (go ? " au-go" : "") + '"' + (go ? ' data-apt="' + esc(r.apt) + '" role="button" tabindex="0" title="Im Terminkalender zeigen"' : "") + '><span><span class="au-t">' + esc(addrOf({ street: r.k.street, house: r.k.house })) + '</span><div class="au-sub">Kd-Nr ' + esc(r.k.nr) + (r.k.name ? " · " + esc(r.k.name) : "") + (r.unk && r.unk.g ? " · " + esc(r.unk.g) : "") + (r.st !== "done" && r.st !== "ext" && !r.unk && r.last ? " · zuletzt erledigt " + esc(fmtLong(r.last)) : "") + "</div></span>" +
+              '<span class="au-rlic">' + (r.unk ? '<span class="au-chip unk">unklar</span>' : rlChip(r)) + (go ? '<span class="au-goar" aria-hidden="true">›</span>' : "") + "</span></span>" + bySel + "</div>";
           }).join("");
         }
         html += "</div>";
@@ -1078,6 +1111,7 @@
   host.addEventListener("change", function (e) {
     var t = e.target;
     if (t.hasAttribute && t.hasAttribute("data-unk")) { unkSet(t.getAttribute("data-unk"), t.checked ? {} : null); render(); return; }
+    if (t.hasAttribute && t.hasAttribute("data-by")) { extSet(t.getAttribute("data-by"), t.value); render(); return; }
     if (t.hasAttribute && t.hasAttribute("data-unkg")) { unkSet(t.getAttribute("data-unkg"), { g: t.value.trim().slice(0, 200) }); return; }   // Grund: ohne Neuzeichnen speichern
     if (t.id === "auDueUntil") { var u = ui(); u.dueUntil = t.value; saveUi(u); render(); return; }
   });
