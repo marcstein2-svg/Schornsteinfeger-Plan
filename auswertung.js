@@ -387,6 +387,220 @@
     writeJson(RL_KEY, o);
   }
 
+  /* ---------- Unklare Häuser: drucken, als PDF teilen, als Text ---------- */
+  function unkData() {
+    var groups = [], n = 0;
+    restelisten().map(function (l) { return { l: l, p: listProgress(l) }; })
+      .sort(function (a, b) { return listCity(a.l).localeCompare(listCity(b.l), "de"); })
+      .forEach(function (o) {
+        if (!o.p.unkRows.length) return;
+        n += o.p.unkRows.length;
+        groups.push({
+          ort: listCity(o.l), zip: o.l.zip || "",
+          rows: o.p.unkRows.map(function (r) {
+            return { nr: r.k.nr, addr: addrOf({ street: r.k.street, house: r.k.house }), name: r.k.name || "", since: r.unk.d || "", grund: r.unk.g || "",
+              termin: r.st === "plan" || r.st === "stale" ? fmtShort(r.date) + (r.time ? " " + r.time : "") : "" };
+          })
+        });
+      });
+    return { groups: groups, n: n };
+  }
+  function firmLine() {
+    var st = appState().appointmentSettings || {};
+    return [st.businessName, st.employeeName].map(function (x) { return String(x || "").trim(); }).filter(Boolean).join(" · ");
+  }
+  function unkText() {
+    var d = unkData(), out = ["Unklare Häuser (Restelisten) – Stand " + fmtLong(todayIso()), "Werden dieses Jahr nicht bearbeitet.", ""];
+    d.groups.forEach(function (g) {
+      out.push(g.ort + " (" + g.rows.length + ")");
+      g.rows.forEach(function (r) {
+        out.push("• " + r.addr + " – Kd-Nr " + r.nr + (r.name ? ", " + r.name : "") + (r.grund ? " – Grund: " + r.grund : "") + (r.termin ? " – Termin " + r.termin : ""));
+      });
+      out.push("");
+    });
+    out.push("Gesamt: " + d.n + (d.n === 1 ? " Haus" : " Häuser") + " in " + d.groups.length + (d.groups.length === 1 ? " Ort" : " Orten"));
+    var f = firmLine(); if (f) out.push(f);
+    return out.join("\n");
+  }
+
+  /* Schlanke PDF-Erzeugung (Helvetica, WinAnsi) – funktioniert ohne Internet, mehrere Seiten */
+  var HW = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,350,556,350,222,556,333,1000,556,556,333,1000,667,333,1000,350,611,350,350,222,222,333,333,350,556,1000,333,1000,500,333,944,350,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500];
+  var HBW = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,350,556,350,278,556,500,1000,556,556,333,1000,667,333,1000,350,611,350,350,278,278,500,500,350,556,1000,333,1000,556,333,944,350,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556];
+  var CP = { "€": 0x80, "‚": 0x82, "„": 0x84, "…": 0x85, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94, "•": 0x95, "–": 0x96, "—": 0x97 };
+  function pb(str) {
+    var o = "";
+    Array.from(String(str == null ? "" : str)).forEach(function (ch) {
+      var c = ch.codePointAt(0);
+      if (c < 32) o += " ";
+      else if (c < 128 || (c >= 160 && c <= 255)) o += ch;
+      else if (CP[ch]) o += String.fromCharCode(CP[ch]);
+      else { var d = ch.normalize("NFKD").replace(/[^\x20-\x7e]/g, ""); o += d; }
+    });
+    return o;
+  }
+  function tw(b, bold, size) { var t = bold ? HBW : HW, w = 0; for (var i = 0; i < b.length; i++) { var c = b.charCodeAt(i); w += c >= 32 && c <= 255 ? t[c - 32] || 556 : 556; } return (w * size) / 1000; }
+  function pesc(b) { return b.replace(/([\\()])/g, "\\$1"); }
+  function pcol(hex) { var n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (v) { return (v / 255).toFixed(3); }).join(" "); }
+  function f2(v) { return Number(v).toFixed(2); }
+  function wrapB(text, bold, size, maxW) {          // Zeilenumbruch nach Wörtern (in PDF-Bytes)
+    var words = pb(text).split(/\s+/).filter(Boolean), lines = [], cur = "";
+    words.forEach(function (w) {
+      var t = cur ? cur + " " + w : w;
+      if (tw(t, bold, size) <= maxW) { cur = t; return; }
+      if (cur) lines.push(cur);
+      while (tw(w, bold, size) > maxW && w.length > 1) { var k = w.length - 1; while (k > 1 && tw(w.slice(0, k), bold, size) > maxW) k--; lines.push(w.slice(0, k)); w = w.slice(k); }
+      cur = w;
+    });
+    if (cur) lines.push(cur);
+    return lines.length ? lines : [""];
+  }
+
+  function unkPdf() {
+    var d = unkData(), W = 595.28, H = 841.89, ML = 40, CW = W - 2 * ML, pages = [], ops = null, y = 0, now = new Date();
+    function T(x, yy, text, o) {
+      o = o || {};
+      var size = o.size || 9, bold = !!o.bold, b = o.raw ? text : pb(text);
+      if (o.maxW) { while (b.length > 1 && tw(b, bold, size) > o.maxW) b = b.slice(0, -2) + "\x85"; }
+      var w = tw(b, bold, size), xx = o.align === "right" ? x - w : x;
+      ops.push("BT /" + (bold ? "F2" : "F1") + " " + f2(size) + " Tf " + pcol(o.color || "#1f2a33") + " rg " + f2(xx) + " " + f2(H - yy) + " Td (" + pesc(b) + ") Tj ET");
+    }
+    function R(x, yy, w, h, fill) { ops.push(pcol(fill) + " rg " + f2(x) + " " + f2(H - yy - h) + " " + f2(w) + " " + f2(h) + " re f"); }
+    function Ln(x1, y1, x2, y2, color, lw) { ops.push(pcol(color) + " RG " + f2(lw) + " w " + f2(x1) + " " + f2(H - y1) + " m " + f2(x2) + " " + f2(H - y2) + " l S"); }
+    var C = [{ t: "Kd-Nr", w: 66 }, { t: "Adresse", w: 138 }, { t: "Name", w: 92 }, { t: "seit", w: 40 }, { t: "Grund / Bemerkung", w: 0 }];
+    C[4].w = CW - C.reduce(function (a, c) { return a + c.w; }, 0);
+    var xs = [], xx = ML; C.forEach(function (c) { xs.push(xx); xx += c.w; });
+    function head() {
+      R(ML, y, CW, 17, "#1f2a33");
+      C.forEach(function (c, i) { T(xs[i] + 5, y + 11.6, c.t, { size: 8, bold: true, color: "#ffffff" }); });
+      y += 17;
+    }
+    function newPage(first) {
+      ops = []; pages.push(ops); y = 46;
+      if (first) {
+        T(ML, y, "Unklare Häuser", { size: 19, bold: true });
+        T(ML + CW, y, "Stand " + fmtLong(todayIso()), { size: 11, bold: true, align: "right" });
+        y += 10; Ln(ML, y, ML + CW, y, "#c9a14a", 1.4); y += 16;
+        T(ML, y, "Restelisten – diese Häuser werden dieses Jahr nicht bearbeitet und zählen nicht als Resten.", { size: 9, color: "#4f5962", maxW: CW });
+        var f = firmLine(); if (f) { y += 13; T(ML, y, f, { size: 9, bold: true, maxW: CW }); }
+        y += 16;
+      } else {
+        T(ML, y, "Unklare Häuser – Fortsetzung", { size: 11, bold: true }); y += 14;
+      }
+      head();
+    }
+    function need(h) { if (y + h > H - 58) newPage(false); }
+    newPage(true);
+    d.groups.forEach(function (g) {
+      need(20 + 16);
+      R(ML, y, CW, 18, "#efe9f7");
+      T(ML + 5, y + 12.4, g.ort + (g.zip ? " (" + g.zip + ")" : "") + " – " + g.rows.length + (g.rows.length === 1 ? " Haus" : " Häuser"), { size: 9.5, bold: true, color: "#3f2a63" });
+      y += 18;
+      g.rows.forEach(function (r) {
+        var rem = wrapB(r.grund || "–", false, 9, C[4].w - 10);
+        if (r.termin) rem = rem.concat(wrapB("Termin am " + r.termin + " im Kalender", false, 8, C[4].w - 10).map(function (t) { return "\x01" + t; }));
+        var al = wrapB(r.addr, false, 9, C[1].w - 10).slice(0, 2), nl = wrapB(r.name || "–", false, 9, C[2].w - 10).slice(0, 2);
+        var rh = Math.max(16, 6 + Math.max(rem.length, al.length, nl.length) * 11.2);
+        need(rh);
+        var ty = y + 11;
+        T(xs[0] + 5, ty, r.nr, { size: 9, bold: true, maxW: C[0].w - 8 });
+        al.forEach(function (t, i) { T(xs[1] + 5, ty + i * 11.2, t, { raw: true, size: 9, maxW: C[1].w - 8 }); });
+        nl.forEach(function (t, i) { T(xs[2] + 5, ty + i * 11.2, t, { raw: true, size: 9, maxW: C[2].w - 8, color: r.name ? "#1f2a33" : "#8a9199" }); });
+        T(xs[3] + 5, ty, r.since ? fmtShort(r.since) : "", { size: 9, maxW: C[3].w - 8 });
+        rem.forEach(function (t, i) {
+          var gray = t.charAt(0) === "\x01";
+          T(xs[4] + 5, ty + i * 11.2, gray ? t.slice(1) : t, { raw: true, size: gray ? 8 : 9, color: gray ? "#1d4f80" : r.grund ? "#1f2a33" : "#8a9199" });
+        });
+        y += rh;
+        Ln(ML, y, ML + CW, y, "#dfe3e6", 0.5);
+      });
+      y += 6;
+    });
+    need(24);
+    y += 8;
+    T(ML, y, "Gesamt: " + d.n + (d.n === 1 ? " unklares Haus" : " unklare Häuser") + " in " + d.groups.length + (d.groups.length === 1 ? " Ort" : " Orten"), { size: 10, bold: true });
+
+    var stamp = pad(now.getDate()) + "." + pad(now.getMonth() + 1) + "." + now.getFullYear() + ", " + pad(now.getHours()) + ":" + pad(now.getMinutes()) + " Uhr";
+    pages.forEach(function (pg, i) {
+      ops = pg;
+      Ln(ML, H - 40, ML + CW, H - 40, "#c9ced2", 0.5);
+      T(ML, H - 28, "Erstellt am " + stamp + " mit dem Schornstein Planer", { size: 7.4, color: "#6c757d" });
+      T(ML + CW, H - 28, "Seite " + (i + 1) + " von " + pages.length, { size: 7.4, color: "#6c757d", align: "right" });
+    });
+    var objs = ["<< /Type /Catalog /Pages 2 0 R >>", "", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"], kids = [];
+    pages.forEach(function (pg) {
+      var stream = pg.join("\n"), pid = objs.length + 1;
+      kids.push(pid + " 0 R");
+      objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (pid + 1) + " 0 R >>");
+      objs.push("<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
+    });
+    objs[1] = "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + pages.length + " >>";
+    objs.push("<< /Title (" + pesc(pb("Unklare Häuser – Stand " + fmtLong(todayIso()))) + ") /Creator (Schornstein Planer) /Producer (Schornstein Planer) >>");
+    var pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n", offs = [];
+    objs.forEach(function (ob, i) { offs.push(pdf.length); pdf += i + 1 + " 0 obj\n" + ob + "\nendobj\n"; });
+    var xr = pdf.length;
+    pdf += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n" + offs.map(function (v) { return String(v).padStart(10, "0") + " 00000 n \n"; }).join("") +
+      "trailer\n<< /Size " + (objs.length + 1) + " /Root 1 0 R /Info " + objs.length + " 0 R >>\nstartxref\n" + xr + "\n%%EOF";
+    var bytes = new Uint8Array(pdf.length);
+    for (var i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 255;
+    return { blob: new Blob([bytes], { type: "application/pdf" }), name: "Unklare_Haeuser_" + todayIso() + ".pdf", pages: pages.length };
+  }
+
+  function unkHtml() {
+    var d = unkData(), f = firmLine();
+    var rows = d.groups.map(function (g) {
+      return '<tr class="g"><td colspan="5">' + esc(g.ort) + (g.zip ? " (" + esc(g.zip) + ")" : "") + " – " + g.rows.length + (g.rows.length === 1 ? " Haus" : " Häuser") + "</td></tr>" +
+        g.rows.map(function (r) {
+          return "<tr><td><b>" + esc(r.nr) + "</b></td><td>" + esc(r.addr) + "</td><td>" + esc(r.name || "–") + "</td><td>" + esc(r.since ? fmtShort(r.since) : "") + "</td><td>" + (r.grund ? esc(r.grund) : '<span class="m">–</span>') + (r.termin ? '<div class="t">Termin am ' + esc(r.termin) + " im Kalender</div>" : "") + "</td></tr>";
+        }).join("");
+    }).join("");
+    return '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Unklare Häuser</title><style>' +
+      "@page{size:A4;margin:14mm 14mm 16mm}*{box-sizing:border-box}body{font-family:Helvetica,Arial,sans-serif;color:#1f2a33;font-size:10pt;margin:0}" +
+      "h1{font-size:18pt;margin:0}.top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #c9a14a;padding-bottom:5px}.top span{font-weight:700}" +
+      ".sub{color:#4f5962;font-size:9pt;margin:8px 0 2px}.firm{font-weight:700;font-size:9pt;margin-bottom:10px}" +
+      "table{width:100%;border-collapse:collapse;margin-top:8px}th{background:#1f2a33;color:#fff;text-align:left;font-size:8.5pt;padding:5px}td{padding:5px;border-bottom:1px solid #dfe3e6;vertical-align:top;font-size:9.5pt}" +
+      "thead{display:table-header-group}tr{page-break-inside:avoid}tr.g td{background:#efe9f7;color:#3f2a63;font-weight:700;border:0}.m{color:#8a9199}.t{color:#1d4f80;font-size:8.5pt;margin-top:2px}" +
+      ".sum{margin-top:12px;font-weight:700}.foot{margin-top:14px;color:#6c757d;font-size:8pt}" +
+      "</style></head><body><div class=\"top\"><h1>Unklare Häuser</h1><span>Stand " + esc(fmtLong(todayIso())) + "</span></div>" +
+      '<div class="sub">Restelisten – diese Häuser werden dieses Jahr nicht bearbeitet und zählen nicht als Resten.</div>' + (f ? '<div class="firm">' + esc(f) + "</div>" : "") +
+      "<table><thead><tr><th style=\"width:13%\">Kd-Nr</th><th style=\"width:26%\">Adresse</th><th style=\"width:18%\">Name</th><th style=\"width:8%\">seit</th><th>Grund / Bemerkung</th></tr></thead><tbody>" + rows + "</tbody></table>" +
+      '<div class="sum">Gesamt: ' + d.n + (d.n === 1 ? " unklares Haus" : " unklare Häuser") + " in " + d.groups.length + (d.groups.length === 1 ? " Ort" : " Orten") + "</div>" +
+      '<div class="foot">Erstellt mit dem Schornstein Planer</div></body></html>';
+  }
+
+  function isIOS() { return window.navigator.standalone === true || /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  function saveFile(doc) {
+    var url = URL.createObjectURL(doc.blob), a = document.createElement("a");
+    a.href = url; a.download = doc.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+  function unkSharePdf() {
+    var doc = unkPdf(), file = null;
+    try { file = new File([doc.blob], doc.name, { type: "application/pdf" }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: "Unklare Häuser" }).catch(function (err) { if (!err || err.name !== "AbortError") { saveFile(doc); toast("PDF gespeichert"); } });
+      return;
+    }
+    saveFile(doc);
+    toast("PDF „" + doc.name + "“ gespeichert");
+  }
+  function unkPrint() {
+    if (isIOS()) { unkSharePdf(); return; }          // iPhone/iPad: Drucken über das Teilen-Menü
+    var old = document.getElementById("auPrintFrame"); if (old) old.remove();
+    var fr = document.createElement("iframe");
+    fr.id = "auPrintFrame"; fr.setAttribute("aria-hidden", "true");
+    fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+    document.body.appendChild(fr);
+    var dd = fr.contentWindow.document; dd.open(); dd.write(unkHtml()); dd.close();
+    setTimeout(function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { unkSharePdf(); } }, 250);
+  }
+  function flushUnkInputs() {                         // noch nicht übernommene Gründe vor dem Drucken speichern
+    var m = unkMap();
+    Array.prototype.forEach.call(body.querySelectorAll("[data-unkg]"), function (i) {
+      var nr = i.getAttribute("data-unkg"), v = i.value.trim().slice(0, 200);
+      if (m[nr] && (m[nr].g || "") !== v) unkSet(nr, { g: v });
+    });
+  }
+
   /* Stand jedes Hauses der Liste – live aus dem Terminkalender (über Kundennummer, Kunde oder Adresse) */
   function listProgress(l) {
     var apts = appointments(), today = todayIso(), byNr = {}, unk = unkMap();
@@ -533,6 +747,8 @@
     ".au-unk-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid #f1f3f4}" +
     ".au-unk-a{display:flex;flex-direction:column;min-width:0}.au-unk-a .au-chip{align-self:flex-start}" +
     ".au-unk-off{min-height:36px;padding:4px 12px;font-size:.84rem}" +
+    ".au-unk-out{margin:4px 0 2px}.au-unk-out .btn{min-height:38px;padding:6px 12px;font-size:.86rem}" +
+    "@media (max-width:600px){.au-unk-out .btn{flex:1 1 0;justify-content:center;padding-left:4px;padding-right:4px;font-size:.8rem}}" +
     ".au-unk-g{grid-column:1/-1;width:100%;box-sizing:border-box;min-height:38px;font-size:16px}" +
     ".au-chk{width:20px;height:20px}" +
     "@keyframes auNew{0%{box-shadow:0 0 0 3px rgba(201,161,74,.55)}100%{box-shadow:0 0 0 0 rgba(201,161,74,0)}}" +
@@ -688,7 +904,8 @@
       '<button type="button" class="au-kpi au-kpi-unk' + (view.unkOpen ? " on" : "") + '" data-a="unkview" aria-expanded="' + !!view.unkOpen + '" title="Häuser, die dieses Jahr nicht bearbeitet werden"><b>' + tot.unk + '</b><span>unklar</span></button></div>' +
       '<div class="au-sub">' + (tot.open ? "in " + tot.orte + (tot.orte === 1 ? " Ort" : " Orten") : "Keine offenen Resten 🎉") + "</div>";
     if (view.unkOpen) {
-      html += '<div class="au-unkbox au-fbody' + (view.unkJust ? " anim" : "") + '"><div class="au-unk-h"><strong>Unklar</strong><span class="au-sub">Werden dieses Jahr nicht bearbeitet und zählen nicht als Resten. Die Markierung gilt bis Jahresende.</span></div>';
+      html += '<div class="au-unkbox au-fbody' + (view.unkJust ? " anim" : "") + '"><div class="au-unk-h"><strong>Unklar</strong><span class="au-sub">Werden dieses Jahr nicht bearbeitet und zählen nicht als Resten. Die Markierung gilt bis Jahresende.</span></div>' +
+        (tot.unk ? '<div class="au-row au-unk-out"><button type="button" class="btn btn-light" data-a="unkprint">🖨 Drucken</button><button type="button" class="btn btn-light" data-a="unkpdf">📤 PDF teilen</button><button type="button" class="btn btn-light" data-a="unktext">💬 Als Text</button></div>' : "");
       if (!tot.unk) html += '<div class="au-empty">Noch kein Haus als unklar markiert. So geht’s: Ort aufklappen → „Häuser anzeigen“ → beim Haus das Häkchen „unklar“ setzen.</div>';
       lists.forEach(function (o) {
         if (!o.p.unkRows.length) return;
@@ -697,7 +914,7 @@
           return '<div class="au-unk-row"><span class="au-unk-a"><span class="au-t">' + esc(addrOf({ street: r.k.street, house: r.k.house })) + '</span><span class="au-sub">Kd-Nr ' + esc(r.k.nr) + (r.k.name ? " · " + esc(r.k.name) : "") + (r.unk.d ? " · seit " + esc(fmtShort(r.unk.d)) : "") + "</span>" +
             (r.st === "plan" || r.st === "stale" ? rlChip(r) : "") + "</span>" +
             '<button type="button" class="btn btn-light au-unk-off" data-a="unkoff" data-nr="' + esc(r.nr) + '">wieder offen</button>' +
-            '<input class="au-inp au-unk-g" data-unkg="' + esc(r.nr) + '" value="' + esc(r.unk.g || "") + '" placeholder="Grund (optional), z. B. Leerstand" maxlength="80" aria-label="Grund"></div>';
+            '<input class="au-inp au-unk-g" data-unkg="' + esc(r.nr) + '" value="' + esc(r.unk.g || "") + '" placeholder="Grund / Bemerkung (optional)" maxlength="200" aria-label="Grund oder Bemerkung"></div>';
         }).join("");
       });
       html += "</div>";
@@ -818,6 +1035,9 @@
     } else if (a === "unkview") {
       view.unkOpen = !view.unkOpen; view.unkJust = view.unkOpen; render();
       var ub = body.querySelector('[data-a="unkview"]'); if (ub) ub.focus({ preventScroll: true });
+    } else if (a === "unkprint" || a === "unkpdf" || a === "unktext") {
+      flushUnkInputs();
+      if (a === "unkprint") unkPrint(); else if (a === "unkpdf") unkSharePdf(); else shareText(unkText(), "Unklare Häuser");
     } else if (a === "unkoff") {
       unkSet(b.getAttribute("data-nr"), null); render();
     } else if (a === "rlexp") {
@@ -858,7 +1078,7 @@
   host.addEventListener("change", function (e) {
     var t = e.target;
     if (t.hasAttribute && t.hasAttribute("data-unk")) { unkSet(t.getAttribute("data-unk"), t.checked ? {} : null); render(); return; }
-    if (t.hasAttribute && t.hasAttribute("data-unkg")) { unkSet(t.getAttribute("data-unkg"), { g: t.value.trim().slice(0, 80) }); return; }   // Grund: ohne Neuzeichnen speichern
+    if (t.hasAttribute && t.hasAttribute("data-unkg")) { unkSet(t.getAttribute("data-unkg"), { g: t.value.trim().slice(0, 200) }); return; }   // Grund: ohne Neuzeichnen speichern
     if (t.id === "auDueUntil") { var u = ui(); u.dueUntil = t.value; saveUi(u); render(); return; }
   });
 
@@ -881,6 +1101,9 @@
     dueItems: dueItems,
     followUps: followUps,
     listProgress: listProgress,
+    unkText: unkText,
+    unkPdf: unkPdf,
+    unkHtml: unkHtml,
     stats: stats,
     counts: counts
   };
