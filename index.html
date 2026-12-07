@@ -8917,6 +8917,15 @@
     const give = handovers().filter(x => ok(x.date)).reduce((n, x) => n + x.amount, 0);
     return { bar, exp, give, soll: Math.round((bar - exp - give) * 100) / 100 };
   }
+  /* Kassenstand am Ende eines Tages: alle Bareinnahmen − Ausgaben − Übergaben an den Chef bis zu diesem Tag */
+  function cashUntil(date) {
+    const from = cashStart(), ok = d => (!from || d >= from) && d <= date;
+    const bar = appointments().filter(a => a.done && a.invoice === "bar" && a.amount > 0 && ok(a.date)).reduce((n, a) => n + a.amount, 0);
+    const exp = expenses().filter(x => ok(x.date)).reduce((n, x) => n + x.amount, 0);
+    const give = handovers().filter(x => ok(x.date)).reduce((n, x) => n + x.amount, 0);
+    return Math.round((bar - exp - give) * 100) / 100;
+  }
+  const signEUR = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtEUR(Math.abs(v));
   function renderStats(days) {
     const from = iso(days[0]), to = iso(days[days.length - 1]);
     const all = appointments(), inR = a => a.date >= from && a.date <= to;
@@ -8977,8 +8986,9 @@
       ? list.map(x => `<div class="sp-exp-row"><span>${esc(x.text)}</span><strong>${esc(fmtEUR(x.amount))}</strong><button type="button" data-sp-exp-del="${esc(x.id)}" aria-label="Ausgabe löschen" title="Löschen">✕</button></div>`).join("")
       : `<div class="sp-muted">Keine Ausgaben eingetragen.</div>`;
     if (cash > 0 || list.length) {
-      const net = cash - sum;
-      html += `<div class="sp-exp-sum">Bar kassiert: <strong>${esc(fmtEUR(cash))}</strong>${list.length ? ` · Ausgaben: <strong>${esc(fmtEUR(sum))}</strong> · ${net >= 0 ? "Bar abzuliefern" : "zu erstatten"}: <strong>${esc(fmtEUR(Math.abs(net)))}</strong>` : ""}</div>`;
+      const net = Math.round((cash - sum) * 100) / 100, kasse = cashUntil(d);
+      html += `<div class="sp-exp-sum">Bar kassiert: <strong>${esc(fmtEUR(cash))}</strong>${list.length ? ` · Ausgaben: <strong>${esc(fmtEUR(sum))}</strong> · Tagessaldo: <strong>${esc(signEUR(net))}</strong>` : ""}<br>` +
+        (kasse >= 0 ? `In der Kasse nach diesem Tag: <strong>${esc(fmtEUR(kasse))}</strong>` : `<span style="color:#a02f2f">Kasse im Minus – vom Chef zu erstatten: <strong>${esc(fmtEUR(-kasse))}</strong></span>`) + `</div>`;
     }
     box.innerHTML = html;
   }
@@ -10100,7 +10110,7 @@
       const expSum = exps.reduce((n, x) => n + x.amount, 0);
       const showCash = cnt.bar > 0 || exps.length > 0;
       const multiLast = days.length > 1 && di === days.length - 1 && (grandBar + grandBarMissing > 0 || grandExp > 0);
-      const sumLines = 2 + (showCash ? 1 : 0) + exps.length + (exps.length ? 1 : 0) + (multiLast ? 1 : 0);
+      const sumLines = 2 + (showCash ? 2 : 0) + exps.length + (exps.length ? 1 : 0) + (multiLast ? 1 : 0);
       const SUM_H = DONE ? sumLines * 15 + 26 : 0;   // Platz für die Zusammenfassung unter der Liste
       let rowsMiss = [];
       for (let fs = 1; fs >= 0.64; fs = Math.round((fs - 0.02) * 100) / 100) {
@@ -10141,17 +10151,22 @@
         }
         exps.forEach(x => {
           ly += 15;
-          T(ML + 10, ly, "– Ausgabe aus Bareinnahmen: " + x.text + "  −" + fmtEUR(x.amount), { size: 9.2 });
+          T(ML + 10, ly, "– Ausgabe aus der Kasse: " + x.text + "  −" + fmtEUR(x.amount), { size: 9.2 });
         });
         if (exps.length) {
           ly += 15;
-          const net = barSum - expSum;
-          T(ML + 10, ly, net >= 0 ? "Bar abzuliefern (kassiert − Ausgaben): " + fmtEUR(net) : "Ausgaben übersteigen die Bareinnahmen – zu erstatten: " + fmtEUR(-net), { size: 10.5, bold: true, color: net >= 0 ? "#2e6f45" : "#a02f2f" });
+          const net = Math.round((barSum - expSum) * 100) / 100;
+          T(ML + 10, ly, "Tagessaldo (kassiert − Ausgaben): " + signEUR(net) + (net < 0 ? "  – aus der Kasse bezahlt" : ""), { size: 9.6, bold: true, color: "#4f5962" });
+        }
+        if (showCash) {
+          ly += 15;
+          const kasse = cashUntil(day.date);
+          T(ML + 10, ly, kasse >= 0 ? "In der Kasse nach diesem Tag (abzuliefern): " + fmtEUR(kasse) : "Kasse im Minus – vom Chef zu erstatten: " + fmtEUR(-kasse), { size: 10.5, bold: true, color: kasse >= 0 ? "#2e6f45" : "#a02f2f" });
         }
         if (multiLast) {
           ly += 15;
-          const gnet = grandBar - grandExp;
-          T(ML + 10, ly, "Zeitraum gesamt (" + days.length + " Tage): bar kassiert " + fmtEUR(grandBar) + (grandExp ? "  −  Ausgaben " + fmtEUR(grandExp) + "  =  " + (gnet >= 0 ? "abzuliefern " + fmtEUR(gnet) : "zu erstatten " + fmtEUR(-gnet)) : "") + (grandBarMissing ? "   (Betrag fehlt bei " + grandBarMissing + ")" : ""), { size: 10, bold: true, color: "#2e6f45" });
+          const gnet = Math.round((grandBar - grandExp) * 100) / 100;
+          T(ML + 10, ly, "Zeitraum gesamt (" + days.length + " Tage): bar kassiert " + fmtEUR(grandBar) + (grandExp ? "  −  Ausgaben " + fmtEUR(grandExp) + "  =  " + signEUR(gnet) : "") + (grandBarMissing ? "   (Betrag fehlt bei " + grandBarMissing + ")" : ""), { size: 10, bold: true, color: "#2e6f45" });
         }
         y += boxH;
       }
@@ -10670,7 +10685,8 @@
     const subject = "Erledigt-Liste " + when + (who ? " – " + who : "");
     const lines = ["Hallo,", "", "anbei die Erledigt-Liste für " + (first === last ? "den " : "den Zeitraum ") + when + ".", "", "Erledigte Termine: " + count];
     if (bar > 0 || barMissing) lines.push("Bar kassiert: " + fmtEUR(bar) + (barMissing ? " (bei " + barMissing + " Termin" + (barMissing > 1 ? "en" : "") + " fehlt der Betrag)" : ""));
-    if (exp > 0) lines.push("Ausgaben aus Bareinnahmen: " + fmtEUR(exp), "Bar abzuliefern: " + fmtEUR(bar - exp));
+    if (exp > 0) lines.push("Ausgaben aus der Kasse: " + fmtEUR(exp));
+    if (bar > 0 || exp > 0) { const k = cashUntil(last); lines.push(k >= 0 ? "In der Kasse: " + fmtEUR(k) : "Kasse im Minus – bitte erstatten: " + fmtEUR(-k)); }
     lines.push("", "Viele Grüße", who);
     const body = lines.join("\n");
 
