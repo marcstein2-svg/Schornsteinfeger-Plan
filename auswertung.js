@@ -390,6 +390,26 @@
     writeJson(RL_KEY, o);
   }
 
+  /* Was am Haus noch zu tun ist (Kürzel wie bei den Terminen) – gemerkt pro Kundennummer, gilt bis Jahresende */
+  var WK = [["kehrung", "K", "Kehren"], ["messung", "M", "Messen"], ["feststoff", "FSM", "Feststoffmessung"], ["schau", "FSS", "Feuerstättenschau"], ["other", "S", "Sonderarbeit"]];
+  function wcode(w) {
+    w = Array.isArray(w) ? w : [];
+    var base = (w.indexOf("messung") >= 0 ? "M" : "") + (w.indexOf("kehrung") >= 0 ? "K" : "");
+    return [base, w.indexOf("schau") >= 0 ? "FSS" : "", w.indexOf("feststoff") >= 0 ? "FSM" : "", w.indexOf("other") >= 0 ? "S" : ""].filter(Boolean).join("+");
+  }
+  function wkMap() {
+    var o = readJson(RL_KEY, {}), m = o && o.arbeit && typeof o.arbeit === "object" ? o.arbeit : {}, y = new Date().getFullYear(), r = {};
+    Object.keys(m).forEach(function (nr) { if (m[nr] && m[nr].y === y && Array.isArray(m[nr].w)) r[nr] = m[nr].w; });
+    return r;
+  }
+  function wkSet(nr, list) {
+    var o = readJson(RL_KEY, { lists: [] }) || { lists: [] };
+    if (!o.arbeit || typeof o.arbeit !== "object") o.arbeit = {};
+    if (!list || !list.length) delete o.arbeit[nr];
+    else o.arbeit[nr] = { w: list[0] === "__none" ? ["__none"] : WK.map(function (x) { return x[0]; }).filter(function (k) { return list.indexOf(k) >= 0; }), y: new Date().getFullYear() };   // "__none" = bewusst nichts (statt der Arbeiten aus dem Termin)
+    writeJson(RL_KEY, o);
+  }
+
   /* „Erledigt durch Kollege / Chef / Aushilfe“: zählt als erledigt (wird von den Resten abgezogen), gilt bis Jahresende */
   var BY = ["Kollege", "Chef", "Aushilfe"];
   function extMap() {
@@ -614,6 +634,160 @@
     var dd = fr.contentWindow.document; dd.open(); dd.write(unkHtml()); dd.close();
     setTimeout(function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { unkSharePdf(); } }, 250);
   }
+  /* ---------- Offene Häuser drucken (z. B. für die Aushilfe) – auch die angemeldeten ---------- */
+  function restData(onlyId) {
+    var groups = [], n = 0, ang = 0;
+    restelisten().filter(function (l) { return !onlyId || l.id === onlyId; }).map(function (l) { return { l: l, p: listProgress(l) }; })
+      .sort(function (a, b) { return listCity(a.l).localeCompare(listCity(b.l), "de"); })
+      .forEach(function (o) {
+        if (!o.p.open.length) return;
+        var ga = 0;
+        var rows = o.p.open.map(function (r) {
+          var t = "", kind = "";
+          if (r.st === "plan") { t = WD[parseIso(r.date).getDay()] + " " + fmtShort(r.date) + (r.time ? " " + r.time : ""); kind = "plan"; ga++; }
+          else if (r.st === "stale") { t = "Termin " + fmtShort(r.date) + " (nicht abgehakt)"; kind = "plan"; ga++; }
+          else if (r.st === "miss") { t = "nicht angetroffen " + fmtShort(r.date); kind = "miss"; }
+          return { nr: r.k.nr, addr: addrOf({ street: r.k.street, house: r.k.house }), name: r.k.name || "", phone: r.k.phone || "", hint: r.k.hint || "", code: wcode(r.works), termin: t, kind: kind };
+        });
+        n += rows.length; ang += ga;
+        groups.push({ ort: listCity(o.l), zip: o.l.zip || "", rows: rows, ang: ga });
+      });
+    return { groups: groups, n: n, ang: ang };
+  }
+  var LEGEND = "K Kehren · M Messen · MK Messen + Kehren · FSM Feststoffmessung · FSS Feuerstättenschau · S Sonderarbeit";
+  function restPdf(onlyId) {
+    var d = restData(onlyId), W = 595.28, H = 841.89, ML = 36, CW = W - 2 * ML, pages = [], ops = null, y = 0, now = new Date();
+    function T(x, yy, text, o) {
+      o = o || {};
+      var size = o.size || 9, bold = !!o.bold, b = o.raw ? text : pb(text);
+      if (o.maxW) { while (b.length > 1 && tw(b, bold, size) > o.maxW) b = b.slice(0, -2) + "\x85"; }
+      var w = tw(b, bold, size), xx = o.align === "right" ? x - w : x;
+      ops.push("BT /" + (bold ? "F2" : "F1") + " " + f2(size) + " Tf " + pcol(o.color || "#1f2a33") + " rg " + f2(xx) + " " + f2(H - yy) + " Td (" + pesc(b) + ") Tj ET");
+    }
+    function R(x, yy, w, h, fill) { ops.push(pcol(fill) + " rg " + f2(x) + " " + f2(H - yy - h) + " " + f2(w) + " " + f2(h) + " re f"); }
+    function Box(x, yy, w, h, color) { ops.push(pcol(color) + " RG 0.8 w " + f2(x) + " " + f2(H - yy - h) + " " + f2(w) + " " + f2(h) + " re S"); }
+    function Ln(x1, y1, x2, y2, color, lw) { ops.push(pcol(color) + " RG " + f2(lw) + " w " + f2(x1) + " " + f2(H - y1) + " m " + f2(x2) + " " + f2(H - y2) + " l S"); }
+    var C = [{ t: "", w: 18 }, { t: "Adresse", w: 118 }, { t: "Kunde", w: 112 }, { t: "Arbeit", w: 62 }, { t: "Termin", w: 84 }, { t: "Hinweis", w: 0 }];
+    C[5].w = CW - C.reduce(function (a, c) { return a + c.w; }, 0);
+    var xs = [], xx = ML; C.forEach(function (c) { xs.push(xx); xx += c.w; });
+    function head() { R(ML, y, CW, 17, "#1f2a33"); C.forEach(function (c, i) { if (c.t) T(xs[i] + 4, y + 11.6, c.t, { size: 8, bold: true, color: "#ffffff" }); }); y += 17; }
+    function newPage(first) {
+      ops = []; pages.push(ops); y = 42;
+      if (first) {
+        T(ML, y, "Offene Häuser", { size: 19, bold: true });
+        T(ML + CW, y, "Stand " + fmtLong(todayIso()), { size: 11, bold: true, align: "right" });
+        y += 10; Ln(ML, y, ML + CW, y, "#c9a14a", 1.4); y += 15;
+        T(ML, y, "Restelisten – noch offene Häuser, auch die schon angemeldeten. Erledigtes bitte abhaken.", { size: 9, color: "#4f5962", maxW: CW });
+        y += 14;
+        var f = firmLine();
+        T(ML, y, f || "", { size: 9, bold: true, maxW: CW / 2 });
+        T(ML + CW / 2 + 10, y, "Übergeben an:", { size: 9, color: "#4f5962" });
+        Ln(ML + CW / 2 + 75, y + 2, ML + CW, y + 2, "#4f5962", 0.6);
+        y += 13;
+        T(ML, y, LEGEND, { size: 7.4, color: "#6c757d", maxW: CW });
+        y += 12;
+      } else { T(ML, y, "Offene Häuser – Fortsetzung", { size: 11, bold: true }); y += 14; }
+      head();
+    }
+    function need(h) { if (y + h > H - 54) newPage(false); }
+    newPage(true);
+    d.groups.forEach(function (g) {
+      need(18 + 20);
+      R(ML, y, CW, 18, "#eef2f5");
+      T(ML + 5, y + 12.4, g.ort + (g.zip ? " (" + g.zip + ")" : "") + " – " + g.rows.length + " offen" + (g.ang ? ", davon " + g.ang + " angemeldet" : ""), { size: 9.5, bold: true });
+      y += 18;
+      g.rows.forEach(function (r) {
+        var al = wrapB(r.addr, true, 9, C[1].w - 8).slice(0, 2);
+        var kl = [pb("Kd-Nr " + r.nr)].concat(r.name ? wrapB(r.name, false, 8.4, C[2].w - 8).slice(0, 2) : []).concat(r.phone ? [pb("Tel. " + r.phone)] : []);
+        var tl = r.termin ? wrapB(r.termin, r.kind === "plan", 8.6, C[4].w - 8).slice(0, 2) : [pb("–")];
+        var hl = r.hint ? wrapB(r.hint, false, 8.4, C[5].w - 8).slice(0, 4) : [];
+        var rh = Math.max(20, 7 + Math.max(al.length * 11, kl.length * 10, tl.length * 10.5, hl.length * 10));
+        need(rh);
+        var ty = y + 11.5;
+        Box(xs[0] + 4, y + 4.5, 9.5, 9.5, "#4f5962");
+        al.forEach(function (t, i) { T(xs[1] + 4, ty + i * 11, t, { raw: true, size: 9, bold: true, maxW: C[1].w - 6 }); });
+        kl.forEach(function (t, i) { T(xs[2] + 4, ty + i * 10, t, { raw: true, size: i ? 8.4 : 8.6, color: i ? "#4f5962" : "#1f2a33", maxW: C[2].w - 6 }); });
+        T(xs[3] + 4, ty, r.code || "–", { size: 9.5, bold: true, color: r.code ? "#1f2a33" : "#8a9199", maxW: C[3].w - 6 });
+        tl.forEach(function (t, i) { T(xs[4] + 4, ty + i * 10.5, t, { raw: true, size: 8.6, bold: r.kind === "plan", color: r.kind === "plan" ? "#1d4f80" : r.kind === "miss" ? "#8a4b00" : "#8a9199", maxW: C[4].w - 6 }); });
+        hl.forEach(function (t, i) { T(xs[5] + 4, ty + i * 10, t, { raw: true, size: 8.4, color: "#4f5962", maxW: C[5].w - 6 }); });
+        y += rh;
+        Ln(ML, y, ML + CW, y, "#dfe3e6", 0.5);
+      });
+      y += 6;
+    });
+    need(22); y += 8;
+    T(ML, y, "Gesamt: " + d.n + (d.n === 1 ? " offenes Haus" : " offene Häuser") + " in " + d.groups.length + (d.groups.length === 1 ? " Ort" : " Orten") + (d.ang ? ", davon " + d.ang + " angemeldet" : ""), { size: 10, bold: true });
+    var stamp = pad(now.getDate()) + "." + pad(now.getMonth() + 1) + "." + now.getFullYear() + ", " + pad(now.getHours()) + ":" + pad(now.getMinutes()) + " Uhr";
+    pages.forEach(function (pg, i) {
+      ops = pg;
+      Ln(ML, H - 38, ML + CW, H - 38, "#c9ced2", 0.5);
+      T(ML, H - 26, "Erstellt am " + stamp + " mit dem Schornstein Planer", { size: 7.4, color: "#6c757d" });
+      T(ML + CW, H - 26, "Seite " + (i + 1) + " von " + pages.length, { size: 7.4, color: "#6c757d", align: "right" });
+    });
+    var objs = ["<< /Type /Catalog /Pages 2 0 R >>", "", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"], kids = [];
+    pages.forEach(function (pg) {
+      var stream = pg.join("\n"), pid = objs.length + 1;
+      kids.push(pid + " 0 R");
+      objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (pid + 1) + " 0 R >>");
+      objs.push("<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
+    });
+    objs[1] = "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + pages.length + " >>";
+    objs.push("<< /Title (" + pesc(pb("Offene Häuser – Stand " + fmtLong(todayIso()))) + ") /Creator (Schornstein Planer) /Producer (Schornstein Planer) >>");
+    var pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n", offs = [];
+    objs.forEach(function (ob, i) { offs.push(pdf.length); pdf += i + 1 + " 0 obj\n" + ob + "\nendobj\n"; });
+    var xr = pdf.length;
+    pdf += "xref\n0 " + (objs.length + 1) + "\n0000000000 65535 f \n" + offs.map(function (v) { return String(v).padStart(10, "0") + " 00000 n \n"; }).join("") +
+      "trailer\n<< /Size " + (objs.length + 1) + " /Root 1 0 R /Info " + objs.length + " 0 R >>\nstartxref\n" + xr + "\n%%EOF";
+    var bytes = new Uint8Array(pdf.length);
+    for (var i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 255;
+    var one = onlyId && d.groups.length === 1 ? "_" + d.groups[0].ort.replace(/[^A-Za-z0-9ÄÖÜäöüß-]+/g, "_") : "";
+    return { blob: new Blob([bytes], { type: "application/pdf" }), name: "Offene_Haeuser" + one + "_" + todayIso() + ".pdf", pages: pages.length };
+  }
+  function restHtml(onlyId) {
+    var d = restData(onlyId), f = firmLine();
+    var rows = d.groups.map(function (g) {
+      return '<tr class="g"><td colspan="6">' + esc(g.ort) + (g.zip ? " (" + esc(g.zip) + ")" : "") + " – " + g.rows.length + " offen" + (g.ang ? ", davon " + g.ang + " angemeldet" : "") + "</td></tr>" +
+        g.rows.map(function (r) {
+          return '<tr><td class="c"><span class="bx"></span></td><td><b>' + esc(r.addr) + "</b></td><td>Kd-Nr " + esc(r.nr) + (r.name ? "<br><small>" + esc(r.name) + "</small>" : "") + (r.phone ? "<br><small>Tel. " + esc(r.phone) + "</small>" : "") +
+            '</td><td class="k">' + esc(r.code || "–") + '</td><td class="' + (r.kind || "m") + '">' + esc(r.termin || "–") + "</td><td><small>" + esc(r.hint) + "</small></td></tr>";
+        }).join("");
+    }).join("");
+    return '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Offene Häuser</title><style>' +
+      "@page{size:A4;margin:12mm 12mm 14mm}*{box-sizing:border-box}body{font-family:Helvetica,Arial,sans-serif;color:#1f2a33;font-size:10pt;margin:0}" +
+      "h1{font-size:18pt;margin:0}.top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #c9a14a;padding-bottom:5px}.top span{font-weight:700}" +
+      ".sub{color:#4f5962;font-size:9pt;margin:8px 0 4px}.meta{display:flex;justify-content:space-between;gap:20px;font-size:9pt;margin-bottom:4px}.meta b{font-weight:700}.meta span{flex:1;border-bottom:1px solid #4f5962;margin-left:6px}" +
+      ".leg{color:#6c757d;font-size:7.5pt;margin:4px 0 6px}" +
+      "table{width:100%;border-collapse:collapse}th{background:#1f2a33;color:#fff;text-align:left;font-size:8.5pt;padding:5px}td{padding:5px;border-bottom:1px solid #dfe3e6;vertical-align:top;font-size:9.5pt}small{font-size:8pt;color:#4f5962}" +
+      "thead{display:table-header-group}tr{page-break-inside:avoid}tr.g td{background:#eef2f5;font-weight:700;border:0}.c{width:22px}.bx{display:inline-block;width:11px;height:11px;border:1.2px solid #4f5962;margin-top:2px}" +
+      ".k{font-weight:700}.plan{color:#1d4f80;font-weight:700}.miss{color:#8a4b00}.m{color:#8a9199}.sum{margin-top:12px;font-weight:700}" +
+      "</style></head><body><div class=\"top\"><h1>Offene Häuser</h1><span>Stand " + esc(fmtLong(todayIso())) + "</span></div>" +
+      '<div class="sub">Restelisten – noch offene Häuser, auch die schon angemeldeten. Erledigtes bitte abhaken.</div>' +
+      '<div class="meta"><b>' + esc(f) + '</b><div style="display:flex;flex:1;max-width:50%">Übergeben an:<span></span></div></div>' +
+      '<div class="leg">' + esc(LEGEND) + "</div>" +
+      '<table><thead><tr><th></th><th style="width:24%">Adresse</th><th style="width:22%">Kunde</th><th style="width:8%">Arbeit</th><th style="width:16%">Termin</th><th>Hinweis</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      '<div class="sum">Gesamt: ' + d.n + (d.n === 1 ? " offenes Haus" : " offene Häuser") + " in " + d.groups.length + (d.groups.length === 1 ? " Ort" : " Orten") + (d.ang ? ", davon " + d.ang + " angemeldet" : "") + "</div></body></html>";
+  }
+  function shareDoc(doc, title) {
+    var file = null;
+    try { file = new File([doc.blob], doc.name, { type: "application/pdf" }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: title }).catch(function (err) { if (!err || err.name !== "AbortError") { saveFile(doc); toast("PDF gespeichert"); } });
+      return;
+    }
+    saveFile(doc);
+    toast("PDF „" + doc.name + "“ gespeichert");
+  }
+  function printHtml(html, fallback) {
+    if (isIOS()) { fallback(); return; }               // iPhone/iPad: Drucken über das Teilen-Menü
+    var old = document.getElementById("auPrintFrame"); if (old) old.remove();
+    var fr = document.createElement("iframe");
+    fr.id = "auPrintFrame"; fr.setAttribute("aria-hidden", "true");
+    fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+    document.body.appendChild(fr);
+    var dd = fr.contentWindow.document; dd.open(); dd.write(html); dd.close();
+    setTimeout(function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { fallback(); } }, 250);
+  }
+
   function flushUnkInputs() {                         // noch nicht übernommene Gründe vor dem Drucken speichern
     var m = unkMap();
     Array.prototype.forEach.call(body.querySelectorAll("[data-unkg]"), function (i) {
@@ -624,7 +798,7 @@
 
   /* Stand jedes Hauses der Liste – live aus dem Terminkalender (über Kundennummer, Kunde oder Adresse) */
   function listProgress(l) {
-    var apts = appointments(), today = todayIso(), byNr = {}, unk = unkMap(), ext = extMap();
+    var apts = appointments(), today = todayIso(), byNr = {}, unk = unkMap(), ext = extMap(), wks = wkMap();
     customers().forEach(function (c) { if (c.nr) byNr[c.nr] = c; });
     var res = { total: 0, done: 0, ext: 0, plan: 0, stale: 0, miss: 0, free: 0, unk: 0, open: [], rows: [], unkRows: [] };
     (l.nrs || []).forEach(function (nr) {
@@ -646,6 +820,9 @@
       var row = { k: k, nr: nr, st: "free", date: "", time: "", apt: "", last: last, plan: planA ? planA.date : "", miss: !!missA };
       var use = doneA || planA || staleA || missA;
       if (use) { row.date = use.date; row.time = use.time || ""; row.apt = use.id; }
+      row.wk = wks[nr] || null;                              // von Hand gewählt
+      row.aptWorks = (planA || staleA || missA || {}).works || null;
+      row.works = row.wk || (Array.isArray(row.aptWorks) ? row.aptWorks : []);
       row.st = doneA ? "done" : planA ? "plan" : staleA ? "stale" : missA ? "miss" : "free";
       res.rows.push(row);
       if (row.st !== "done" && ext[nr]) {               // von Kollege/Chef/Aushilfe erledigt → zählt als erledigt
@@ -762,7 +939,14 @@
     ".au-unk small{font-size:.66rem;font-weight:700;color:#8a9298}" +
     ".au-rli.is-unk .au-t{color:#6c757d}" +
     ".au-rli.is-ext .au-t{color:#2d6a35}" +
-    ".au-rlby{grid-column:2;margin-top:-2px}" +
+    ".au-rlby{grid-column:2;margin-top:-2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}" +
+    ".au-wk{display:inline-flex;gap:3px}" +
+    ".au-wkb{border:1px solid #d5dbe0;background:#fff;color:#8a9298;border-radius:6px;font:inherit;font-size:.68rem;font-weight:800;padding:2px 5px;min-width:24px;line-height:1.3;cursor:pointer}" +
+    ".au-wkb.on{background:#1f2a33;border-color:#1f2a33;color:#fff}.au-wkb.on.apt{background:#e6effa;border-color:#b9cde5;color:#1d4f80}" +
+    ".au-wkb:focus-visible{outline:2px solid #c9a14a;outline-offset:1px}" +
+    "@media (pointer:coarse){.au-wkb{font-size:.74rem;padding:4px 7px;min-width:30px}}" +
+    ".au-rlout{margin-top:10px}.au-rlout .btn{min-height:38px;padding:6px 12px;font-size:.86rem}" +
+    "@media (max-width:600px){.au-rlout .btn{flex:1 1 0;justify-content:center;padding-left:6px;padding-right:6px}}" +
     ".au-by{font:inherit;font-size:.76rem;font-weight:700;color:#4f5962;background:#fff;border:1px solid #d5dbe0;border-radius:999px;padding:3px 8px;max-width:100%;cursor:pointer}" +
     ".au-by.on{background:#e4f3e6;border-color:#bfe0c5;color:#2d6a35}" +
     "@media (pointer:coarse){.au-by{font-size:16px;font-weight:600;padding:4px 10px}}" +
@@ -932,7 +1116,8 @@
       '<div class="au-kpi au-kpi-plan"><b>' + tot.ang + '</b><span>angemeldet</span></div>' +
       '<div class="au-kpi"><b>' + tot.free + '</b><span>ohne Termin</span></div>' +
       '<button type="button" class="au-kpi au-kpi-unk' + (view.unkOpen ? " on" : "") + '" data-a="unkview" aria-expanded="' + !!view.unkOpen + '" title="Häuser, die dieses Jahr nicht bearbeitet werden"><b>' + tot.unk + '</b><span>unklar</span></button></div>' +
-      '<div class="au-sub">' + (tot.open ? "in " + tot.orte + (tot.orte === 1 ? " Ort" : " Orten") : "Keine offenen Resten 🎉") + "</div>";
+      '<div class="au-sub">' + (tot.open ? "in " + tot.orte + (tot.orte === 1 ? " Ort" : " Orten") : "Keine offenen Resten 🎉") + "</div>" +
+      (tot.open ? '<div class="au-row au-rlout"><button type="button" class="btn btn-light" data-a="restprint">🖨 Offene Häuser drucken</button><button type="button" class="btn btn-light" data-a="restpdf">📤 PDF teilen</button></div>' : "");
     if (view.unkOpen) {
       html += '<div class="au-unkbox au-fbody' + (view.unkJust ? " anim" : "") + '"><div class="au-unk-h"><strong>Unklar</strong><span class="au-sub">Werden dieses Jahr nicht bearbeitet und zählen nicht als Resten. Die Markierung gilt bis Jahresende.</span></div>' +
         (tot.unk ? '<div class="au-row au-unk-out"><button type="button" class="btn btn-light" data-a="unkprint">🖨 Drucken</button><button type="button" class="btn btn-light" data-a="unkpdf">📤 PDF teilen</button><button type="button" class="btn btn-light" data-a="unktext">💬 Als Text</button></div>' : "");
@@ -965,7 +1150,9 @@
         "</button>";
       if (exp) {
         html += '<div class="au-rlo-b au-fbody' + (view.rlJust === id ? " anim" : "") + '">' +
-          '<div class="au-rlo-meta"><span class="au-sub">Resteliste vom ' + esc(fmtLong(l.date)) + (l.zip ? " · PLZ " + esc(l.zip) : "") + " · " + p.total + (p.total === 1 ? " Haus" : " Häuser") + '</span><button type="button" class="au-rlo-del" data-a="rldel" aria-label="Liste löschen" title="Liste löschen">🗑</button></div>' +
+          '<div class="au-rlo-meta"><span class="au-sub">Resteliste vom ' + esc(fmtLong(l.date)) + (l.zip ? " · PLZ " + esc(l.zip) : "") + " · " + p.total + (p.total === 1 ? " Haus" : " Häuser") + '</span>' +
+            (p.open.length ? '<button type="button" class="au-rlo-del" data-a="restprint1" aria-label="Offene Häuser dieses Orts drucken" title="Offene Häuser drucken (z. B. für die Aushilfe)">🖨</button><button type="button" class="au-rlo-del" data-a="restpdf1" aria-label="Offene Häuser dieses Orts als PDF teilen" title="Als PDF teilen">📤</button>' : "") +
+            '<button type="button" class="au-rlo-del" data-a="rldel" aria-label="Liste löschen" title="Liste löschen">🗑</button></div>' +
           (p.open.length ? '<div class="au-rlst">' +
             (p.plan ? '<span class="au-chip plan">📅 ' + p.plan + " mit Termin</span>" : "") +
             (p.stale ? '<span class="au-chip late">' + p.stale + " Termin nicht abgehakt</span>" : "") +
@@ -981,7 +1168,11 @@
           if (!shown.length) html += '<div class="au-empty">' + (p.unk ? "Keine offenen Häuser mehr – " + p.unk + " unklar (unter „Alle“)." : "Alle Häuser dieser Liste sind erledigt 🎉") + "</div>";
           html += shown.map(function (r) {
             var go = !!r.apt && !r.unk && r.st !== "ext";
-            var bySel = r.st === "done" ? "" : '<div class="au-rlby"><select class="au-by' + (r.ext ? " on" : "") + '" data-by="' + esc(r.nr) + '" aria-label="Erledigt durch">' +
+            var wkb = r.st === "done" || r.st === "ext" ? "" : '<span class="au-wk" role="group" aria-label="Noch zu tun">' + WK.map(function (x) {
+              var on = r.works.indexOf(x[0]) >= 0, fromApt = on && !r.wk;
+              return '<button type="button" class="au-wkb' + (on ? " on" : "") + (fromApt ? " apt" : "") + '" data-wk="' + esc(r.nr) + '" data-w="' + x[0] + '" aria-pressed="' + on + '" title="' + x[2] + (fromApt ? " (aus dem Termin)" : "") + '">' + x[1] + "</button>";
+            }).join("") + "</span>";
+            var bySel = r.st === "done" ? "" : '<div class="au-rlby">' + wkb + '<select class="au-by' + (r.ext ? " on" : "") + '" data-by="' + esc(r.nr) + '" aria-label="Erledigt durch">' +
               '<option value="">' + (r.ext ? "✕ zurücknehmen" : "✓ Erledigt durch …") + "</option>" +
               BY.map(function (x) { return '<option value="' + x + '"' + (r.ext && r.ext.by === x ? " selected" : "") + ">" + (r.ext && r.ext.by === x ? "✓ Erledigt durch " + x : x) + "</option>"; }).join("") + "</select></div>";
             return '<div class="au-item au-rli' + (r.unk ? " is-unk" : "") + (r.st === "ext" ? " is-ext" : "") + '">' +
@@ -1038,6 +1229,16 @@
     if (ev) { view.evMode = ev.getAttribute("data-ev"); render(); return; }
     var rlf = e.target.closest("[data-rlf]");
     if (rlf) { var rlid = rlf.closest("[data-rl]").getAttribute("data-rl"); view.rlAll[rlid] = rlf.getAttribute("data-rlf") === "all"; render(); return; }
+    var wkB = e.target.closest("[data-wk]");
+    if (wkB) {
+      var wnr = wkB.getAttribute("data-wk"), ww = wkB.getAttribute("data-w"), pr0 = null;
+      restelisten().some(function (l) { var hit = listProgress(l).rows.filter(function (r) { return r.nr === wnr; })[0]; if (hit) pr0 = hit; return !!hit; });
+      var cur = pr0 ? pr0.works.slice() : [];
+      if (cur.indexOf(ww) >= 0) cur = cur.filter(function (x) { return x !== ww; }); else cur.push(ww);
+      wkSet(wnr, cur.length ? cur : (pr0 && pr0.aptWorks && pr0.aptWorks.length ? ["__none"] : []));
+      render();
+      return;
+    }
     var go = e.target.closest("[data-apt]");
     if (go) { if (window.spGotoAppointment) window.spGotoAppointment(go.getAttribute("data-apt")); return; }
     var b = e.target.closest("[data-a]");
@@ -1071,6 +1272,10 @@
     } else if (a === "unkprint" || a === "unkpdf" || a === "unktext") {
       flushUnkInputs();
       if (a === "unkprint") unkPrint(); else if (a === "unkpdf") unkSharePdf(); else shareText(unkText(), "Unklare Häuser");
+    } else if (a === "restprint" || a === "restpdf" || a === "restprint1" || a === "restpdf1") {
+      var oneId = /1$/.test(a) ? b.closest("[data-rl]").getAttribute("data-rl") : null;
+      if (/^restprint/.test(a)) printHtml(restHtml(oneId), function () { shareDoc(restPdf(oneId), "Offene Häuser"); });
+      else shareDoc(restPdf(oneId), "Offene Häuser");
     } else if (a === "unkoff") {
       unkSet(b.getAttribute("data-nr"), null); render();
     } else if (a === "rlexp") {
@@ -1086,7 +1291,8 @@
         var todo = pr.open.filter(function (o) { return o.st === "free" || o.st === "miss"; }), ids2 = todo.map(function (o) { return o.k.id; });   // nur Häuser ohne Termin
         todo.forEach(function (o) {
           var w = {};
-          dueItems(o.k, apts, todayIso(), endOfMonthIso(todayIso(), 1)).forEach(function (it) { w[it.w] = true; });
+          if (o.wk && o.wk.length && o.wk[0] !== "__none") o.wk.forEach(function (x) { w[x] = true; });   // von Hand gewählt
+          else dueItems(o.k, apts, todayIso(), endOfMonthIso(todayIso(), 1)).forEach(function (it) { w[it.w] = true; });
           map2[o.k.id] = w;
         });
         planWith(ids2, map2);
@@ -1136,6 +1342,8 @@
     followUps: followUps,
     listProgress: listProgress,
     unkText: unkText,
+    restPdf: restPdf,
+    restHtml: restHtml,
     unkPdf: unkPdf,
     unkHtml: unkHtml,
     stats: stats,
