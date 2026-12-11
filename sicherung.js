@@ -140,7 +140,7 @@
 
   /* ---------- Sichern ---------- */
 
-  async function backupAll() {
+  async function backupAll(nameHint) {
     var data = collect();
     var d = new Date();
     var stamp = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
@@ -157,7 +157,7 @@
 
     var ok = await shareOrDownload(
       new Blob([JSON.stringify(payload)], { type: "application/json" }),
-      "Schornstein-Planer-Sicherung-" + stamp + ".json"
+      "Schornstein-Planer-Sicherung-" + (nameHint ? nameHint + "-" : "") + stamp + ".json"
     );
 
     if (ok) {
@@ -167,6 +167,7 @@
 
       render();
     }
+    return ok;
   }
 
   /* ---------- Einlesen ---------- */
