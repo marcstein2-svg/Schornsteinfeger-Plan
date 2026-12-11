@@ -250,7 +250,7 @@
   function lastDone(k, w, apts) {
     var best = (k.last && k.last[w]) || "";
     apts.forEach(function (a) {
-      if (a.kid === k.id && a.done && Array.isArray(a.works) && a.works.indexOf(w) >= 0 && a.date > best) best = a.date;
+      if (a.kid === k.id && a.done && Array.isArray(a.works) && a.works.indexOf(w) >= 0 && !(a.noFuel && (w === "messung" || w === "feststoff")) && a.date > best) best = a.date;
     });
     return best;
   }
@@ -1127,7 +1127,7 @@
       '<div class="au-kpi au-kpi-plan"><b>' + tot.ang + '</b><span>angemeldet</span></div>' +
       '<div class="au-kpi"><b>' + tot.free + '</b><span>ohne Termin</span></div>' +
       '<button type="button" class="au-kpi au-kpi-unk' + (view.unkOpen ? " on" : "") + '" data-a="unkview" aria-expanded="' + !!view.unkOpen + '" title="Häuser, die dieses Jahr nicht bearbeitet werden"><b>' + tot.unk + '</b><span>unklar</span></button></div>' +
-      '<div class="au-sub">' + (tot.open ? "in " + tot.orte + (tot.orte === 1 ? " Ort" : " Orten") : "Keine offenen Resten 🎉") + "</div>" +
+      '<div class="au-sub">' + (tot.open ? "in " + tot.orte + (tot.orte === 1 ? " Ort" : " Orten") : '🎉 Bezirk abgeschlossen – <button type="button" class="au-yaybtn" data-a="yay">nochmal feiern</button>') + "</div>" +
       (tot.open ? '<div class="au-row au-rlout"><button type="button" class="btn btn-light" data-a="restprint">🖨 Offene Häuser drucken</button><button type="button" class="btn btn-light" data-a="restpdf">📤 PDF teilen</button>' +
         '<label class="au-rlnoapt"><input type="checkbox" data-restnoapt' + (ui().restNoApt ? " checked" : "") + '> nur Häuser ohne Termin</label></div>' : "");
     if (view.unkOpen) {
@@ -1289,8 +1289,10 @@
       if (!restData(oneId, noA).n) { toast(noA ? "Alle offenen Häuser haben schon einen Termin." : "Keine offenen Häuser."); return; }
       if (/^restprint/.test(a)) printHtml(restHtml(oneId, noA), function () { shareDoc(restPdf(oneId, noA), noA ? "Offene Häuser ohne Termin" : "Offene Häuser"); });
       else shareDoc(restPdf(oneId, noA), noA ? "Offene Häuser ohne Termin" : "Offene Häuser");
+    } else if (a === "yay") {
+      celebrate();
     } else if (a === "unkoff") {
-      unkSet(b.getAttribute("data-nr"), null); render();
+      unkSet(b.getAttribute("data-nr"), null); render(); checkYay();
     } else if (a === "rlexp") {
       var ide = b.closest("[data-rl]").getAttribute("data-rl");
       view.rlExp[ide] = !view.rlExp[ide]; view.rlJust = view.rlExp[ide] ? ide : null; render();
@@ -1329,8 +1331,8 @@
 
   host.addEventListener("change", function (e) {
     var t = e.target;
-    if (t.hasAttribute && t.hasAttribute("data-unk")) { unkSet(t.getAttribute("data-unk"), t.checked ? {} : null); render(); return; }
-    if (t.hasAttribute && t.hasAttribute("data-by")) { extSet(t.getAttribute("data-by"), t.value); render(); return; }
+    if (t.hasAttribute && t.hasAttribute("data-unk")) { unkSet(t.getAttribute("data-unk"), t.checked ? {} : null); render(); checkYay(); return; }
+    if (t.hasAttribute && t.hasAttribute("data-by")) { extSet(t.getAttribute("data-by"), t.value); render(); checkYay(); return; }
     if (t.hasAttribute && t.hasAttribute("data-restnoapt")) { var uu = ui(); uu.restNoApt = t.checked; saveUi(uu); return; }
     if (t.hasAttribute && t.hasAttribute("data-unkg")) { unkSet(t.getAttribute("data-unkg"), { g: t.value.trim().slice(0, 200) }); return; }   // Grund: ohne Neuzeichnen speichern
     if (t.id === "auDueUntil") { var u = ui(); u.dueUntil = t.value; saveUi(u); render(); return; }
@@ -1349,7 +1351,115 @@
     if (!host.classList.contains("hub-hide")) render();
   });
 
+  /* ===== 🎉 Bezirk geschafft: letzte offene Rest erledigt → Glückwunsch mit Feuerwerk ===== */
+  function restTotals() {
+    var t = { open: 0, done: 0, ext: 0, unk: 0, orte: 0, lists: 0 };
+    restelisten().forEach(function (l) {
+      var p = listProgress(l);
+      if (!p.total && !p.unk) return;
+      t.lists++; t.orte++;
+      t.open += p.open.length; t.done += p.done; t.ext += p.ext; t.unk += p.unk;
+    });
+    return t;
+  }
+  var lastOpenN = null;
+  function checkYay() {
+    var t = restTotals();
+    if (lastOpenN != null && lastOpenN > 0 && t.open === 0 && t.lists > 0) setTimeout(function () { celebrate(t); }, 650);
+    lastOpenN = t.open;
+  }
+  function celebrate(t) {
+    t = t || restTotals();
+    var old = document.getElementById("spYay"); if (old) old.remove();
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var ov = document.createElement("div");
+    ov.id = "spYay"; ov.className = "sp-yay"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-labelledby", "spYayT");
+    ov.innerHTML = '<canvas class="sp-yay-fx" aria-hidden="true"></canvas><div class="sp-yay-card">' +
+      '<div class="sp-yay-big" aria-hidden="true">🎉</div><h2 id="spYayT">Du hast es geschafft!</h2>' +
+      "<p>Alle Restelisten für " + new Date().getFullYear() + " sind abgearbeitet – der Bezirk ist für dieses Jahr abgeschlossen. Herzlichen Glückwunsch!</p>" +
+      '<div class="sp-yay-stats"><div><b>' + t.done + "</b><span>" + (t.done === 1 ? "Haus" : "Häuser") + " erledigt</span></div><div><b>" + t.orte + "</b><span>" + (t.orte === 1 ? "Ort" : "Orte") + "</span></div>" +
+      (t.unk ? "<div><b>" + t.unk + "</b><span>unklar</span></div>" : "") + "</div>" +
+      (t.ext ? '<p class="sp-yay-small">davon ' + t.ext + " von Kollege, Chef oder Aushilfe erledigt</p>" : "") +
+      '<div class="sp-yay-acts"><button type="button" class="btn btn-gold" data-yay="close">Danke! 🎆</button>' +
+      (window.spOpenYearClose ? '<button type="button" class="btn btn-light" data-yay="year">🗓 Jahr abschließen …</button>' : "") + "</div></div>";
+    document.body.appendChild(ov);
+    var stop = reduce ? function () {} : fireworks(ov.querySelector("canvas"));
+    function close() { stop(); ov.classList.add("out"); setTimeout(function () { ov.remove(); }, 260); document.removeEventListener("keydown", onKey); }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    ov.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-yay]");
+      if (!b) return;
+      close();
+      if (b.getAttribute("data-yay") === "year" && window.spOpenYearClose) setTimeout(window.spOpenYearClose, 280);
+    });
+    var cb = ov.querySelector("[data-yay=close]"); if (cb) cb.focus({ preventScroll: true });
+  }
+  /* Kleines Feuerwerk auf einer Leinwand – Raketen steigen auf und zerplatzen in bunten Funken */
+  function fireworks(cv) {
+    var ctx = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1), W = 0, H = 0, rockets = [], sparks = [], t0 = performance.now(), last = t0, raf = 0, alive = true;
+    var COLS = ["#f4c542", "#ff6b6b", "#5ec8ff", "#7be07b", "#d68cff", "#ffffff", "#ff9f43"];
+    function size() { W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    size(); window.addEventListener("resize", size);
+    function launch() {
+      rockets.push({ x: W * (0.15 + Math.random() * 0.7), y: H + 10, vx: (Math.random() - 0.5) * 60, vy: -(H * (0.95 + Math.random() * 0.3)), ty: H * (0.07 + Math.random() * 0.2), c: COLS[(Math.random() * COLS.length) | 0] });
+    }
+    function burst(r) {
+      var n = 46 + ((Math.random() * 30) | 0), sp = 110 + Math.random() * 110, c2 = Math.random() < 0.35 ? COLS[(Math.random() * COLS.length) | 0] : r.c;
+      for (var i = 0; i < n; i++) {
+        var a = (i / n) * Math.PI * 2 + Math.random() * 0.2, v = sp * (0.55 + Math.random() * 0.45);
+        sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, decay: 0.45 + Math.random() * 0.3, c: i % 3 ? r.c : c2 });
+      }
+    }
+    var nextAt = 0;
+    function frame(now) {
+      if (!alive) return;
+      var dt = Math.min(0.05, (now - last) / 1000), el = (now - t0) / 1000; last = now;
+      if (el < 6.5 && now >= nextAt) { launch(); if (Math.random() < 0.35) launch(); nextAt = now + 260 + Math.random() * 380; }
+      ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "lighter";
+      rockets = rockets.filter(function (r) {
+        r.vy += 260 * dt; r.x += r.vx * dt; r.y += r.vy * dt;
+        ctx.fillStyle = r.c; ctx.beginPath(); ctx.arc(r.x, r.y, 2.2, 0, 6.283); ctx.fill();
+        if (r.vy >= -40 || r.y <= r.ty) { burst(r); return false; }
+        return true;
+      });
+      sparks = sparks.filter(function (p) {
+        p.vx *= 0.985; p.vy = p.vy * 0.985 + 90 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= p.decay * dt;
+        if (p.life <= 0) return false;
+        ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 1.8 + p.life * 1.2, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
+        return true;
+      });
+      if (el > 6.5 && !rockets.length && !sparks.length) { ctx.clearRect(0, 0, W, H); alive = false; return; }
+      raf = requestAnimationFrame(frame);
+    }
+    raf = requestAnimationFrame(frame);
+    return function () { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", size); };
+  }
+  (function () {
+    var st = document.createElement("style");
+    st.textContent =
+      ".sp-yay{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,18,26,.72);animation:spYayIn .3s ease-out}" +
+      ".sp-yay.out{opacity:0;transition:opacity .25s}" +
+      ".sp-yay-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}" +
+      ".sp-yay-card{position:relative;max-width:420px;width:100%;background:#fff;border-radius:22px;padding:24px 22px 20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:spYayPop .55s cubic-bezier(.2,.9,.25,1.25)}" +
+      ".sp-yay-big{font-size:3.2rem;line-height:1;animation:spYayWig 1.2s ease-in-out .3s 2}" +
+      ".sp-yay-card h2{margin:10px 0 6px;font-size:1.5rem}" +
+      ".sp-yay-card p{margin:0 0 12px;color:#4f5962;line-height:1.5}.sp-yay-card .sp-yay-small{font-size:.82rem;margin-top:-4px}" +
+      ".sp-yay-stats{display:flex;gap:8px;justify-content:center;margin:4px 0 12px}.sp-yay-stats div{flex:1;background:#f7f3e7;border-radius:12px;padding:8px 4px}.sp-yay-stats b{display:block;font-size:1.5rem;color:#8a6a1f}.sp-yay-stats span{font-size:.76rem;color:#4f5962}" +
+      ".sp-yay-acts{display:flex;flex-direction:column;gap:8px}.sp-yay-acts .btn{min-height:46px;justify-content:center}" +
+      "@keyframes spYayIn{from{opacity:0}to{opacity:1}}@keyframes spYayPop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}" +
+      "@keyframes spYayWig{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) scale(1.1)}75%{transform:rotate(12deg) scale(1.1)}}" +
+      ".au-yaybtn{border:0;background:none;padding:0;font:inherit;color:#8a6a1f;font-weight:800;cursor:pointer;text-decoration:underline}" +
+      "@media (prefers-reduced-motion:reduce){.sp-yay,.sp-yay-card,.sp-yay-big{animation:none}}";
+    document.head.appendChild(st);
+  })();
+  setTimeout(function () { lastOpenN = restTotals().open; }, 0);
+  window.addEventListener("sp-termin-erledigt", function () { setTimeout(checkYay, 0); });
+  window.addEventListener("sp-restelisten-geaendert", function () { lastOpenN = restTotals().open; });   // neue Liste: nur neu zählen
+
   window.SPAufgaben = {
+    celebrate: celebrate,
     render: render,
     dueRows: dueRows,
     dueItems: dueItems,
