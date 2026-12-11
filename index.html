@@ -1699,6 +1699,11 @@
     .sp-pay-amt { margin-top: 8px; max-width: 200px; display: flex; flex-direction: column; gap: 4px; font-size: .84rem; font-weight: 700; }
     .sp-pay-amt[hidden] { display: none; }
     .sp-badge-pay { background: #e4f3e6 !important; color: #2d6a35 !important; }
+    .sp-badge-nofuel { background: #fbf0dc !important; color: #7a5200 !important; }
+    .sp-nofuel { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 9px 11px; border: 1px solid #ecdcb8; border-radius: 10px; background: #fbf5e7; font-size: .88rem; line-height: 1.35; cursor: pointer; }
+    .sp-nofuel[hidden] { display: none; }
+    .sp-nofuel input { width: 20px; height: 20px; flex: 0 0 20px; margin: 1px 0 0; accent-color: #b8892f; }
+    .sp-nofuel small { display: block; margin-top: 3px; color: #6c6250; font-size: .8rem; }
     .sp-business-grid { margin-top: 12px; }
     .sp-proposal-list { display: grid; gap: 7px; margin: 12px 0; max-height: 260px; overflow: auto; }
     /* ===== Übersichtlichere Planer-Seite ===== */
@@ -1817,6 +1822,18 @@
     .sp-custedit:hover, .sp-custedit:focus-visible { opacity: 1; background: #f1f3f4; }
     .sp-lblrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .sp-lblrow label { margin-bottom: 0; }
+    /* Jahr abschließen */
+    .sp-year-box { margin-top: 10px; padding: 12px; border-radius: 12px; background: #f7f8f9; border: 1px solid var(--border); font-size: .88rem; line-height: 1.5; }
+    .sp-year-box ul { margin: 6px 0 0; padding-left: 18px; }
+    .sp-year-box .keep { color: #2e6f45; }
+    .sp-year-box .warn { color: #8a4b00; }
+    .sp-year-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .sp-year-step { display: grid; grid-template-columns: 28px 1fr; gap: 6px 10px; align-items: center; }
+    .sp-year-step b { width: 28px; height: 28px; border-radius: 50%; background: #1f2a33; color: #fff; display: flex; align-items: center; justify-content: center; font-size: .9rem; }
+    .sp-year-step span { font-size: .86rem; color: var(--muted); }
+    .sp-year-step .btn { grid-column: 2; justify-self: start; min-height: 42px; }
+    .sp-year-step .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .sp-year-ok { margin-top: 10px; font-weight: 700; color: #2e6f45; font-size: .88rem; }
     /* Meine Angaben */
     .sp-ang .sp-ang-grp { border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-top: 14px; background: #fff; }
     .sp-ang .sp-ang-grp h3 { margin: 0 0 4px; font-size: 1.02rem; }
@@ -2847,6 +2864,11 @@
         </div>
         <label class="sp-work sp-ang-chk"><input type="checkbox" id="azRemind"><span>⏰ Erinnern, die Arbeitszeit zu starten, sobald der erste Termin des Tages erledigt ist</span></label>
         <label class="sp-work sp-ang-chk"><input type="checkbox" id="spEodOn"><span>🏁 Wenn der letzte Termin des Tages erledigt ist: Fenster mit „Feierabend eintragen“ und „Abrechnung an den Chef senden“ öffnen</span></label>
+      </div>
+      <div class="sp-ang-grp">
+        <h3>🗓 Jahreswechsel</h3>
+        <p class="sp-ang-use">Zum Jahresende: alte Termine, Ausgaben und Restelisten entfernen, damit die App schlank bleibt. Kunden, Arbeitszeit und Urlaub bleiben erhalten; vorher wird eine Sicherung gespeichert.</p>
+        <button type="button" class="btn btn-light" id="spYearOpen">🗓 Jahr abschließen &amp; neues beginnen …</button>
       </div>
       <p class="sp-ang-foot">Die Angaben bleiben auf diesem Gerät und sind in der Gesamtsicherung enthalten.</p>
     </section>
@@ -4388,6 +4410,21 @@
   </div>
 </div>
 
+<div class="sp-modal-backdrop" id="spYearModal" hidden>
+  <div class="sp-modal" role="dialog" aria-modal="true" aria-labelledby="spYearTitle" style="max-width:560px">
+    <h3 id="spYearTitle" style="margin-top:0">🗓 Jahr abschließen &amp; neues beginnen</h3>
+    <div class="field" style="max-width:220px"><label for="spYearSel">Abzuschließendes Jahr</label><select id="spYearSel"></select></div>
+    <div class="sp-year-box" id="spYearInfo"></div>
+    <label class="sp-work" style="display:flex;margin-top:10px"><input type="checkbox" id="spYearLists" checked><span id="spYearListsLbl">Restelisten dieses Jahres entfernen</span></label>
+    <div class="sp-year-steps">
+      <div class="sp-year-step"><b>1</b><span>Zur Sicherheit wird alles in einer Sicherungsdatei gespeichert – damit kannst du jederzeit nachsehen oder zurückholen.</span><button type="button" class="btn btn-light" id="spYearBackup">💾 Sicherung speichern</button></div>
+      <div class="sp-year-step"><b>2</b><span>Dann werden die alten Einträge entfernt und der Speicher wird frei.</span><button type="button" class="btn btn-gold" id="spYearDo" disabled>🗓 Jahr abschließen</button></div>
+    </div>
+    <div class="sp-year-ok" id="spYearState" aria-live="polite"></div>
+    <div class="sp-modal-actions"><button class="btn btn-light" type="button" id="spYearClose">Schließen</button></div>
+  </div>
+</div>
+
 <div class="sp-modal-backdrop" id="spEodModal" hidden>
   <div class="sp-modal" role="dialog" aria-modal="true" aria-labelledby="spEodTitle">
     <h3 id="spEodTitle" style="margin-top:0"><span class="sp-eod-hero" aria-hidden="true">🏁</span> Geschafft – alle Termine für heute erledigt!</h3>
@@ -4516,6 +4553,7 @@
         <label class="sp-work"><input type="checkbox" id="spWorkSchau"><span>Feuerstättenschau</span></label>
         <label class="sp-work"><input type="checkbox" id="spWorkOther"><span>Sonstiges</span></label>
       </div>
+      <label class="sp-nofuel" id="spNoFuelWrap" hidden><input type="checkbox" id="spAptNoFuel"><span><strong>⛽ Kein Brennstoff vorhanden</strong> – Abgaswegüberprüfung ohne Brennstoff<small>Auf dem Terminvorschlag steht dann, dass Heizgas- und Abgaswege kontrolliert werden, der Kunde sich melden soll, sobald wieder Brennstoff da ist, und bei einer Ölheizung ein Dieselkanister die vollständige Messung möglich macht.</small></span></label>
       <div id="spWorkFeststoffInfo" class="sp-muted" hidden style="margin-top:8px;font-size:.82rem">Feststoffmessung: Im Terminvorschlag erscheint ein Hinweis für den Kunden (Dauer der Messung, Pelletkessel bzw. Scheitholzkessel vorbereiten).</div>
       <div class="sp-muted" style="margin-top:8px;font-size:.82rem">Die Dauer des Termins wird aus den Zeiten je Tätigkeit berechnet (mehrere Tätigkeiten = Summe). <button type="button" class="sp-linkbtn" id="spTimesFromApt">⏱ Zeiten anpassen</button></div>
       <div class="field" id="spWorkOtherWrap" hidden style="margin-top:8px"><input id="spWorkOtherText" type="text" maxlength="40" placeholder="Eigener Text, z. B. Feuerstättenschau" aria-label="Sonstige Arbeit"></div>
@@ -7789,6 +7827,7 @@
     $("spAptMap").addEventListener("click", openAptMap);
     ["spAptStreet", "spAptHouse", "spAptZip", "spAptCity"].forEach(id => $(id).addEventListener("input", updateMapBtn));
     bindEod();
+    bindYear();
     $("spAptPay").addEventListener("change", () => { $("spAptPayWrap").hidden = !$("spAptPay").checked; if ($("spAptPay").checked) $("spAptPayAmount").focus(); });
     $("spAptFindings").addEventListener("click", () => { const c = moduleState.aptCustomer; if (c && window.SPMaengel) window.SPMaengel.open(c.id, showAptCustomerInfo); });
     ["spAptDate", "spAptTime", "spAptDuration"].forEach(id => $(id).addEventListener("change", updateWishHint));
@@ -7883,6 +7922,7 @@
     $("spAutoPreview").addEventListener("input", autoPreviewInput);
     $("spAutoPreview").addEventListener("change", autoPreviewChange);
     ["spWorkKehrung", "spWorkMessung", "spWorkFeststoff", "spWorkSchau", "spWorkOther"].forEach(id => $(id).addEventListener("change", () => { applyWorkDuration(); syncWorkOther(); }));
+    $("spAptNoFuel").addEventListener("change", syncWorkOther);
     $("spTimesFromApt").addEventListener("click", openTimesModal);
     $("spTimesOpenAuto").addEventListener("click", openTimesModal);
     $("spTimesCancel").addEventListener("click", closeTimesModal);
@@ -7990,6 +8030,17 @@
     const base = (w.includes("messung") ? "M" : "") + (w.includes("kehrung") ? "K" : "");
     return [base, w.includes("schau") ? "FSS" : "", w.includes("feststoff") ? "FSM" : "", w.includes("other") ? "S" : ""].filter(Boolean).join("+");
   }
+  /* Messung ohne Brennstoff: nur die Abgaswegüberprüfung (Heizgas- und Abgaswege), die Messung wird nachgeholt */
+  const isNoFuel = a => !!(a && a.noFuel && Array.isArray(a.works) && (a.works.includes("messung") || a.works.includes("feststoff")));
+  const hasFestHint = x => Array.isArray(x.works) && x.works.includes("feststoff") && !isNoFuel(x);
+  const NOFUEL_TITLE = "Abgaswegüberprüfung ohne Brennstoff";
+  function noFuelText(u) {
+    const nf = u.filter(isNoFuel);
+    if (!nf.length) return "";
+    const who = u.length > 1 && nf.length < u.length ? "Für " + nf.map(x => addrLine(x) || x.customer || "").join(" und ") + ": " : "";
+    return who + "Da Ihnen derzeit kein Brennstoff zur Verfügung steht, führe ich bei diesem Termin die Abgaswegüberprüfung durch. Dabei kontrolliere ich die Heizgaswege der Feuerstätte und die Abgaswege. Die Messung selbst ist ohne Brennstoff nicht möglich – bitte melden Sie sich bei mir, sobald wieder Brennstoff verfügbar ist, damit wir sie nachholen können."
+      + (nf.some(x => x.works.includes("messung")) ? " Bei einer Ölheizung kann die Anlage alternativ über einen Dieselkanister betrieben werden; dann ist bereits bei diesem Termin eine vollständige Messung möglich." : "");
+  }
   /* Fahrtzeit (Minuten) vor/nach dem Termin: blockiert Zeit im Kalender und bei der automatischen Einplanung */
   const clampTravel = v => Math.max(0, Math.min(240, Math.round(Number(v) || 0)));
   const attemptOf = a => (Number(a.attempt) > 1 ? Number(a.attempt) : 1);
@@ -8047,7 +8098,7 @@
     const addr = addrLine(a);
     const hl = aptHintText(a), ann = annState(a), waOpen = isWa(a) && !a.done && !a.missed && ann !== "ok", mailOpen = isMail(a) && !a.done && !a.missed && ann !== "ok";
     const att = attemptOf(a);
-    const title = (a.customer || "Ohne Kundennamen") + (addr ? " – " + addr : "") + (att > 1 ? ` (${attemptLabel(att)})` : "") + (a.missed ? " – nicht angetroffen" : "") + (slipStale(a) ? " – Anmeldezettel neu drucken" : "") + (aptWishText(a) ? " – Kunde möchte " + aptWishText(a) : "") + (hl ? " – Hinweis: " + hl : "");
+    const title = (a.customer || "Ohne Kundennamen") + (addr ? " – " + addr : "") + (att > 1 ? ` (${attemptLabel(att)})` : "") + (a.missed ? " – nicht angetroffen" : "") + (slipStale(a) ? " – Anmeldezettel neu drucken" : "") + (aptWishText(a) ? " – Kunde möchte " + aptWishText(a) : "") + (hl ? " – Hinweis: " + hl : "") + (isNoFuel(a) ? " – " + NOFUEL_TITLE : "");
     const badgeTime = att > 1 && compact ? ` <span class="sp-badge">${att}.</span>` : "";
     const stale = slipStale(a);
     const tbm = clampTravel(a.travelBefore), tam = clampTravel(a.travelAfter);
@@ -8063,8 +8114,9 @@
       return q ? `<span class="sp-badge sp-badge-line">${SLIPS[t].icon} ${SLIPS[t].name} im Druckpool ${esc(q.time || "")}</span>` : sl ? `<span class="sp-badge sp-badge-line">${SLIPS[t].icon} ${SLIPS[t].name} ${esc(sl.time || "")}</span>` : "";
     }).join("");
     const payBadge = a.payDirect && !a.done && !compact ? `<span class="sp-badge sp-badge-line sp-badge-pay">💶 zahlt vor Ort${a.payAmount > 0 ? " · " + esc(fmtEUR(a.payAmount)) : ""}</span>` : "";
-    const badgeLine = payBadge + wishBadge + grpBadge + sweepBadge + (pooled && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">🗂 im Druckpool</span>` : "") + (waOpen && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">💬 per WhatsApp anmelden</span>` : "") + (mailOpen && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">📧 per E-Mail anmelden</span>` : "") + (ann === "ok" && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann">📲 angesagt</span>` : ann === "stale" && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann stale">📲 neu ansagen – Termin geändert</span>` : "") + (att > 1 && !compact ? `<span class="sp-badge sp-badge-line">${attemptLabel(att)}</span>` : "") + (stale && !compact ? `<span class="sp-badge sp-badge-line sp-badge-warn">⚠ Zettel neu drucken</span>` : "");
-    const mark = (a.done ? "✔ " : a.missed ? "🚪 " : "") + (grpN > 1 && compact ? "🏘 " : "") + (pooled && compact ? "🗂 " : "") + (waOpen && compact ? "💬 " : "") + (mailOpen && compact ? "📧 " : "") + (hl && compact ? "💡 " : "") + (stale && compact ? "⚠ " : "") + ((tbm || tam) && compact ? "🚗 " : "") + (wt && compact ? (wbad ? "⚠⏰ " : "⏰ ") : "");
+    const nfBadge = isNoFuel(a) && !compact ? `<span class="sp-badge sp-badge-line sp-badge-nofuel" title="${esc(NOFUEL_TITLE)}">⛽ ohne Brennstoff</span>` : "";
+    const badgeLine = nfBadge + payBadge + wishBadge + grpBadge + sweepBadge + (pooled && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">🗂 im Druckpool</span>` : "") + (waOpen && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">💬 per WhatsApp anmelden</span>` : "") + (mailOpen && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">📧 per E-Mail anmelden</span>` : "") + (ann === "ok" && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann">📲 angesagt</span>` : ann === "stale" && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann stale">📲 neu ansagen – Termin geändert</span>` : "") + (att > 1 && !compact ? `<span class="sp-badge sp-badge-line">${attemptLabel(att)}</span>` : "") + (stale && !compact ? `<span class="sp-badge sp-badge-line sp-badge-warn">⚠ Zettel neu drucken</span>` : "");
+    const mark = (a.done ? "✔ " : a.missed ? "🚪 " : "") + (grpN > 1 && compact ? "🏘 " : "") + (pooled && compact ? "🗂 " : "") + (waOpen && compact ? "💬 " : "") + (mailOpen && compact ? "📧 " : "") + (hl && compact ? "💡 " : "") + (isNoFuel(a) && compact ? "⛽ " : "") + (stale && compact ? "⚠ " : "") + ((tbm || tam) && compact ? "🚗 " : "") + (wt && compact ? (wbad ? "⚠⏰ " : "⏰ ") : "");
     const btn = `<button type="button" class="sp-appt${compact ? " compact" : ""}${a.id === moduleState.selectedId ? " selected" : ""}${a.done ? " done" : ""}${a.missed ? " missed" : ""}" data-sp-open="${esc(a.id)}" data-date="${esc(a.date)}" data-time="${esc(a.time)}" title="${esc(title)}"><span class="sp-appt-time">${mark}${esc(a.time)}${badgeTime}${compact ? codeHtml : ""}</span>${compact ? "" : codeHtml}<span class="sp-appt-main"><strong>${esc(a.customer || "Ohne Kundennamen")}</strong>${badgeLine}${compact || !addr ? "" : `<small>${esc(addr)}</small>`}${hl && !compact ? `<span class="sp-hintline">💡 ${esc(hl)}</span>` : ""}${compact || !(tbm || tam) ? "" : `<small>🚗 ${tbm} Min. vorher · ${tam} Min. nachher</small>`}</span></button>`;
     if (compact) return btn;
     const inv = a.done && a.invoice ? ` · ${INV_SHORT[a.invoice] || ""}${a.invoice === "bar" && a.amount > 0 ? " " + fmtEUR(a.amount) : ""}` : "";
@@ -8260,6 +8312,7 @@
     $("spWorkSchau").checked = wk.includes("schau");
     $("spWorkOther").checked = wk.includes("other");
     $("spWorkOtherText").value = a?.workOther || "";
+    $("spAptNoFuel").checked = !!a?.noFuel;
     syncWorkOther();
     moduleState.aptCustomer = a?.kid ? { id: a.kid, nr: a.knr || "" } : null;
     showAptCustomerInfo();
@@ -8276,7 +8329,8 @@
   function syncWorkOther() {
     const on = $("spWorkOther").checked;
     $("spWorkOtherWrap").hidden = !on;
-    $("spWorkFeststoffInfo").hidden = !$("spWorkFeststoff").checked;
+    $("spWorkFeststoffInfo").hidden = !$("spWorkFeststoff").checked || $("spAptNoFuel").checked;
+    $("spNoFuelWrap").hidden = !($("spWorkMessung").checked || $("spWorkFeststoff").checked);
   }
   function selectedWorks() {
     const w = [];
@@ -8910,12 +8964,18 @@
   /* ================= Zähler: erledigte Häuser (x/y) und Kasse (Bargeld) ================= */
   function cashStart() { const v = data().cashStart; return typeof v === "string" ? v : ""; }
   function handovers() { const h = data().cashHandovers; return Array.isArray(h) ? h : []; }
+  /* Anfangsbestand aus dem Jahresabschluss – zählt nur, solange „Zählung ab“ auf diesem Tag steht */
+  function cashOpenAmt(date) {
+    const o = data().cashOpen, st = cashStart();
+    return o && o.date && o.date === st && (!date || date >= o.date) ? Number(o.amount) || 0 : 0;
+  }
   function cashFigures() {
     const from = cashStart(), ok = d => !from || d >= from;
     const bar = appointments().filter(a => a.done && a.invoice === "bar" && a.amount > 0 && ok(a.date)).reduce((n, a) => n + a.amount, 0);
     const exp = expenses().filter(x => ok(x.date)).reduce((n, x) => n + x.amount, 0);
     const give = handovers().filter(x => ok(x.date)).reduce((n, x) => n + x.amount, 0);
-    return { bar, exp, give, soll: Math.round((bar - exp - give) * 100) / 100 };
+    const open = cashOpenAmt();
+    return { bar, exp, give, open, soll: Math.round((open + bar - exp - give) * 100) / 100 };
   }
   /* Kassenstand am Ende eines Tages: alle Bareinnahmen − Ausgaben − Übergaben an den Chef bis zu diesem Tag */
   function cashUntil(date) {
@@ -8923,7 +8983,7 @@
     const bar = appointments().filter(a => a.done && a.invoice === "bar" && a.amount > 0 && ok(a.date)).reduce((n, a) => n + a.amount, 0);
     const exp = expenses().filter(x => ok(x.date)).reduce((n, x) => n + x.amount, 0);
     const give = handovers().filter(x => ok(x.date)).reduce((n, x) => n + x.amount, 0);
-    return Math.round((bar - exp - give) * 100) / 100;
+    return Math.round((cashOpenAmt(date) + bar - exp - give) * 100) / 100;
   }
   const signEUR = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtEUR(Math.abs(v));
   function renderStats(days) {
@@ -8939,7 +8999,8 @@
     const c = cashFigures(), h = handovers().slice().sort((x, y) => (y.date + y.createdAt).localeCompare(x.date + x.createdAt));
     $("spCashBig").textContent = fmtEUR(c.soll);
     $("spCashBig").style.color = c.soll < 0 ? "#a02f2f" : "";
-    $("spCashLines").innerHTML = `<div><span>Bar kassiert</span><strong>${esc(fmtEUR(c.bar))}</strong></div>` +
+    $("spCashLines").innerHTML = (c.open ? `<div><span>Übertrag aus dem Jahresabschluss</span><strong>${esc(fmtEUR(c.open))}</strong></div>` : "") +
+      `<div><span>${c.open ? "+ " : ""}Bar kassiert</span><strong>${esc(fmtEUR(c.bar))}</strong></div>` +
       `<div><span>− Ausgaben (Tanken usw.)</span><strong>${esc(fmtEUR(c.exp))}</strong></div>` +
       `<div><span>− Dem Chef übergeben</span><strong>${esc(fmtEUR(c.give))}</strong></div>` +
       (c.soll < 0 ? `<div style="color:#a02f2f"><span>Mehr übergeben als kassiert</span><strong>${esc(fmtEUR(-c.soll))}</strong></div>` : "");
@@ -9039,6 +9100,114 @@
     if (cash) $("spCashAmount").focus();
   }
   function closeDoneModal() { $("spDoneModal").hidden = true; moduleState.doneId = null; }
+  /* ===== 🗓 Jahr abschließen: alte Termine/Ausgaben/Restelisten entfernen, Kunden und Kasse fortführen ===== */
+  const RL_STORE = "schornstein-planer-restelisten-v1";
+  function rlStore() { try { return JSON.parse(localStorage.getItem(RL_STORE) || "{}") || {}; } catch { return {}; } }
+  function storeBytes() {
+    let n = 0;
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(schornstein|sp-)/.test(k)) n += (k.length + String(localStorage.getItem(k) || "").length) * 2; } } catch {}
+    return n;
+  }
+  const fmtKB = b => b >= 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+  function yearCut(Y) { const t = iso(new Date()), ny = `${Y + 1}-01-01`; return t < ny ? t : ny; }
+  function yearScan(Y) {
+    const cut = yearCut(Y), old = d => String(d || "") < cut;
+    const apts = appointments(), delA = apts.filter(a => old(a.date));
+    const rl = rlStore(), lists = (rl.lists || []).filter(l => String(l.date || "").slice(0, 4) <= String(Y));
+    const st = cashStart(), useOpen = !st || st <= cut;
+    const prev = iso(addDays(fromIso(cut), -1));
+    return {
+      Y, cut, delA, keepA: apts.length - delA.length,
+      exps: expenses().filter(x => old(x.date)), hand: handovers().filter(x => old(x.date)),
+      lists, useOpen, open: useOpen ? cashUntil(prev) : null,
+      done: delA.filter(a => a.done).length, bar: delA.filter(a => a.done && a.invoice === "bar" && a.amount > 0).reduce((n, a) => n + a.amount, 0)
+    };
+  }
+  let yearBackupOk = false;
+  function renderYear() {
+    const Y = Number($("spYearSel").value), sc = yearScan(Y), cutTxt = shortDate(sc.cut);
+    const n = sc.delA.length + sc.exps.length + sc.hand.length + ($("spYearLists").checked ? sc.lists.length : 0);
+    $("spYearListsLbl").textContent = sc.lists.length ? `Restelisten von ${Y} entfernen (${sc.lists.length})` : `Restelisten von ${Y} entfernen (keine vorhanden)`;
+    $("spYearLists").disabled = !sc.lists.length;
+    $("spYearInfo").innerHTML =
+      `<strong>Wird entfernt</strong> (alles vor dem ${esc(cutTxt)}):<ul>` +
+      `<li>${sc.delA.length} Termine (${sc.done} erledigt)</li>` +
+      (sc.exps.length ? `<li>${sc.exps.length} Ausgaben</li>` : "") + (sc.hand.length ? `<li>${sc.hand.length} Übergaben an den Chef</li>` : "") +
+      ($("spYearLists").checked && sc.lists.length ? `<li>${sc.lists.length} Restelisten mit ihren Markierungen</li>` : "") + `</ul>` +
+      `<div class="keep" style="margin-top:8px"><strong>Bleibt erhalten:</strong> Kunden (mit dem letzten Kehr- und Messdatum aus den alten Terminen), Termine ab dem ${esc(cutTxt)}, Arbeitszeit und Urlaub (der Arbeitszeitnachweis muss 2 Jahre aufbewahrt werden), Mängel und Meine Angaben.</div>` +
+      (sc.useOpen ? `<div style="margin-top:6px">💶 Kasse: Der Stand von <strong>${esc(fmtEUR(sc.open))}</strong> wird als Übertrag übernommen.</div>` : "") +
+      `<div class="sp-muted" style="margin-top:6px">Speicher jetzt: ${fmtKB(storeBytes())}</div>` +
+      (!n ? `<div class="warn" style="margin-top:6px">Für ${Y} gibt es nichts zu entfernen.</div>` : "");
+    $("spYearDo").disabled = !yearBackupOk || !n;
+  }
+  function openYearClose() {
+    const now = new Date(), cy = now.getFullYear(), def = now.getMonth() === 11 ? cy : cy - 1;
+    const years = new Set([cy - 1, cy]);
+    appointments().forEach(a => { const y = Number(String(a.date || "").slice(0, 4)); if (y && y <= cy) years.add(y); });
+    $("spYearSel").innerHTML = [...years].sort((a, b) => b - a).map(y => `<option value="${y}"${y === def ? " selected" : ""}>${y}</option>`).join("");
+    yearBackupOk = false;
+    $("spYearBackup").textContent = "💾 Sicherung speichern";
+    $("spYearState").textContent = "";
+    $("spYearLists").checked = true;
+    renderYear();
+    $("spYearModal").hidden = false;
+  }
+  window.spOpenYearClose = openYearClose;
+  function doCloseYear() {
+    const Y = Number($("spYearSel").value), sc = yearScan(Y), rmLists = $("spYearLists").checked && sc.lists.length > 0;
+    if (!yearBackupOk) return;
+    if (!confirm(`Jahr ${Y} jetzt abschließen?\n\n${sc.delA.length} Termine, ${sc.exps.length} Ausgaben und ${sc.hand.length} Übergaben vor dem ${shortDate(sc.cut)}${rmLists ? ` sowie ${sc.lists.length} Restelisten` : ""} werden entfernt.\nDie Sicherung hast du gespeichert.`)) return;
+    const before = storeBytes();
+    /* 1. letzte Erledigung je Arbeit in die Kunden übernehmen – damit Fälligkeiten stimmen */
+    const lastMap = {};
+    sc.delA.forEach(a => {
+      if (!a.done || !a.kid || !Array.isArray(a.works)) return;
+      a.works.forEach(w => { if (!["kehrung", "messung", "feststoff", "schau"].includes(w) || (a.noFuel && (w === "messung" || w === "feststoff"))) return; const m = lastMap[a.kid] || (lastMap[a.kid] = {}); if (!m[w] || a.date > m[w]) m[w] = a.date; });
+    });
+    if (window.SPKunden && window.SPKunden.mergeLast) window.SPKunden.mergeLast(lastMap);
+    /* 2. Termine, Ausgaben, Übergaben entfernen – Kasse mit Übertrag fortführen */
+    const del = new Set(sc.delA.map(a => a.id)), d = data(), next = {
+      appointments: appointments().filter(a => !del.has(a.id)),
+      cashExpenses: expenses().filter(x => !(String(x.date) < sc.cut)),
+      cashHandovers: handovers().filter(x => !(String(x.date) < sc.cut)),
+      printPool: (Array.isArray(d.printPool) ? d.printPool : []).filter(id => !del.has(id)),
+      yearsClosed: { ...(d.yearsClosed || {}), [Y]: new Date().toISOString() }
+    };
+    if (sc.useOpen) { next.cashStart = sc.cut; next.cashOpen = { date: sc.cut, amount: sc.open }; }
+    persist(next);
+    /* 3. Restelisten des Jahres (mit ihren Markierungen) entfernen */
+    if (rmLists) {
+      const rl = rlStore();
+      rl.lists = (rl.lists || []).filter(l => !(String(l.date || "").slice(0, 4) <= String(Y)));
+      ["unklar", "extern", "arbeit"].forEach(k => { if (rl[k] && typeof rl[k] === "object") Object.keys(rl[k]).forEach(nr => { if (!rl[k][nr] || Number(rl[k][nr].y) <= Y) delete rl[k][nr]; }); });
+      try { localStorage.setItem(RL_STORE, JSON.stringify(rl)); } catch {}
+      try { window.dispatchEvent(new CustomEvent("sp-restelisten-geaendert", { detail: { id: null } })); } catch {}
+    }
+    render();
+    const after = storeBytes();
+    $("spYearState").textContent = `✓ Jahr ${Y} abgeschlossen – ${sc.delA.length} Termine entfernt, Speicher ${fmtKB(before)} → ${fmtKB(after)}. Auf ein gutes neues Jahr!`;
+    $("spYearDo").disabled = true;
+    renderYear();
+    $("spYearDo").disabled = true;
+  }
+  function bindYear() {
+    $("spYearOpen").addEventListener("click", openYearClose);
+    $("spYearClose").addEventListener("click", () => { $("spYearModal").hidden = true; });
+    $("spYearModal").addEventListener("click", e => { if (e.target === $("spYearModal")) $("spYearModal").hidden = true; });
+    $("spYearSel").addEventListener("change", () => { $("spYearState").textContent = ""; renderYear(); });
+    $("spYearLists").addEventListener("change", renderYear);
+    $("spYearBackup").addEventListener("click", async () => {
+      if (!window.SPSicherung) { alert("Die Sicherung ist nicht verfügbar."); return; }
+      const ok = await window.SPSicherung.backup("Jahresabschluss-" + $("spYearSel").value);
+      if (ok === false) return;
+      yearBackupOk = true;
+      $("spYearBackup").textContent = "✓ Sicherung gespeichert";
+      renderYear();
+    });
+    $("spYearDo").addEventListener("click", doCloseYear);
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("spYearModal").hidden) $("spYearModal").hidden = true; });
+  }
+
   /* ===== Feierabend: letzter Termin des Tages erledigt ===== */
   function dayComplete(day) { const l = appointments().filter(a => a.date === day); return l.length > 0 && l.every(a => a.done || a.missed); }
   function maybeEod(day, wasComplete) {
@@ -9227,6 +9396,7 @@
     $("spWorkSchau").checked = wk.includes("schau");
     $("spWorkOther").checked = wk.includes("other");
     $("spWorkOtherText").value = old.workOther || "";
+    $("spAptNoFuel").checked = !!old.noFuel;
     ensureDurOption(old.duration || 15);
     $("spAptDuration").value = String(old.duration || 15);
     moduleState.aptCustomer = old.kid ? { id: old.kid, nr: old.knr || "" } : null;
@@ -9261,13 +9431,13 @@
      erscheint ein Hinweis, damit Kalender und Zettel übereinstimmen. */
   function slipStale(a) {
     const u = slipUnit(a), anyPrinted = u.some(x => x.slip);
-    return u.some(x => x.slip ? (x.slip.date !== x.date || x.slip.win !== timeWindow(x.time) || (x.slip.n != null && x.slip.n !== u.length)) : (u.length > 1 && anyPrinted));
+    return u.some(x => x.slip ? (x.slip.date !== x.date || x.slip.win !== timeWindow(x.time) || (x.slip.n != null && x.slip.n !== u.length) || !!x.slip.nf !== isNoFuel(x)) : (u.length > 1 && anyPrinted));
   }
   function markSlipPrinted(list) {
     const ids = new Set(); list.forEach(a => slipUnit(a).forEach(x => ids.add(x.id)));
     const sizeOf = new Map(); appointments().forEach(a => { if (ids.has(a.id)) sizeOf.set(a.id, slipUnit(a).length); });
     persist({
-      appointments: appointments().map(a => ids.has(a.id) ? { ...a, slip: { date: a.date, win: timeWindow(a.time), n: sizeOf.get(a.id) || 1 } } : a),
+      appointments: appointments().map(a => ids.has(a.id) ? { ...a, slip: { date: a.date, win: timeWindow(a.time), n: sizeOf.get(a.id) || 1, nf: isNoFuel(a) ? 1 : 0 } } : a),
       printPool: poolIds().filter(id => !ids.has(id))   // gedruckt = nicht mehr im Druckpool
     });
   }
@@ -9364,7 +9534,7 @@
       Absender: [st.employeeName, st.businessName].filter(Boolean).join(", ") || "Ihr Schornsteinfeger",
       Telefon: st.phone || "",
       Bezahlung: payText(payOf(u)),
-      Zusatz: [u.some(x => Array.isArray(x.works) && x.works.includes("feststoff")) ? "Die Messung dauert ca. " + durText(workMinutesCfg().feststoff) + ". Bitte bereiten Sie Ihren Pelletkessel bzw. Scheitholzkessel dafür vor." : "",
+      Zusatz: [noFuelText(u) ? NOFUEL_TITLE + ": " + noFuelText(u) : "", u.some(hasFestHint) ? "Die Messung dauert ca. " + durText(workMinutesCfg().feststoff) + ". Bitte bereiten Sie Ihren Pelletkessel bzw. Scheitholzkessel dafür vor." : "",
         /* eigene Vorlage ohne {Bezahlung}: Hinweis trotzdem mitsenden */
         msgTemplate().includes("{Bezahlung}") ? "" : payText(payOf(u))].filter(Boolean).join("\n")
     };
@@ -9482,8 +9652,8 @@
     v.Uhrzeitfenster = pd.time;
     v.Hinweis = pd.notes || "";
     if (multi) { v.Adresse = ""; if (mailTemplate() === MAIL_TPL_DEFAULT) v.Arbeiten = ""; }   // die Häuser samt Arbeiten stehen in {Objekte}
-    const fest = u.some(x => Array.isArray(x.works) && x.works.includes("feststoff")) ? "Die Messung dauert ca. " + durText(workMinutesCfg().feststoff) + ". Bitte bereiten Sie Ihren Pelletkessel bzw. Scheitholzkessel dafür vor." : "";
-    v.Zusatz = [fest, mailTemplate().includes("{Bezahlung}") ? "" : v.Bezahlung].filter(Boolean).join("\n");
+    const fest = u.some(hasFestHint) ? "Die Messung dauert ca. " + durText(workMinutesCfg().feststoff) + ". Bitte bereiten Sie Ihren Pelletkessel bzw. Scheitholzkessel dafür vor." : "";
+    v.Zusatz = [noFuelText(u) ? NOFUEL_TITLE + ": " + noFuelText(u) : "", fest, mailTemplate().includes("{Bezahlung}") ? "" : v.Bezahlung].filter(Boolean).join("\n");
     return v;
   }
   const mailCurrent = () => appointments().find(x => x.id === moduleState.mailId) || null;
@@ -9802,7 +9972,9 @@
       showNotice(`🗂 Der Anmeldezettel von ${a.customer || "diesem Kunden"} ist durch die Änderung veraltet – der Termin liegt jetzt im Druckpool (${poolItems().length}).`);
       return;
     }
-    if (a && slipStale(a)) { const sl = (a.slip ? a : slipUnit(a).find(x => x.slip) || a).slip || { date: a.date, win: timeWindow(a.time) }; alert(`Achtung: Für diesen Termin wurde schon ein Anmeldezettel gedruckt (${shortDate(sl.date)}, ${sl.win} Uhr).\n\nIm Kalender steht er jetzt am ${shortDate(a.date)}, ${timeWindow(a.time)} Uhr.\n\nBitte den Anmeldezettel neu drucken, damit Zettel und Kalender übereinstimmen.`); }
+    if (a && slipStale(a)) { const sl = (a.slip ? a : slipUnit(a).find(x => x.slip) || a).slip || { date: a.date, win: timeWindow(a.time) };
+      if (sl.date === a.date && sl.win === timeWindow(a.time) && !!sl.nf !== isNoFuel(a)) return alert(`Achtung: Für diesen Termin wurde schon ein Anmeldezettel gedruckt – ${isNoFuel(a) ? "ohne" : "mit"} dem Hinweis „${NOFUEL_TITLE}“.\n\nBitte den Anmeldezettel neu drucken, damit Zettel und Kalender übereinstimmen.`);
+      alert(`Achtung: Für diesen Termin wurde schon ein Anmeldezettel gedruckt (${shortDate(sl.date)}, ${sl.win} Uhr).\n\nIm Kalender steht er jetzt am ${shortDate(a.date)}, ${timeWindow(a.time)} Uhr.\n\nBitte den Anmeldezettel neu drucken, damit Zettel und Kalender übereinstimmen.`); }
   }
 
   /* ================= Termin verschieben ================= */
@@ -9878,7 +10050,7 @@
   function worksText(a) {
     const w = Array.isArray(a.works) ? a.works : [];
     const out = [];
-    ["kehrung", "messung", "feststoff", "schau"].forEach(k => { if (w.includes(k)) out.push(WORK_TEXT[k]); });
+    ["kehrung", "messung", "feststoff", "schau"].forEach(k => { if (w.includes(k)) out.push(WORK_TEXT[k] + (a.noFuel && (k === "messung" || k === "feststoff") ? " (ohne Brennstoff)" : "")); });
     if (w.includes("other")) out.push((a.workOther || "").trim() || "Sonstiges");
     return out;
   }
@@ -10581,7 +10753,7 @@
   /* Daten eines Kehr- bzw. Mess-Zettels (A5, wie die Anmeldezettel) */
   function sweepData(a, date, time, type) {
     const base = proposalData({ ...a, date }, settings(), true);
-    return { ...base, kind: "sweep", slipType: type === "mess" ? "mess" : "kehr", multi: false, aptId: a.id, rawDate: date, rawTime: time, time, hint: "", last: false, notes: "" };
+    return { ...base, kind: "sweep", slipType: type === "mess" ? "mess" : "kehr", multi: false, aptId: a.id, rawDate: date, rawTime: time, time, hint: "", noFuel: "", last: false, notes: "" };
   }
   function sweepPoolList() { const p = data().sweepPool; return Array.isArray(p) ? p : []; }
   function sweepPoolItems() {
@@ -10810,7 +10982,7 @@
     { const w = formWish();
       if (w.wishFrom && w.wishTo && toMin(w.wishFrom) >= toMin(w.wishTo)) return alert("Bei der Wunschzeit muss „Frühestens ab“ vor „Spätestens fertig bis“ liegen.");
       if (!aptWishOk(w, time, Number($("spAptDuration").value) || 15) && !confirm(`Der Kunde möchte ${aptWishText(w)}, der Termin liegt um ${time} Uhr. Trotzdem speichern?`)) return; }
-    const item={ id:moduleState.editingId || uuid(), date,time, customer:$("spAptCustomer").value.trim(), street:$("spAptStreet").value.trim(), house:$("spAptHouse").value.trim(), zip:$("spAptZip").value.trim(), city:$("spAptCity").value.trim(), duration:Number($("spAptDuration").value)||15, notes:$("spAptNotes").value.trim(), payDirect: $("spAptPay").checked ? true : undefined, payAmount: $("spAptPay").checked && parseAmount($("spAptPayAmount").value) > 0 ? parseAmount($("spAptPayAmount").value) : undefined, hint:$("spAptHint").value.trim(), bossNote:$("spAptBossNote").value.trim(), travelBefore:clampTravel($("spAptTravelB").value), travelAfter:clampTravel($("spAptTravelA").value), wishFrom:$("spAptWishFrom").value || "", wishTo:$("spAptWishTo").value || "", works:selectedWorks(), workOther:$("spWorkOtherText").value.trim(), kid:moduleState.aptCustomer?.id||"", knr:moduleState.aptCustomer?.nr||"", ...(moduleState.pendingRetry && !moduleState.editingId ? { attempt: moduleState.pendingRetry.attempt, prevId: moduleState.pendingRetry.prevId } : {}), updatedAt:new Date().toISOString() };
+    const item={ id:moduleState.editingId || uuid(), date,time, customer:$("spAptCustomer").value.trim(), street:$("spAptStreet").value.trim(), house:$("spAptHouse").value.trim(), zip:$("spAptZip").value.trim(), city:$("spAptCity").value.trim(), duration:Number($("spAptDuration").value)||15, notes:$("spAptNotes").value.trim(), payDirect: $("spAptPay").checked ? true : undefined, payAmount: $("spAptPay").checked && parseAmount($("spAptPayAmount").value) > 0 ? parseAmount($("spAptPayAmount").value) : undefined, hint:$("spAptHint").value.trim(), bossNote:$("spAptBossNote").value.trim(), travelBefore:clampTravel($("spAptTravelB").value), travelAfter:clampTravel($("spAptTravelA").value), wishFrom:$("spAptWishFrom").value || "", wishTo:$("spAptWishTo").value || "", works:selectedWorks(), workOther:$("spWorkOtherText").value.trim(), noFuel: ($("spWorkMessung").checked || $("spWorkFeststoff").checked) && $("spAptNoFuel").checked ? true : undefined, kid:moduleState.aptCustomer?.id||"", knr:moduleState.aptCustomer?.nr||"", ...(moduleState.pendingRetry && !moduleState.editingId ? { attempt: moduleState.pendingRetry.attempt, prevId: moduleState.pendingRetry.prevId } : {}), updatedAt:new Date().toISOString() };
     const list=appointments(); const idx=list.findIndex(x=>x.id===item.id); if(idx>=0) list[idx]={ ...list[idx], ...item }; else list.push(item);
     persist({appointments:list}); moduleState.selectedId=item.id; moduleState.date=fromIso(date); closeModal(); render();
     const wasNew = !moduleState.editingIdBeforeSave;
@@ -11156,6 +11328,19 @@
       y = flow([{ t: "Hinweis:", b: true }, ...words(notesTxt)], ML + 12, y, CW - 24, 9, 12) - 12;
     }
     y += g(12); R(ML, top, CW, y - top, { stroke: "#22272d", lw: 1.1 });
+    if (d.noFuel) {
+      const fs = sp < 0.75 ? 8.4 : 9, ld = sp < 0.75 ? 11 : 12;
+      const toks = [{ t: NOFUEL_TITLE + ":", b: true }, ...words(d.noFuel)];
+      y += g(12);
+      const keepN = ops; ops = [];
+      const eyN = flow(toks, ML + 12, y + 14, CW - 24, fs, ld);
+      ops = keepN;
+      const hhN = (eyN - (y + 14)) + 10;
+      R(ML, y, CW, hhN, { fill: "#fbf5e7" });
+      R(ML, y, 3.5, hhN, { fill: "#c79a42" });
+      flow(toks, ML + 12, y + 14, CW - 24, fs, ld);
+      y += hhN;
+    }
     if (d.last) {
       const toks = [{ t: "3. und letzte Anmeldung!", b: true }, ...words("Nach dem Schornsteinfeger-Handwerksgesetz (SchfHwG, § 1 Abs. 1) sind Sie als Eigentümer verpflichtet, die im Feuerstättenbescheid festgelegten Arbeiten durchführen zu lassen.", true)];
       y += g(14);
@@ -11211,13 +11396,16 @@
 
     /* Kleinsten Abstandsfaktor wählen, bei dem noch alles auf die Seite passt */
     const fitSheet = d => {
-      for (const sp of [1, 0.85, 0.7, 0.55]) {
+      let endY = 0;
+      for (const sp of [1, 0.85, 0.7]) {
         const keep = ops; ops = [];
-        const endY = drawSheet(d, sp);
+        endY = drawSheet(d, sp);
         ops = keep;
-        if (endY <= H - 26) return sp;
+        if (endY <= H - 26) return { sp, z: 1 };
       }
-      return 0.55;
+      /* Reicht auch der engste Abstand nicht (z. B. 3. Anmeldung, viele Häuser und mehrere Hinweise),
+         wird der ganze Zettel stufenlos verkleinert – wie beim Druck aus dem Browser */
+      return { sp: 0.7, z: Math.max(0.5, (H - 46) / (endY - 20)) };
     };
 
     const per = twoUp ? 2 : 1, pageW = twoUp ? 841.89 : W;
@@ -11225,7 +11413,13 @@
     for (let i = 0; i < list.length; i += per) {
       ops = [];
       const chunk = list.slice(i, i + per);
-      chunk.forEach((d, k) => { ox = k * (pageW / 2); drawSheet(d, fitSheet(d)); });
+      chunk.forEach((d, k) => {
+        ox = k * (pageW / 2);
+        const f = fitSheet(d);
+        if (f.z < 1) ops.push(`q ${f.z.toFixed(4)} 0 0 ${f.z.toFixed(4)} ${f2((ox + W / 2) * (1 - f.z))} ${f2((H - 20) * (1 - f.z))} cm`);
+        drawSheet(d, f.sp);
+        if (f.z < 1) ops.push("Q");
+      });
       ox = 0;
       if (twoUp && chunk.length > 1) ops.push(`q ${col("#b9bec3")} RG 0.5 w [3 3] 0 d ${f2(pageW / 2)} ${f2(H - 18)} m ${f2(pageW / 2)} 18 l S Q`);
       streams.push(ops.join("\n"));
@@ -11279,11 +11473,12 @@
         time: `${pad(h1)}:00 – ${pad(h2 % 24)}:00`,
         multi: true,
         customer: "",   // jedes Haus nennt seinen eigenen Namen
-        addrLines: u.map(x => [x.customer, addrLine(x)].filter(Boolean).join(", ") + (proposalWorks(x).some(w => w.on) ? " (" + proposalWorks(x).filter(w => w.on).map(w => w.t).join(", ") + ")" : "")),
+        addrLines: u.map(x => [x.customer, addrLine(x)].filter(Boolean).join(", ") + (proposalWorks(x).some(w => w.on) ? " (" + proposalWorks(x).filter(w => w.on).map(w => w.t + (isNoFuel(x) && /messung$/i.test(w.t) ? " ohne Brennstoff" : "")).join(", ") + ")" : "")),
         works: merged,
         notes,
         pay: payOf(u),
-        hint: u.some(x => Array.isArray(x.works) && x.works.includes("feststoff")) ? "Die Messung dauert ca. " + durText(workMinutesCfg().feststoff) + ". Bitte bereiten Sie Ihren Pelletkessel bzw. Scheitholzkessel für die Messung vor." : ""
+        hint: u.some(hasFestHint) ? "Die Messung dauert ca. " + durText(workMinutesCfg().feststoff) + ". Bitte bereiten Sie Ihren Pelletkessel bzw. Scheitholzkessel für die Messung vor." : "",
+        noFuel: noFuelText(u)
       };
     }
     return {
@@ -11300,7 +11495,8 @@
       attempt: attemptOf(a),
       last: attemptOf(a) >= 3,
       pay: payOf([a]),
-      hint: Array.isArray(a.works) && a.works.includes("feststoff") ? "Die Messung dauert ca. " + durText(workMinutesCfg().feststoff) + ". Bitte bereiten Sie Ihren Pelletkessel bzw. Scheitholzkessel für die Messung vor." : ""
+      hint: hasFestHint(a) ? "Die Messung dauert ca. " + durText(workMinutesCfg().feststoff) + ". Bitte bereiten Sie Ihren Pelletkessel bzw. Scheitholzkessel für die Messung vor." : "",
+      noFuel: noFuelText([a])
     };
   }
 
@@ -11362,7 +11558,7 @@
     const notes = d.notes ? `<div class="notes"><strong>Hinweis:</strong> ${esc(d.notes)}</div>` : "";
     const bizAddr = d.bizAddr ? `<div class="biz-addr">${esc(d.bizAddr)}</div>` : "";
     const warn3 = d.last ? `<div class="warn3"><strong>3. und letzte Anmeldung!</strong> Nach dem Schornsteinfeger-Handwerksgesetz (SchfHwG, § 1 Abs. 1) sind Sie als Eigentümer verpflichtet, die im Feuerstättenbescheid festgelegten Arbeiten durchführen zu lassen.</div>` : "";
-    const hint = (d.hint ? `<div class="hint"><strong>Hinweis zur Feststoffmessung:</strong> ${esc(d.hint)}</div>` : "") + (d.pay ? `<div class="hint pay"><strong>Bezahlung vor Ort:</strong> ${esc(payText(d.pay))}</div>` : "");
+    const hint = (d.noFuel ? `<div class="hint nofuel"><strong>${esc(NOFUEL_TITLE)}:</strong> ${esc(d.noFuel)}</div>` : "") + (d.hint ? `<div class="hint"><strong>Hinweis zur Feststoffmessung:</strong> ${esc(d.hint)}</div>` : "") + (d.pay ? `<div class="hint pay"><strong>Bezahlung vor Ort:</strong> ${esc(payText(d.pay))}</div>` : "");
     return `
       <div class="sheet">
         <div class="head">
