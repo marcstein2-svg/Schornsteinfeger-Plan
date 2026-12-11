@@ -2788,6 +2788,21 @@
     geocodeMissing: geocodeMissing,
     setLocation: setLocation,
     setPhone: setPhone,
+    /* Jahresabschluss: letzte Erledigung je Arbeit in die Kunden übernehmen (map: { kundenId: { kehrung: "JJJJ-MM-TT", … } }) */
+    mergeLast: function (map) {
+      var n = 0;
+      kunden = kunden.map(function (x) {
+        var m = map && map[x.id];
+        if (!m) return x;
+        var l = Object.assign({}, x.last || {}), ch = false;
+        Object.keys(m).forEach(function (w) { if (/^\d{4}-\d{2}-\d{2}$/.test(m[w]) && (!l[w] || m[w] > l[w])) { l[w] = m[w]; ch = true; } });
+        if (!ch) return x;
+        n++;
+        return Object.assign({}, x, { last: cleanLast(l), updated: new Date().toISOString() });
+      });
+      if (n) { persist(); refreshAll(); }
+      return n;
+    },
     setEmail: setEmail,
     /* mehrere Kunden auf „per E-Mail anmelden“ stellen (aus dem Mail-Pool) */
     setMailReg: function (ids, on) {
