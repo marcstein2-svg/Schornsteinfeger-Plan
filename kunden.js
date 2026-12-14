@@ -1,3 +1,6 @@
+/*! Schornstein Planer – © 2026 Marc-André Stein-Bakowski. Alle Rechte vorbehalten.
+ *  Kopieren, Verändern, Weitergeben oder Verkaufen – auch in Teilen – nur mit
+ *  vorheriger schriftlicher Zustimmung. Nutzungsbedingungen: https://www.schornstein-planer.de/#nutzung */
 /* Schornstein Planer – Kundenverwaltung
  *
  * Gemeinsame Kundenliste für Terminplaner und Luftverbund-Rechner.
