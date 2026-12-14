@@ -1,3 +1,6 @@
+/*! Schornstein Planer – © 2026 Marc-André Stein-Bakowski. Alle Rechte vorbehalten.
+ *  Kopieren, Verändern, Weitergeben oder Verkaufen – auch in Teilen – nur mit
+ *  vorheriger schriftlicher Zustimmung. Nutzungsbedingungen: https://www.schornstein-planer.de/#nutzung */
 /* ============================================================
    ARBEITSZEIT
    - Beginn, Ende, Pause je Tag (auch Urlaub, Krank, Feiertag, Frei)
