@@ -1858,6 +1858,12 @@
     .sp-eod-miss[hidden] { display: none; }
     .sp-eod-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: #1d4f80; text-decoration: underline; cursor: pointer; }
     @media (prefers-reduced-motion: reduce) { .sp-ang-flash { animation: none; } }
+    .sp-callrow { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .sp-callrow[hidden] { display: none; }
+    .sp-callbtn { text-decoration: none; color: #2d6a35; white-space: nowrap; }
+    a.sp-act { display: inline-flex; align-items: center; text-decoration: none; }
+    .sp-act.sp-call { color: #2d6a35; }
+    @media (max-width: 560px) { .sp-call-l { display: none; } .sp-act.sp-call { padding-left: 11px; padding-right: 11px; } }
     .sp-mapbtn { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: .8rem; font-weight: 700; color: #1d4f80; cursor: pointer; line-height: 1.3; }
     .sp-mapbtn:hover, .sp-mapbtn:focus-visible { background: #eef4fb; }
     .sp-mapbtn:active { transform: scale(.96); }
@@ -4488,7 +4494,7 @@
     <details class="sp-fields" id="spMailTplBox">
       <summary>Vorlage ändern <small>gilt für alle E-Mails</small></summary>
       <div class="sp-fields-body">
-        <p class="sp-muted" style="margin:10px 0 6px;font-size:.82rem">Platzhalter: {DatumLang} {Uhrzeitfenster} {Datum} {Zeitfenster} {Arbeiten} {Adresse} {Objekte} (bei mehreren Häusern) {Hinweis} {Name} {Mitarbeiter} {Betrieb} {Telefon} {Zusatz} {Bezahlung} {Anmeldung}. Zeilen mit leerem Platzhalter fallen weg.</p>
+        <p class="sp-muted" style="margin:10px 0 6px;font-size:.82rem">Platzhalter: {Anrede} (z. B. „Sehr geehrter Herr Müller,“) {Nachname} {DatumLang} {Uhrzeitfenster} {Datum} {Zeitfenster} {Arbeiten} {Adresse} {Objekte} (bei mehreren Häusern) {Hinweis} {Name} {Mitarbeiter} {Betrieb} {Telefon} {Zusatz} {Bezahlung} {Anmeldung}. Zeilen mit leerem Platzhalter fallen weg.</p>
         <div class="field"><label for="spMailTplSubj">Betreff</label><input id="spMailTplSubj" type="text" style="font-size:16px"></div>
         <div class="field" style="margin-top:8px"><label for="spMailTpl">Text</label><textarea id="spMailTpl" rows="10" style="font-size:16px"></textarea></div>
         <div class="sp-btnrow"><button class="btn btn-light" type="button" id="spMailTplSave">Vorlage speichern</button><button class="btn btn-light" type="button" id="spMailTplReset">Standard-Vorlage</button></div>
@@ -4515,7 +4521,7 @@
     <details class="sp-fields" id="spMsgTplBox">
       <summary>Vorlage ändern <small>gilt für alle Nachrichten</small></summary>
       <div class="sp-fields-body">
-        <p class="sp-muted" style="margin:10px 0 6px;font-size:.82rem">Platzhalter: {Datum} {Uhrzeit} {Zeitfenster} {Arbeiten} {Adresse} {Name} {Mitarbeiter} {Betrieb} {Absender} {Telefon} {Zusatz} {Bezahlung} {Anmeldung} {Objekte} (bei mehreren Häusern). Zeilen, in denen ein Platzhalter leer bleibt (z. B. keine Telefonnummer eingetragen), werden weggelassen.</p>
+        <p class="sp-muted" style="margin:10px 0 6px;font-size:.82rem">Platzhalter: {Anrede} (z. B. „Guten Tag Herr Müller,“) {Nachname} {Datum} {Uhrzeit} {Zeitfenster} {Arbeiten} {Adresse} {Name} {Mitarbeiter} {Betrieb} {Absender} {Telefon} {Zusatz} {Bezahlung} {Anmeldung} {Objekte} (bei mehreren Häusern). Zeilen, in denen ein Platzhalter leer bleibt (z. B. keine Telefonnummer eingetragen), werden weggelassen.</p>
         <textarea id="spMsgTpl" rows="8" style="font-size:16px"></textarea>
         <div class="sp-btnrow"><button class="btn btn-light" type="button" id="spMsgTplSave">Vorlage speichern</button><button class="btn btn-light" type="button" id="spMsgTplReset">Standard-Vorlage</button></div>
       </div>
@@ -4537,7 +4543,7 @@
     <div class="sp-form-grid">
       <div class="field"><label for="spAptDate">Datum</label><input id="spAptDate" type="date"></div>
       <div class="field"><label for="spAptTime">Uhrzeit</label><input id="spAptTime" type="time" step="60"></div>
-      <div class="field sp-full"><label for="spAptCustomer">Kunde</label><input id="spAptCustomer" type="text" placeholder="Vor- und Nachname"></div>
+      <div class="field sp-full"><div class="sp-lblrow"><label for="spAptCustomer">Kunde</label><span class="sp-callrow" id="spAptCall" hidden></span></div><input id="spAptCustomer" type="text" placeholder="Vor- und Nachname"></div>
       <div class="field sp-full"><div class="sp-lblrow"><label for="spAptStreet">Straße</label><button class="sp-mapbtn" type="button" id="spAptMap" title="Adresse in Apple Karten / Google Maps öffnen" aria-label="Adresse in Karten öffnen" hidden>🗺️ Karte</button></div><input id="spAptStreet" type="text" placeholder="Straße"></div>
       <div class="field"><label for="spAptHouse">Hausnummer</label><input id="spAptHouse" type="text" placeholder="Hausnummer"></div>
       <div class="field"><label for="spAptZip">PLZ</label><input id="spAptZip" type="text" inputmode="numeric" placeholder="PLZ"></div>
@@ -8122,7 +8128,7 @@
     const inv = a.done && a.invoice ? ` · ${INV_SHORT[a.invoice] || ""}${a.invoice === "bar" && a.amount > 0 ? " " + fmtEUR(a.amount) : ""}` : "";
     const fu = a.missed ? followUpOf(a) : null;
     const missLabel = a.missed ? (fu ? `🚪 Nicht angetroffen · ${esc(attemptLabel(attemptOf(fu)))} am ${esc(shortDate(fu.date))}` : (attemptOf(a) >= 3 ? "🚪 Nicht angetroffen – letzte Anmeldung" : "🚪 Nicht angetroffen – neu anmelden")) : "🚪 Nicht angetroffen";
-    return `<div class="sp-appt-wrap">${btn}<div class="sp-appt-actions"><button type="button" class="sp-act${a.done ? " done" : ""}" data-sp-done="${esc(a.id)}">${a.done ? "✔ Erledigt" + esc(inv) : "☐ Erledigt?"}</button><button type="button" class="sp-act" data-sp-print="${esc(a.id)}">🖨 Drucken</button><details class="sp-more"><summary class="sp-act${a.missed ? " missed" : ""}">${a.missed ? "🚪 " : ""}⋯ Mehr</summary><div class="sp-more-menu"><button type="button" class="sp-act" data-sp-sweep="${esc(a.id)}">🧹 Kehr-Zettel</button><button type="button" class="sp-act" data-sp-meas="${esc(a.id)}">📏 Mess-Zettel</button><button type="button" class="sp-act" data-sp-msg="${esc(a.id)}">📲 Termin ansagen</button><button type="button" class="sp-act" data-sp-pool="${esc(a.id)}">🗂 ${pooled ? "Aus Druckpool nehmen" : "In Druckpool legen"}</button><button type="button" class="sp-act${a.missed ? " missed" : ""}" data-sp-miss="${esc(a.id)}">${missLabel}</button><button type="button" class="sp-act" data-sp-move="${esc(a.id)}">⇄ Verschieben</button></div></details></div></div>`;
+    return `<div class="sp-appt-wrap">${btn}<div class="sp-appt-actions"><button type="button" class="sp-act${a.done ? " done" : ""}" data-sp-done="${esc(a.id)}">${a.done ? "✔ Erledigt" + esc(inv) : "☐ Erledigt?"}</button><button type="button" class="sp-act" data-sp-print="${esc(a.id)}">🖨 Drucken</button>${(ph => ph ? `<a class="sp-act sp-call" href="tel:${esc(ph.dial)}" title="${esc(ph.raw)} anrufen" aria-label="Kunden anrufen: ${esc(ph.raw)}">📞<span class="sp-call-l"> Anrufen</span></a>` : "")(aptPhones(a)[0])}<details class="sp-more"><summary class="sp-act${a.missed ? " missed" : ""}">${a.missed ? "🚪 " : ""}⋯ Mehr</summary><div class="sp-more-menu"><button type="button" class="sp-act" data-sp-sweep="${esc(a.id)}">🧹 Kehr-Zettel</button><button type="button" class="sp-act" data-sp-meas="${esc(a.id)}">📏 Mess-Zettel</button><button type="button" class="sp-act" data-sp-msg="${esc(a.id)}">📲 Termin ansagen</button><button type="button" class="sp-act" data-sp-pool="${esc(a.id)}">🗂 ${pooled ? "Aus Druckpool nehmen" : "In Druckpool legen"}</button><button type="button" class="sp-act${a.missed ? " missed" : ""}" data-sp-miss="${esc(a.id)}">${missLabel}</button><button type="button" class="sp-act" data-sp-move="${esc(a.id)}">⇄ Verschieben</button></div></details></div></div>`;
   }
   function freeTimeIn(day, hour) {
     const used = appointments().filter(a => a.date === day && Number(a.time.slice(0, 2)) === hour).map(a => a.time);
@@ -8421,6 +8427,12 @@
     const kr = c && window.SPKunden ? window.SPKunden.get(c.id) : null;
     el.textContent = (c && c.nr ? `Kd-Nr ${c.nr}` : "") + (kr && kr.waReg ? " · 💬 Anmeldung per WhatsApp (kein Zettel)" : kr && kr.mailReg ? " · 📧 Anmeldung per E-Mail (kein Zettel)" : "");
     const eb = $("spAptEditCustomer"); if (eb) eb.hidden = !kr;
+    const cr = $("spAptCall");
+    if (cr) {
+      const ph = kr ? phoneList(kr.phone).slice(0, 2) : [];
+      cr.innerHTML = ph.map(p => `<a class="sp-mapbtn sp-callbtn" href="tel:${esc(p.dial)}" title="${esc(p.raw)} anrufen">📞 ${esc(p.raw)}</a>`).join("");
+      cr.hidden = !ph.length;
+    }
     const fb = $("spAptFindings");
     if (fb) {
       fb.hidden = !kr || !window.SPMaengel;
@@ -9513,10 +9525,23 @@
     if (skipped) alert(`${skipped} ${skipped === 1 ? "Termin" : "Termine"} von WhatsApp- oder E-Mail-Kunden ${skipped === 1 ? "wurde" : "wurden"} nicht aufgenommen – ${skipped === 1 ? "er geht" : "sie gehen"} über den WhatsApp- bzw. Mail-Pool.`);
   }
   /* ================= Termin per WhatsApp / SMS ansagen ================= */
-  const MSG_TPL_DEFAULT = "Guten Tag,\nich bin {Mitarbeiter}, der Mitarbeiter von {Betrieb}.\nIch komme am {Datum} zwischen {Zeitfenster} Uhr zu Ihnen.\n{Objekte}\n{Anmeldung}\n\nGeplant: {Arbeiten}.\n{Zusatz}\nPasst der Termin nicht? Dann rufen Sie mich bitte an: {Telefon}\nMit freundlichen Grüßen\n{Mitarbeiter}🎩";
-  function msgTemplate() { const t = data().msgTemplate; return typeof t === "string" && t.trim() ? t : MSG_TPL_DEFAULT; }
-  function msgVars(a) {
+  const MSG_TPL_DEFAULT = "{Anrede}\nich bin {Mitarbeiter}, der Mitarbeiter von {Betrieb}.\nIch komme am {Datum} zwischen {Zeitfenster} Uhr zu Ihnen.\n{Objekte}\n{Anmeldung}\n\nGeplant: {Arbeiten}.\n{Zusatz}\nPasst der Termin nicht? Dann rufen Sie mich bitte an: {Telefon}\nMit freundlichen Grüßen\n{Mitarbeiter}🎩";
+  /* ältere gespeicherte Vorlagen: allgemeine Begrüßung in der ersten Zeile durch {Anrede} ersetzen */
+  const withAnrede = (t, re) => { if (t.includes("{Anrede}")) return t; const L = t.split(/\r?\n/); if (re.test(L[0].trim())) { L[0] = "{Anrede}"; return L.join("\n"); } return t; };
+  function msgTemplate() { const t = data().msgTemplate; return typeof t === "string" && t.trim() ? withAnrede(t, /^(guten tag|hallo|moin)\s*,?$/i) : MSG_TPL_DEFAULT; }
+  /* Anrede mit Nachnamen aus der Kundenakte (Herr/Frau/Familie …), sonst aus dem Namen im Termin */
+  function anredeFor(k, a, kind) {
+    const K = window.SPKunden, src = k && (k.name || k.anrede || k.nachname) ? k : { name: (a && a.customer) || "" };
+    if (K && K.salutation) return K.salutation(src, kind);
+    return kind === "mail" ? "Sehr geehrte Kundin, sehr geehrter Kunde," : "Guten Tag,";
+  }
+  function nachnameFor(k, a) {
+    const K = window.SPKunden, src = k && (k.name || k.nachname) ? k : { name: (a && a.customer) || "" };
+    return K && K.lastName ? K.lastName(src) : "";
+  }
+  function msgVars(a, kArg) {
     const st = settings(), u = slipUnit(a), multi = u.length > 1;
+    const kc = kArg !== undefined ? kArg : unitCustomer(a);
     const houseWorks = x => worksText(x).join(", ");
     const unionWorks = []; u.forEach(x => worksText(x).forEach(w => { if (!unionWorks.includes(w)) unionWorks.push(w); }));
     const [h1, h2] = unitHours(u);
@@ -9528,6 +9553,8 @@
       Arbeiten: multi ? unionWorks.join(", ") : worksText(a).join(", "),
       Adresse: multi ? u.map(addrLine).join(" und ") : addrLine(a),
       Name: a.customer || "",
+      Anrede: anredeFor(kc, a, "msg"),
+      Nachname: nachnameFor(kc, a),
       Anmeldung: attemptOf(a) >= 3 ? "Dies ist die 3. und letzte Anmeldung. Nach dem Schornsteinfeger-Handwerksgesetz (SchfHwG, § 1 Abs. 1) sind Sie als Eigentümer verpflichtet, die im Feuerstättenbescheid festgelegten Arbeiten durchführen zu lassen." : attemptOf(a) === 2 ? "Dies ist die 2. Anmeldung." : "",
       Mitarbeiter: st.employeeName || "",
       Betrieb: st.businessName || "",
@@ -9563,12 +9590,42 @@
     d = d.replace(/\D/g, "");
     return d.length >= 9 && d.length <= 15 ? d : "";
   }
+  /* einzelne Nummern aus dem Feld „Telefon“, auch bei mehreren: "02662 12345 / 0171 9876543", "Handy: 0171-123; Tel. 02662/456" */
+  function phoneNums(t) {
+    const pieces = String(t || "").split(/[,;|·\n]|\s(?:oder|und|u\.|bzw\.?)\s|\s\/\s/i).map(x => x.trim()).filter(Boolean);
+    const merged = [];
+    pieces.forEach(x => {
+      const prev = merged[merged.length - 1], dg = x.replace(/\D/g, ""), pd = prev ? prev.replace(/\D/g, "") : "";
+      /* "02662 / 12345": Vorwahl und Rufnummer gehören zusammen */
+      if (prev && /^\d/.test(x.trim()) && !/^[0+]/.test(x.trim()) && /^0/.test(pd) && pd.length <= 6) merged[merged.length - 1] = prev + " / " + x;
+      else if (dg) merged.push(x);
+    });
+    const out = [];
+    merged.forEach(x => (x.match(/\+?[\d(][\d\s\/().\-]{5,}\d/g) || []).forEach(m => { m = m.trim(); if (phoneIntl(m)) out.push(m); }));
+    return out;
+  }
   function phoneParts(raw) {
     const t = String(raw || "");
     const mail = (t.match(/[^\s,;<>()]+@[^\s,;<>()]+\.[^\s,;<>()]+/) || [""])[0];
-    const nums = (t.replace(mail, " ").match(/\+?[\d(][\d\s\/().\-]{5,}\d/g) || []).map(x => x.trim()).filter(x => phoneIntl(x));
+    const nums = phoneNums(t.replace(mail, " "));
     const phone = nums.find(x => /^491[567]/.test(phoneIntl(x))) || nums[0] || "";
     return { phone, mail };
+  }
+  /* alle Telefonnummern aus dem Feld „Telefon“ (Handy zuerst) – zum Anrufen */
+  function phoneList(raw) {
+    const t = String(raw || ""), mail = (t.match(/[^\s,;<>()]+@[^\s,;<>()]+\.[^\s,;<>()]+/) || [""])[0];
+    const nums = phoneNums(t.replace(mail, " "));
+    const out = [];
+    nums.forEach(x => { const i = phoneIntl(x); if (!out.some(o => o.intl === i)) out.push({ raw: x, intl: i, dial: "+" + i, mobile: /^491[567]/.test(i) }); });
+    return out.sort((p, q) => q.mobile - p.mobile);
+  }
+  function aptPhones(a) {
+    const K = window.SPKunden; if (!a || !K) return [];
+    const own = a.kid ? K.get(a.kid) : null;
+    const l = own ? phoneList(own.phone) : [];
+    if (l.length) return l;
+    const uk = unitCustomer(a);
+    return uk ? phoneList(uk.phone) : [];
   }
   /* Kunden, die immer per WhatsApp angemeldet werden: kein Zettel, sondern WhatsApp-Pool */
   const isWaOne = a => { const k = a && a.kid && window.SPKunden ? window.SPKunden.get(a.kid) : null; return !!(k && k.waReg); };
@@ -9643,11 +9700,12 @@
     openMailMsg(id || ids[0], ids);
   }
   const MAIL_SUBJ_DEFAULT = "Terminvorschlag Ihres Schornsteinfegers: {DatumLang}, {Uhrzeitfenster} Uhr";
-  const MAIL_TPL_DEFAULT = "Sehr geehrte Kundin, sehr geehrter Kunde,\n\nals Schornsteinfegergeselle im Auftrag von {Betrieb}, Schornsteinfegermeister, möchte ich Sie darüber informieren, dass bei Ihnen die nächsten Schornsteinfegerarbeiten anstehen.\nGeplant: {Arbeiten}\n\nHiermit schlage ich Ihnen folgenden Termin vor:\n{DatumLang}, {Uhrzeitfenster} Uhr\nAdresse: {Adresse}\n{Objekte}\n\nHinweis: {Hinweis}\n{Anmeldung}\n{Zusatz}\n{Bezahlung}\n\nSollten Sie an diesem Termin verhindert sein, rufen Sie mich bitte an oder antworten Sie einfach auf diese E-Mail – wir vereinbaren gerne einen alternativen Termin. Sie erreichen mich unter {Telefon}.\n\nMit freundlichen Grüßen\n{Mitarbeiter}\n{Betrieb}";
-  function mailTemplate() { const t = data().mailTemplate; return typeof t === "string" && t.trim() ? t : MAIL_TPL_DEFAULT; }
+  const MAIL_TPL_DEFAULT = "{Anrede}\n\nals Schornsteinfegergeselle im Auftrag von {Betrieb}, Schornsteinfegermeister, möchte ich Sie darüber informieren, dass bei Ihnen die nächsten Schornsteinfegerarbeiten anstehen.\nGeplant: {Arbeiten}\n\nHiermit schlage ich Ihnen folgenden Termin vor:\n{DatumLang}, {Uhrzeitfenster} Uhr\nAdresse: {Adresse}\n{Objekte}\n\nHinweis: {Hinweis}\n{Anmeldung}\n{Zusatz}\n{Bezahlung}\n\nSollten Sie an diesem Termin verhindert sein, rufen Sie mich bitte an oder antworten Sie einfach auf diese E-Mail – wir vereinbaren gerne einen alternativen Termin. Sie erreichen mich unter {Telefon}.\n\nMit freundlichen Grüßen\n{Mitarbeiter}\n{Betrieb}";
+  function mailTemplate() { const t = data().mailTemplate; return typeof t === "string" && t.trim() ? withAnrede(t, /^(sehr geehrte kundin, sehr geehrter kunde|sehr geehrte damen und herren|guten tag)\s*,?$/i) : MAIL_TPL_DEFAULT; }
   function mailSubjectTpl() { const t = data().mailSubject; return typeof t === "string" && t.trim() ? t : MAIL_SUBJ_DEFAULT; }
   function mailVars(a) {
-    const v = msgVars(a), pd = proposalData(a, settings()), u = slipUnit(a), multi = u.length > 1;
+    const mk = mailCustomer(a), v = msgVars(a, mk), pd = proposalData(a, settings()), u = slipUnit(a), multi = u.length > 1;
+    v.Anrede = anredeFor(mk, a, "mail");
     v.DatumLang = pd.dateStr;
     v.Uhrzeitfenster = pd.time;
     v.Hinweis = pd.notes || "";
@@ -9867,7 +9925,7 @@
     const canSave = !!k && !pp.phone && !!(window.SPKunden && window.SPKunden.setPhone);
     $("spMsgSaveWrap").hidden = !canSave;
     $("spMsgSavePhone").checked = canSave;
-    const vars = msgVars(a);
+    const vars = msgVars(a, k);
     if (slipUnit(a).length > 1 && msgTemplate() === MSG_TPL_DEFAULT) vars.Arbeiten = "";   // die Arbeiten stehen schon in der Liste der Häuser
     $("spMsgText").value = fillTemplate(msgTemplate(), vars);
     updateMsgState();
