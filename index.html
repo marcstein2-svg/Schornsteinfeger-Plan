@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!--
+  Schornstein Planer – © 2026 Marc-André Stein-Bakowski. Alle Rechte vorbehalten.
+  Kopieren, Verändern, Weitergeben oder Verkaufen – auch in Teilen – nur mit
+  vorheriger schriftlicher Zustimmung. Nutzungsbedingungen: https://www.schornstein-planer.de/#nutzung
+-->
 
 <html lang="de">
 
@@ -1264,6 +1269,7 @@
       padding: 27px 20px;
     }
 
+    .footer-copy { margin-top: 4px; font-size: .78rem; opacity: .75; }
     .footer-inner {
       max-width: 1180px;
       margin: 0 auto;
@@ -2365,6 +2371,13 @@
             data-legal="datenschutz"
           >
             Datenschutz
+          </button>
+
+          <button
+            type="button"
+            data-legal="nutzung"
+          >
+            Nutzungsbedingungen
           </button>
 
           <button
@@ -3499,6 +3512,12 @@
         werden die Rechte Dritter beachtet.
       </p>
 
+      <p>
+        © 2026 Marc-André Stein-Bakowski. Alle Rechte vorbehalten. Was bei der Nutzung
+        erlaubt ist, steht in den
+        <a href="#nutzung" data-legal="nutzung">Nutzungsbedingungen</a>.
+      </p>
+
     </section>
 
   </section>
@@ -4153,6 +4172,124 @@
 
   </section>
 
+  <!-- =====================================================
+       NUTZUNGSBEDINGUNGEN
+  ===================================================== -->
+
+  <section
+    id="nutzungPage"
+    class="page legal-page"
+  >
+
+    <button
+      class="btn btn-light back-button"
+      type="button"
+      data-back-home
+    >
+      ← Zurück zur Startseite
+    </button>
+
+    <section class="card">
+
+      <h1>
+        Nutzungsbedingungen
+      </h1>
+
+      <p>
+        Stand: Dezember 2026
+      </p>
+
+      <h2>
+        1. Anbieter und Urheberrecht
+      </h2>
+
+      <p>
+        Der Schornstein Planer wird von Marc-André Stein-Bakowski bereitgestellt
+        (siehe <a href="#impressum" data-legal="impressum">Impressum</a>).
+      </p>
+
+      <p>
+        © 2026 Marc-André Stein-Bakowski. Alle Rechte vorbehalten.
+      </p>
+
+      <h2>
+        2. Erlaubte Nutzung
+      </h2>
+
+      <p>
+        Die Anwendung darf in den vom Anbieter bereitgestellten Fassungen –
+        der Website www.schornstein-planer.de und vom Anbieter weitergegebenen
+        Programmversionen – für die eigene Arbeit genutzt werden. Mit der Nutzung
+        erkennt der Nutzer diese Bedingungen an.
+      </p>
+
+      <h2>
+        3. Nicht erlaubt
+      </h2>
+
+      <p>
+        Ohne vorherige schriftliche Zustimmung des Anbieters ist es nicht gestattet,
+      </p>
+
+      <ul>
+        <li>den Programmcode, die Gestaltung, Texte, Vorlagen, Grafiken oder das Logo ganz oder teilweise zu kopieren, zu verändern, nachzubauen oder in andere Anwendungen zu übernehmen,</li>
+        <li>die Anwendung oder Teile davon zu verkaufen, zu vermieten, unter eigenem Namen anzubieten oder auf anderen Websites, Servern oder App-Plattformen bereitzustellen,</li>
+        <li>Urheberrechtsvermerke und Schutzhinweise zu entfernen oder zu verändern,</li>
+        <li>den Namen „Schornstein Planer“ oder das Logo für eigene Angebote zu verwenden.</li>
+      </ul>
+
+      <p>
+        Handlungen, die das Gesetz ausdrücklich erlaubt, bleiben davon unberührt.
+      </p>
+
+      <h2>
+        4. Die Daten gehören dem Nutzer
+      </h2>
+
+      <p>
+        Alle eingegebenen Daten – etwa Kunden, Termine, Vorlagen und
+        Arbeitszeiten – gehören dem Nutzer bzw. seinem Betrieb. Sie werden lokal
+        auf dem verwendeten Gerät gespeichert; der Anbieter hat darauf keinen
+        Zugriff. Einzelheiten stehen in der
+        <a href="#datenschutz" data-legal="datenschutz">Datenschutzerklärung</a>.
+      </p>
+
+      <h2>
+        5. Verfügbarkeit und Hinweise
+      </h2>
+
+      <p>
+        Die Anwendung wird ohne Anspruch auf ständige Verfügbarkeit oder auf
+        bestimmte Funktionen bereitgestellt. Es gelten die
+        <a href="#hinweise" data-legal="hinweise">Rechtlichen Hinweise</a>,
+        insbesondere zu Berechnungen, Anmeldezetteln, Quittungen und zur
+        Datensicherung.
+      </p>
+
+      <h2>
+        6. Änderungen
+      </h2>
+
+      <p>
+        Der Anbieter kann die Anwendung und diese Bedingungen weiterentwickeln
+        und ändern. Es gilt die jeweils hier veröffentlichte Fassung.
+      </p>
+
+      <h2>
+        7. Anfragen
+      </h2>
+
+      <p>
+        Wer die Anwendung im eigenen Betrieb einsetzen, anpassen lassen oder
+        weitergeben möchte, meldet sich bitte unter
+        <a href="mailto:kontakt@schornstein-planer.de">kontakt@schornstein-planer.de</a>.
+      </p>
+
+    </section>
+
+  </section>
+
+
 </main>
 
 <!-- TERMINMODAL -->
@@ -4494,7 +4631,7 @@
     <details class="sp-fields" id="spMailTplBox">
       <summary>Vorlage ändern <small>gilt für alle E-Mails</small></summary>
       <div class="sp-fields-body">
-        <p class="sp-muted" style="margin:10px 0 6px;font-size:.82rem">Platzhalter: {Anrede} (z. B. „Sehr geehrter Herr Müller,“) {Nachname} {DatumLang} {Uhrzeitfenster} {Datum} {Zeitfenster} {Arbeiten} {Adresse} {Objekte} (bei mehreren Häusern) {Hinweis} {Name} {Mitarbeiter} {Betrieb} {Telefon} {Zusatz} {Bezahlung} {Anmeldung}. Zeilen mit leerem Platzhalter fallen weg.</p>
+        <p class="sp-muted" style="margin:10px 0 6px;font-size:.82rem">Platzhalter: {Anrede} (z. B. „Sehr geehrter Herr Müller,“) {Nachname} {Liegenschaft} (Straße, Hausnummer, Ort; bei mehreren Häusern stehen sie in {Objekte}) {Liegenschaften} (alle Häuser kurz, z. B. für den Betreff) {DatumLang} {Uhrzeitfenster} {Datum} {Zeitfenster} {Arbeiten} {Adresse} {Objekte} (bei mehreren Häusern) {Hinweis} {Name} {Mitarbeiter} {Betrieb} {Telefon} {Zusatz} {Bezahlung} {Anmeldung}. Zeilen mit leerem Platzhalter fallen weg.</p>
         <div class="field"><label for="spMailTplSubj">Betreff</label><input id="spMailTplSubj" type="text" style="font-size:16px"></div>
         <div class="field" style="margin-top:8px"><label for="spMailTpl">Text</label><textarea id="spMailTpl" rows="10" style="font-size:16px"></textarea></div>
         <div class="sp-btnrow"><button class="btn btn-light" type="button" id="spMailTplSave">Vorlage speichern</button><button class="btn btn-light" type="button" id="spMailTplReset">Standard-Vorlage</button></div>
@@ -4521,7 +4658,7 @@
     <details class="sp-fields" id="spMsgTplBox">
       <summary>Vorlage ändern <small>gilt für alle Nachrichten</small></summary>
       <div class="sp-fields-body">
-        <p class="sp-muted" style="margin:10px 0 6px;font-size:.82rem">Platzhalter: {Anrede} (z. B. „Guten Tag Herr Müller,“) {Nachname} {Datum} {Uhrzeit} {Zeitfenster} {Arbeiten} {Adresse} {Name} {Mitarbeiter} {Betrieb} {Absender} {Telefon} {Zusatz} {Bezahlung} {Anmeldung} {Objekte} (bei mehreren Häusern). Zeilen, in denen ein Platzhalter leer bleibt (z. B. keine Telefonnummer eingetragen), werden weggelassen.</p>
+        <p class="sp-muted" style="margin:10px 0 6px;font-size:.82rem">Platzhalter: {Anrede} (z. B. „Guten Tag Herr Müller,“) {Nachname} {Liegenschaft} (Straße, Hausnummer, Ort; bei mehreren Häusern stehen sie in {Objekte}) {Liegenschaften} {Datum} {Uhrzeit} {Zeitfenster} {Arbeiten} {Adresse} {Name} {Mitarbeiter} {Betrieb} {Absender} {Telefon} {Zusatz} {Bezahlung} {Anmeldung} {Objekte} (bei mehreren Häusern). Zeilen, in denen ein Platzhalter leer bleibt (z. B. keine Telefonnummer eingetragen), werden weggelassen.</p>
         <textarea id="spMsgTpl" rows="8" style="font-size:16px"></textarea>
         <div class="sp-btnrow"><button class="btn btn-light" type="button" id="spMsgTplSave">Vorlage speichern</button><button class="btn btn-light" type="button" id="spMsgTplReset">Standard-Vorlage</button></div>
       </div>
@@ -4628,6 +4765,10 @@
         Digitale Arbeitsplanung für das Schornsteinfeger-Handwerk
       </div>
 
+      <div class="footer-copy">
+        © 2026 Marc-André Stein-Bakowski · Alle Rechte vorbehalten
+      </div>
+
       <!-- SPENDENBUTTON -->
 
       <a
@@ -4656,6 +4797,13 @@
         data-legal="datenschutz"
       >
         Datenschutz
+      </button>
+
+      <button
+        type="button"
+        data-legal="nutzung"
+      >
+        Nutzungsbedingungen
       </button>
 
       <button
@@ -5100,6 +5248,7 @@
     if (
       hash === "impressum" ||
       hash === "datenschutz" ||
+      hash === "nutzung" ||
       hash === "hinweise"
     ) {
 
@@ -9525,10 +9674,36 @@
     if (skipped) alert(`${skipped} ${skipped === 1 ? "Termin" : "Termine"} von WhatsApp- oder E-Mail-Kunden ${skipped === 1 ? "wurde" : "wurden"} nicht aufgenommen – ${skipped === 1 ? "er geht" : "sie gehen"} über den WhatsApp- bzw. Mail-Pool.`);
   }
   /* ================= Termin per WhatsApp / SMS ansagen ================= */
-  const MSG_TPL_DEFAULT = "{Anrede}\nich bin {Mitarbeiter}, der Mitarbeiter von {Betrieb}.\nIch komme am {Datum} zwischen {Zeitfenster} Uhr zu Ihnen.\n{Objekte}\n{Anmeldung}\n\nGeplant: {Arbeiten}.\n{Zusatz}\nPasst der Termin nicht? Dann rufen Sie mich bitte an: {Telefon}\nMit freundlichen Grüßen\n{Mitarbeiter}🎩";
+  const MSG_TPL_DEFAULT = "{Anrede}\nich bin {Mitarbeiter}, der Mitarbeiter von {Betrieb}.\nIch komme am {Datum} zwischen {Zeitfenster} Uhr zu Ihnen.\nLiegenschaft: {Liegenschaft}\n{Objekte}\n{Anmeldung}\n\nGeplant: {Arbeiten}.\n{Zusatz}\nPasst der Termin nicht? Dann rufen Sie mich bitte an: {Telefon}\nMit freundlichen Grüßen\n{Mitarbeiter}🎩";
   /* ältere gespeicherte Vorlagen: allgemeine Begrüßung in der ersten Zeile durch {Anrede} ersetzen */
   const withAnrede = (t, re) => { if (t.includes("{Anrede}")) return t; const L = t.split(/\r?\n/); if (re.test(L[0].trim())) { L[0] = "{Anrede}"; return L.join("\n"); } return t; };
-  function msgTemplate() { const t = data().msgTemplate; return typeof t === "string" && t.trim() ? withAnrede(t, /^(guten tag|hallo|moin)\s*,?$/i) : MSG_TPL_DEFAULT; }
+  /* ältere gespeicherte Vorlagen ohne Adresse: Zeile „Liegenschaft“ nach der Zeile mit Datum/Uhrzeit einfügen */
+  const withLiegenschaft = t => {
+    if (/\{(Liegenschaft|Liegenschaften|Adresse)\}/.test(t)) return t;
+    const L = t.split(/\r?\n/);
+    let i = L.findIndex(l => /\{(Zeitfenster|Uhrzeitfenster|Uhrzeit|DatumLang|Datum)\}/.test(l));
+    if (i < 0) i = 0;
+    L.splice(i + 1, 0, "Liegenschaft: {Liegenschaft}");
+    return L.join("\n");
+  };
+  function msgTemplate() { const t = data().msgTemplate; return typeof t === "string" && t.trim() ? withLiegenschaft(withAnrede(t, /^(guten tag|hallo|moin)\s*,?$/i)) : MSG_TPL_DEFAULT; }
+  /* "Hofstraße 1, 1a und 1b, 57614 Wahlrod" – alle Häuser kurz in einer Zeile (für den Betreff) */
+  function liegenschaftenKurz(u) {
+    const ort = x => [x.zip, x.city].filter(Boolean).join(" ");
+    const list = u.filter(x => x.street || x.city);
+    if (!list.length) return "";
+    if (list.length === 1 || !list.every(x => ort(x) === ort(list[0]))) return list.map(addrLine).join(" und ");
+    const parts = [];
+    list.forEach(x => {
+      const st = (x.street || "").trim(), hn = (x.house || "").trim();
+      const prev = parts[parts.length - 1];
+      if (prev && prev.st === st) prev.hn.push(hn); else parts.push({ st, hn: [hn] });
+    });
+    const andList = l => l.length > 1 ? l.slice(0, -1).join(", ") + " und " + l[l.length - 1] : (l[0] || "");
+    const txt = parts.map(q => (q.st + " " + andList(q.hn.filter(Boolean))).trim());
+    const joined = txt.length > 1 ? txt.slice(0, -1).join(", ") + " und " + txt[txt.length - 1] : txt[0];
+    return [joined, ort(list[0])].filter(Boolean).join(", ");
+  }
   /* Anrede mit Nachnamen aus der Kundenakte (Herr/Frau/Familie …), sonst aus dem Namen im Termin */
   function anredeFor(k, a, kind) {
     const K = window.SPKunden, src = k && (k.name || k.anrede || k.nachname) ? k : { name: (a && a.customer) || "" };
@@ -9552,6 +9727,8 @@
       Zeitfenster: multi ? `${h1}-${h2}` : (h => Number.isFinite(h) ? `${h}-${h + 1}` : a.time)(Number(String(a.time).slice(0, 2))),
       Arbeiten: multi ? unionWorks.join(", ") : worksText(a).join(", "),
       Adresse: multi ? u.map(addrLine).join(" und ") : addrLine(a),
+      Liegenschaft: multi ? "" : addrLine(a),
+      Liegenschaften: liegenschaftenKurz(u),
       Name: a.customer || "",
       Anrede: anredeFor(kc, a, "msg"),
       Nachname: nachnameFor(kc, a),
@@ -9699,10 +9876,11 @@
     closeMailPool();
     openMailMsg(id || ids[0], ids);
   }
-  const MAIL_SUBJ_DEFAULT = "Terminvorschlag Ihres Schornsteinfegers: {DatumLang}, {Uhrzeitfenster} Uhr";
-  const MAIL_TPL_DEFAULT = "{Anrede}\n\nals Schornsteinfegergeselle im Auftrag von {Betrieb}, Schornsteinfegermeister, möchte ich Sie darüber informieren, dass bei Ihnen die nächsten Schornsteinfegerarbeiten anstehen.\nGeplant: {Arbeiten}\n\nHiermit schlage ich Ihnen folgenden Termin vor:\n{DatumLang}, {Uhrzeitfenster} Uhr\nAdresse: {Adresse}\n{Objekte}\n\nHinweis: {Hinweis}\n{Anmeldung}\n{Zusatz}\n{Bezahlung}\n\nSollten Sie an diesem Termin verhindert sein, rufen Sie mich bitte an oder antworten Sie einfach auf diese E-Mail – wir vereinbaren gerne einen alternativen Termin. Sie erreichen mich unter {Telefon}.\n\nMit freundlichen Grüßen\n{Mitarbeiter}\n{Betrieb}";
-  function mailTemplate() { const t = data().mailTemplate; return typeof t === "string" && t.trim() ? withAnrede(t, /^(sehr geehrte kundin, sehr geehrter kunde|sehr geehrte damen und herren|guten tag)\s*,?$/i) : MAIL_TPL_DEFAULT; }
-  function mailSubjectTpl() { const t = data().mailSubject; return typeof t === "string" && t.trim() ? t : MAIL_SUBJ_DEFAULT; }
+  const MAIL_SUBJ_DEFAULT = "Terminvorschlag Ihres Schornsteinfegers: {DatumLang}, {Uhrzeitfenster} Uhr – {Liegenschaften}";
+  const MAIL_SUBJ_OLD = "Terminvorschlag Ihres Schornsteinfegers: {DatumLang}, {Uhrzeitfenster} Uhr";
+  const MAIL_TPL_DEFAULT = "{Anrede}\n\nals Schornsteinfegergeselle im Auftrag von {Betrieb}, Schornsteinfegermeister, möchte ich Sie darüber informieren, dass bei Ihnen die nächsten Schornsteinfegerarbeiten anstehen.\nGeplant: {Arbeiten}\n\nHiermit schlage ich Ihnen folgenden Termin vor:\n{DatumLang}, {Uhrzeitfenster} Uhr\nLiegenschaft: {Liegenschaft}\n{Objekte}\n\nHinweis: {Hinweis}\n{Anmeldung}\n{Zusatz}\n{Bezahlung}\n\nSollten Sie an diesem Termin verhindert sein, rufen Sie mich bitte an oder antworten Sie einfach auf diese E-Mail – wir vereinbaren gerne einen alternativen Termin. Sie erreichen mich unter {Telefon}.\n\nMit freundlichen Grüßen\n{Mitarbeiter}\n{Betrieb}";
+  function mailTemplate() { const t = data().mailTemplate; return typeof t === "string" && t.trim() ? withLiegenschaft(withAnrede(t, /^(sehr geehrte kundin, sehr geehrter kunde|sehr geehrte damen und herren|guten tag)\s*,?$/i)) : MAIL_TPL_DEFAULT; }
+  function mailSubjectTpl() { const t = data().mailSubject; return typeof t === "string" && t.trim() && t.trim() !== MAIL_SUBJ_OLD ? t : MAIL_SUBJ_DEFAULT; }
   function mailVars(a) {
     const mk = mailCustomer(a), v = msgVars(a, mk), pd = proposalData(a, settings()), u = slipUnit(a), multi = u.length > 1;
     v.Anrede = anredeFor(mk, a, "mail");
@@ -9961,7 +10139,7 @@
     let url;
     if (kind === "wa") url = "https://wa.me/" + intl + "?text=" + encodeURIComponent(text);
     else if (kind === "sms") url = "sms:+" + intl + "?&body=" + encodeURIComponent(text);
-    else url = "mailto:" + moduleState.msgMail + "?subject=" + encodeURIComponent("Terminankündigung Schornsteinfeger am " + shortDate(a.date)) + "&body=" + encodeURIComponent(text);
+    else url = "mailto:" + moduleState.msgMail + "?subject=" + encodeURIComponent("Terminankündigung Schornsteinfeger am " + shortDate(a.date) + (liegenschaftenKurz(slipUnit(a)) ? " – " + liegenschaftenKurz(slipUnit(a)) : "")) + "&body=" + encodeURIComponent(text);
     markAnnounced(a.id, kind);
     updateMsgState();
     if (kind === "wa") window.open(url, "_blank");
