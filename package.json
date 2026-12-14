@@ -1,0 +1,38 @@
+{
+  "name": "schornstein-planer",
+  "version": "1.0.0",
+  "description": "Schornstein-Planer für Windows",
+  "author": "Marc-André Stein-Bakowski",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "*",
+    "electron-builder": "*"
+  },
+  "build": {
+    "appId": "de.schornsteinfeger.planer",
+    "productName": "Schornstein-Planer",
+    "copyright": "© 2026 Marc-André Stein-Bakowski. Alle Rechte vorbehalten.",
+    "files": [
+      "**/*",
+      "!node_modules/.cache/**",
+      "!dist/**",
+      "!_alte_Version*/**"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

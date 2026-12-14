@@ -1,0 +1,17 @@
+Schornstein Planer
+Copyright © 2026 Marc-André Stein-Bakowski. Alle Rechte vorbehalten.
+
+Dieser Quellcode ist nicht frei verfügbar. Er darf ohne vorherige schriftliche
+Zustimmung des Rechteinhabers weder ganz noch in Teilen kopiert, verändert,
+weitergegeben, veröffentlicht, verkauft, vermietet oder in andere Anwendungen
+übernommen werden.
+
+Dass der Code auf GitHub eingesehen werden kann, räumt keine Nutzungsrechte ein –
+abgesehen von dem, was die GitHub-Nutzungsbedingungen für öffentliche
+Repositories zwingend vorsehen (Ansehen und Forken auf GitHub).
+
+Nutzungsbedingungen: https://www.schornstein-planer.de/#nutzung
+Kontakt: kontakt@schornstein-planer.de
+
+All rights reserved. No license is granted to copy, modify, distribute or sell
+this software or any part of it.
