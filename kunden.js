@@ -427,6 +427,8 @@
       zip: String(k.zip || ""),
       city: String(k.city || ""),
       phone: String(k.phone || ""),
+      anrede: ANREDE_KEYS.indexOf(k.anrede) > 0 ? k.anrede : "",
+      nachname: String(k.nachname || "").replace(/\s+/g, " ").trim().slice(0, 60),
       waReg: k.waReg === true || k.waReg === "true",
       email: String(k.email || "").trim() || ((String(k.phone || "").match(/[^\s,;<>()]+@[^\s,;<>()]+\.[^\s,;<>()]+/) || [""])[0]),
       mailReg: (k.mailReg === true || k.mailReg === "true") && !(k.waReg === true || k.waReg === "true"),
@@ -448,6 +450,60 @@
       updated: k.updated || new Date().toISOString()
     };
   }
+
+  /* ---------- Anrede für WhatsApp, SMS und E-Mail ---------- */
+  var ANREDEN = [
+    ["", "automatisch aus dem Namen"],
+    ["herr", "Herr"],
+    ["frau", "Frau"],
+    ["familie", "Familie"],
+    ["eheleute", "Frau und Herr"],
+    ["divers", "Neutral – Vor- und Nachname"],
+    ["firma", "Firma / Verwaltung"]
+  ];
+  var ANREDE_KEYS = ANREDEN.map(function (a) { return a[0]; });
+  /* "Herr Dr. Hans Müller", "Müller, Hans", "Familie von der Heide" … -> Anrede, Vorname, Nachname */
+  function splitName(raw) {
+    var s = String(raw || "").replace(/\s+/g, " ").trim(), key = "", m;
+    if (!s) return { key: "", first: "", last: "" };
+    if (/\b(gmbh|kg|ag|ohg|gbr|ug|e\.\s?v|weg|hausverwaltung|verwaltung|gemeinde|verbandsgemeinde|kirchengemeinde|stadtwerke|firma|genossenschaft)\b|^fa\.\s/i.test(s)) return { key: "firma", first: "", last: s };
+    if ((m = s.match(/^(herrn?|hr\.?)\s*(und|u\.|&)\s*(frau|fr\.?)\s+/i)) || (m = s.match(/^(frau|fr\.?)\s*(und|u\.|&)\s*(herrn?|hr\.?)\s+/i)) || (m = s.match(/^(eheleute|ehel\.)\s+/i))) key = "eheleute";
+    else if ((m = s.match(/^(familie|fam\.)\s*/i))) key = "familie";
+    else if ((m = s.match(/^(herrn?|hr\.)\s+/i))) key = "herr";
+    else if ((m = s.match(/^(frau|fr\.)\s+/i))) key = "frau";
+    if (m) s = s.slice(m[0].length).trim();
+    var first = "", last = "";
+    if (s.indexOf(",") > 0) {
+      last = s.split(",")[0].trim();
+      first = s.split(",").slice(1).join(" ").trim();
+    } else {
+      if (!key && /\s(und|u\.|&)\s/i.test(s)) key = "eheleute";
+      var w = s.split(" "), title = [];
+      while (w.length > 1 && /^(dr\.?|prof\.?|dr\.-ing\.?)$/i.test(w[0])) title.push(w.shift());
+      var i = w.length - 1;
+      while (i > 0 && /^(von|van|de|der|den|zu|zum|zur|vom|ten|ter|du|di|da|le|la|del)$/i.test(w[i - 1])) i--;
+      last = w.slice(i).join(" ");
+      first = w.slice(0, i).join(" ");
+      if (title.length) last = title.join(" ") + " " + last;
+    }
+    return { key: key, first: first, last: last };
+  }
+  /* kind: "msg" (WhatsApp/SMS) oder "mail" */
+  function salutation(k, kind) {
+    var mail = kind === "mail";
+    var generic = mail ? "Sehr geehrte Kundin, sehr geehrter Kunde," : "Guten Tag,";
+    if (!k) return generic;
+    var sp = splitName(k.name), key = k.anrede || sp.key, last = String(k.nachname || "").trim() || sp.last;
+    var full = ((sp.first && !/\s(und|u\.|&)\s/i.test(sp.first) ? sp.first + " " : "") + last).trim();
+    if (key === "firma") return mail ? "Sehr geehrte Damen und Herren," : "Guten Tag,";
+    if (!last) return generic;
+    if (key === "herr") return (mail ? "Sehr geehrter Herr " : "Guten Tag Herr ") + last + ",";
+    if (key === "frau") return (mail ? "Sehr geehrte Frau " : "Guten Tag Frau ") + last + ",";
+    if (key === "familie") return (mail ? "Sehr geehrte Familie " : "Guten Tag Familie ") + last + ",";
+    if (key === "eheleute") return mail ? "Sehr geehrte Frau " + last + ", sehr geehrter Herr " + last + "," : "Guten Tag Frau und Herr " + last + ",";
+    return "Guten Tag " + full + ",";
+  }
+  function lastNameOf(k) { return k ? String(k.nachname || "").trim() || splitName(k.name).last : ""; }
 
   function load() {
     try {
@@ -1455,6 +1511,11 @@
         : "<div></div>") +
       '<div class="field wide"><label for="kvName">Name (Eigentümer)</label>' +
       '<input id="kvName" type="text" placeholder="Vor- und Nachname" autocomplete="off"></div>' +
+      '<div class="field"><label for="kvAnrede">Anrede</label><select id="kvAnrede">' +
+      ANREDEN.map(function (a) { return '<option value="' + a[0] + '">' + E(a[1]) + "</option>"; }).join("") +
+      "</select></div>" +
+      '<div class="field"><label for="kvNach">Nachname für die Anrede</label><input id="kvNach" type="text" autocomplete="off" maxlength="60"></div>' +
+      '<div class="field wide"><p class="kv-hint" id="kvAnredePrev" style="margin-top:-4px"></p></div>' +
       '<div class="field"><label for="kvStreet">Straße</label><input id="kvStreet" type="text" autocomplete="off"></div>' +
       '<div class="field"><label for="kvHouse">Hausnummer</label><input id="kvHouse" type="text" autocomplete="off"></div>' +
       '<div class="field"><label for="kvZip">PLZ</label><input id="kvZip" type="text" inputmode="numeric" autocomplete="off"></div>' +
@@ -1539,6 +1600,17 @@
       });
     }
     f("kvName").value = k ? k.name : "";
+    f("kvAnrede").value = k ? k.anrede || "" : "";
+    f("kvNach").value = k ? k.nachname || "" : "";
+    var anredePrev = function () {
+      var t = { name: f("kvName").value, anrede: f("kvAnrede").value, nachname: f("kvNach").value };
+      var g = splitName(t.name);
+      f("kvNach").placeholder = g.last ? "aus dem Namen: " + g.last : "z. B. Müller";
+      var auto = !t.anrede && g.key ? " (erkannt: " + ANREDEN[ANREDE_KEYS.indexOf(g.key)][1] + ")" : "";
+      f("kvAnredePrev").innerHTML = "So wird angeschrieben" + E(auto) + ": WhatsApp/SMS „<strong>" + E(salutation(t, "msg")) + "</strong>“ · E-Mail „<strong>" + E(salutation(t, "mail")) + "</strong>“";
+    };
+    ["kvName", "kvAnrede", "kvNach"].forEach(function (id) { f(id).oninput = anredePrev; f(id).onchange = anredePrev; });
+    anredePrev();
     f("kvStreet").value = k ? k.street : "";
     f("kvHouse").value = k ? k.house : "";
     f("kvZip").value = k ? k.zip : "";
@@ -1913,6 +1985,8 @@
           zip: f("kvZip").value.trim(),
           city: f("kvCity").value.trim(),
           phone: f("kvPhone").value.trim(),
+          anrede: f("kvAnrede").value,
+          nachname: f("kvNach").value.replace(/\s+/g, " ").trim().slice(0, 60),
           waReg: f("kvWa").checked,
           email: f("kvEmail").value.trim(),
           mailReg: f("kvMail").checked && !f("kvWa").checked,
@@ -2760,6 +2834,9 @@
       return kunden.slice().sort(custCmp);
     },
     get: byId,
+    salutation: salutation,
+    lastName: lastNameOf,
+    splitName: splitName,
     cycleWorks: CYC_WORKS,
     undoCycle: undoCycle,
     /* Kunden-Bearbeitung von außen öffnen (z. B. aus einem Termin); onSaved(rec) nach dem Speichern */
