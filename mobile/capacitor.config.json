@@ -1,0 +1,19 @@
+{
+  "appId": "de.schornsteinfeger.planer",
+  "appName": "Schornstein Planer",
+  "webDir": "www",
+  "backgroundColor": "#20252b",
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#20252b"
+  },
+  "android": {
+    "backgroundColor": "#20252b"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DARK"
+    }
+  }
+}

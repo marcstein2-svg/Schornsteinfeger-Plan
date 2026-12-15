@@ -1,0 +1,80 @@
+/*
+ * Passt die von Capacitor erzeugten Projekte für iPhone/iPad und Android an.
+ * Aufruf (in Codemagic):  node scripts/patch-native.cjs android [--release]
+ *                         node scripts/patch-native.cjs ios
+ * Versionsnummer: aus package.json ("version"), Build-Nummer: Umgebungsvariable BUILD_NUMBER (Codemagic).
+ */
+const fs = require("fs");
+const path = require("path");
+
+const MOBILE = path.resolve(__dirname, "..");
+const pkg = JSON.parse(fs.readFileSync(path.join(MOBILE, "package.json"), "utf8"));
+const VERSION = pkg.version || "1.0.0";
+const BUILD = String(parseInt(process.env.BUILD_NUMBER || "1", 10) || 1);
+const LOCATION_TEXT = "Wenn du beim Kunden vor dem Haus stehst, kannst du den Standort übernehmen. Er wird nur auf deinem Gerät gespeichert und für die Routenplanung genutzt.";
+
+const target = process.argv[2];
+const release = process.argv.includes("--release");
+
+function edit(file, fn) {
+  const before = fs.readFileSync(file, "utf8");
+  const after = fn(before);
+  if (after !== before) fs.writeFileSync(file, after);
+  return after !== before;
+}
+
+if (target === "android") {
+  const gradle = path.join(MOBILE, "android", "app", "build.gradle");
+  edit(gradle, s => {
+    s = s.replace(/versionCode(\s*=?\s*)\d+/, (m, sep) => "versionCode" + sep + BUILD);
+    s = s.replace(/versionName(\s*=?\s*)"[^"]*"/, (m, sep) => "versionName" + sep + '"' + VERSION + '"');
+    if (release && !s.includes("CM_KEYSTORE_PATH")) {
+      // Signieren mit dem Upload-Schlüssel aus Codemagic (Umgebungsvariablen CM_KEYSTORE_*)
+      s = s.replace(/android\s*\{/, m => m + `
+    signingConfigs {
+        release {
+            if (System.getenv("CM_KEYSTORE_PATH")) {
+                storeFile file(System.getenv("CM_KEYSTORE_PATH"))
+                storePassword System.getenv("CM_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("CM_KEY_ALIAS")
+                keyPassword System.getenv("CM_KEY_PASSWORD")
+            }
+        }
+    }`);
+      const bt = s.indexOf("buildTypes");
+      if (bt < 0) throw new Error("build.gradle: buildTypes nicht gefunden");
+      const rel = s.indexOf("release", bt);
+      const brace = s.indexOf("{", rel);
+      s = s.slice(0, brace + 1) + "\n            signingConfig signingConfigs.release" + s.slice(brace + 1);
+    }
+    return s;
+  });
+
+  const manifest = path.join(MOBILE, "android", "app", "src", "main", "AndroidManifest.xml");
+  edit(manifest, s => {
+    for (const perm of ["android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"]) {
+      if (!s.includes(perm)) s = s.replace(/<\/manifest>\s*$/, `    <uses-permission android:name="${perm}" />\n</manifest>\n`);
+    }
+    return s;
+  });
+  console.log(`Android angepasst: Version ${VERSION} (${BUILD})${release ? ", Release-Signatur" : ""}, Standort-Berechtigung`);
+} else if (target === "ios") {
+  const plist = path.join(MOBILE, "ios", "App", "App", "Info.plist");
+  edit(plist, s => {
+    if (s.includes("NSLocationWhenInUseUsageDescription")) return s;
+    const i = s.lastIndexOf("</dict>");
+    if (i < 0) throw new Error("Info.plist: </dict> nicht gefunden");
+    return s.slice(0, i) +
+      "\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>" + LOCATION_TEXT + "</string>\n" +
+      s.slice(i);
+  });
+
+  const pbx = path.join(MOBILE, "ios", "App", "App.xcodeproj", "project.pbxproj");
+  edit(pbx, s => s
+    .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, "CURRENT_PROJECT_VERSION = " + BUILD + ";")
+    .replace(/MARKETING_VERSION = [^;]+;/g, "MARKETING_VERSION = " + VERSION + ";"));
+  console.log(`iOS angepasst: Version ${VERSION} (${BUILD}), Standort-Hinweis`);
+} else {
+  console.error("Bitte 'android' oder 'ios' angeben.");
+  process.exit(1);
+}

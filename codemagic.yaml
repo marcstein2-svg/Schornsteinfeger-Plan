@@ -1,0 +1,141 @@
+# Schornstein Planer – Apps für Android und iPhone/iPad, gebaut in der Cloud von Codemagic (codemagic.io).
+# Die App-Dateien liegen im Ordner "mobile". Die Website selbst bleibt unverändert.
+#
+#   android-test   Android-Test-App (APK) zum direkten Installieren – braucht KEIN Google-Konto
+#   ios-check      Prüft, ob die iPhone-App baut (ohne Apple-Konto, nicht installierbar)
+#   android-play   Android für Google Play (AAB, signiert) – braucht den Upload-Schlüssel in Codemagic
+#   ios-testflight iPhone-App zu TestFlight / App Store Connect – braucht das Apple-Developer-Konto
+#
+# Alle Workflows starten nur von Hand (Codemagic → Start new build).
+
+definitions:
+  prepare: &prepare
+    name: Abhängigkeiten installieren
+    script: |
+      cd mobile
+      npm install --no-audit --no-fund
+  web: &web
+    name: Web-Dateien der App zusammenstellen
+    script: |
+      cd mobile
+      npm run build:www
+
+workflows:
+  android-test:
+    name: Android – Test-App (APK)
+    instance_type: linux_x2
+    max_build_duration: 45
+    environment:
+      node: 22
+      java: 21
+    scripts:
+      - *prepare
+      - *web
+      - name: Android-Projekt erzeugen
+        script: |
+          cd mobile
+          npx cap add android
+          npx capacitor-assets generate --android --assetPath assets --iconBackgroundColor "#C79A42" --iconBackgroundColorDark "#C79A42" --splashBackgroundColor "#20252B" --splashBackgroundColorDark "#20252B"
+          node scripts/patch-native.cjs android
+          npx cap sync android
+      - name: APK bauen
+        script: |
+          cd mobile/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          mkdir -p ../../build-ausgabe
+          cp app/build/outputs/apk/debug/app-debug.apk "../../build-ausgabe/Schornstein-Planer_Test_$BUILD_NUMBER.apk"
+    artifacts:
+      - build-ausgabe/*.apk
+
+  ios-check:
+    name: iPhone – Test-Build (ohne Apple-Konto)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      node: 22
+      xcode: latest
+    scripts:
+      - *prepare
+      - *web
+      - name: iPhone-Projekt erzeugen
+        script: |
+          cd mobile
+          npx cap add ios
+          npx capacitor-assets generate --ios --assetPath assets --iconBackgroundColor "#C79A42" --splashBackgroundColor "#20252B" --splashBackgroundColorDark "#20252B"
+          node scripts/patch-native.cjs ios
+          npx cap sync ios
+      - name: Für den Simulator bauen (ohne Signatur)
+        script: |
+          xcodebuild -project mobile/ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+
+  android-play:
+    name: Android – Google Play (AAB)
+    instance_type: linux_x2
+    max_build_duration: 45
+    environment:
+      node: 22
+      java: 21
+      android_signing:
+        - schornstein_upload_key      # Name des Schlüssels in Codemagic (Team settings → Code signing identities)
+    scripts:
+      - *prepare
+      - *web
+      - name: Android-Projekt erzeugen
+        script: |
+          cd mobile
+          npx cap add android
+          npx capacitor-assets generate --android --assetPath assets --iconBackgroundColor "#C79A42" --iconBackgroundColorDark "#C79A42" --splashBackgroundColor "#20252B" --splashBackgroundColorDark "#20252B"
+          node scripts/patch-native.cjs android --release
+          npx cap sync android
+      - name: AAB bauen und signieren
+        script: |
+          cd mobile/android
+          chmod +x gradlew
+          ./gradlew bundleRelease
+          mkdir -p ../../build-ausgabe
+          cp app/build/outputs/bundle/release/app-release.aab "../../build-ausgabe/Schornstein-Planer_$BUILD_NUMBER.aab"
+    artifacts:
+      - build-ausgabe/*.aab
+    # Die ERSTE Version muss in der Google Play Console von Hand hochgeladen werden.
+    # Danach kann Codemagic automatisch hochladen – dafür diese Zeilen aktivieren:
+    # publishing:
+    #   google_play:
+    #     credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+    #     track: internal
+    #     submit_as_draft: true
+
+  ios-testflight:
+    name: iPhone – TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Schornstein Planer API   # genau so muss der API-Schlüssel in Codemagic heißen
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: de.schornsteinfeger.planer
+    scripts:
+      - *prepare
+      - *web
+      - name: iPhone-Projekt erzeugen
+        script: |
+          cd mobile
+          npx cap add ios
+          npx capacitor-assets generate --ios --assetPath assets --iconBackgroundColor "#C79A42" --splashBackgroundColor "#20252B" --splashBackgroundColorDark "#20252B"
+          node scripts/patch-native.cjs ios
+          npx cap sync ios
+      - name: Signatur einrichten
+        script: xcode-project use-profiles --project "mobile/ios/App/App.xcodeproj"
+      - name: iPhone-App bauen (IPA)
+        script: xcode-project build-ipa --project "mobile/ios/App/App.xcodeproj" --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false   # erst einmal nur hochladen; in TestFlight für dich selbst testen
