@@ -162,30 +162,103 @@ function init(C) {
     return errCode(err) === "OS-PLUG-CLDR-0020" || /denied|verweigert|permission/i.test(String((err && err.message) || err || ""));
   }
 
+  /* Kalender auswählen: Fenster mit allen Kalendern des Handys, der zuletzt gewählte ist vorausgewählt */
+  var CAL_CHOICE_KEY = "sp_app_kalender_wahl_v1";
+  function lastChoice() { try { return JSON.parse(localStorage.getItem(CAL_CHOICE_KEY) || "null"); } catch (e) { return null; } }
+  function saveChoice(c) { try { localStorage.setItem(CAL_CHOICE_KEY, JSON.stringify(c)); } catch (e) {} }
+  var READ_ONLY_NAMES = /geburtstag|feiertag|birthday|holiday|siri|gefundene|found in|wochennummer|week number/i;
+  var openModal = null;   // zum Schließen per Zurück-Taste (Android)
+
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  function pickCalendar(calendars, count) {
+    return new Promise(function (resolve) {
+      var last = lastChoice();
+      var sel = calendars.filter(function (c) { return last && c.id === last.id; })[0] ||
+                calendars.filter(function (c) { return last && (c.displayName || c.name) === last.name; })[0] ||
+                calendars.filter(function (c) { return c.isPrimary; })[0] || calendars[0];
+      var wrap = document.createElement("div");
+      wrap.className = "sp-cal-wrap";
+      wrap.innerHTML =
+        '<div class="sp-cal-box" role="dialog" aria-modal="true" aria-labelledby="spCalT">' +
+          '<div class="sp-cal-h" id="spCalT">In welchen Kalender?</div>' +
+          '<div class="sp-cal-sub">' + (count === 1 ? "1 Termin" : count + " Termine") + ' eintragen in:</div>' +
+          '<div class="sp-cal-list">' + calendars.map(function (c, i) {
+            return '<label class="sp-cal-item"><input type="radio" name="spCal" value="' + i + '"' + (c === sel ? " checked" : "") + '>' +
+                   '<span>' + esc(c.displayName || c.name) + (c.isPrimary ? ' <small>Standard</small>' : "") + '</span></label>';
+          }).join("") + '</div>' +
+          '<div class="sp-cal-btns"><button type="button" class="sp-cal-cancel">Abbrechen</button><button type="button" class="sp-cal-ok">Eintragen</button></div>' +
+        '</div>';
+      function close(result) {
+        openModal = null;
+        wrap.remove();
+        resolve(result);
+      }
+      wrap.addEventListener("click", function (e) { if (e.target === wrap) close(null); });
+      wrap.querySelector(".sp-cal-cancel").onclick = function () { close(null); };
+      wrap.querySelector(".sp-cal-ok").onclick = function () {
+        var r = wrap.querySelector('input[name="spCal"]:checked');
+        close(r ? calendars[+r.value] : null);
+      };
+      openModal = function () { close(null); };
+      document.body.appendChild(wrap);
+      var checked = wrap.querySelector("input:checked");
+      if (checked) checked.closest(".sp-cal-item").scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  async function chooseCalendar(count) {
+    var list = null;
+    try {
+      var res = await call("Calendar", "listCalendars", {});
+      list = (res && res.calendars) || [];
+    } catch (err) {
+      if (!isDenied(err)) console.warn("Kalender-Liste:", err);
+      var ok = confirm("Ohne vollen Kalenderzugriff kann die App deine Kalender nicht anzeigen.\n\n" +
+        "Die Termine in deinen Standardkalender eintragen?\n\n(Den Zugriff kannst du in den Einstellungen des Handys unter „Schornstein Planer“ → Kalender auf „Vollzugriff“ stellen.)");
+      return ok ? { id: "", name: "Standardkalender" } : null;
+    }
+    var usable = list.filter(function (c) { return !READ_ONLY_NAMES.test(c.displayName || c.name || ""); });
+    if (!usable.length) usable = list;
+    if (!usable.length) return { id: "", name: "Standardkalender" };
+    var c = await pickCalendar(usable, count);
+    if (!c) return null;
+    var choice = { id: c.id, name: c.displayName || c.name };
+    saveChoice(choice);
+    return choice;
+  }
+
   async function addToCalendar(text, blob, name) {
     var events = parseIcs(text);
     if (!events.length) { alert("In der Datei wurden keine Termine gefunden."); return; }
-    var map = calMap(), added = 0, updated = 0, same = 0, leftOld = 0;
 
-    if (events.length === 1 && map[events[0].uid] && map[events[0].uid].sig === calSig(events[0])) {
-      if (!confirm("Dieser Termin steht schon in deinem Kalender.\n\nTrotzdem noch einmal eintragen?")) return;
+    var cal = await chooseCalendar(events.length);
+    if (!cal) return;                                    // abgebrochen
+
+    var map = calMap(), added = 0, updated = 0, same = 0, leftOld = 0;
+    function unchanged(known, ev) { return known && known.sig === calSig(ev) && (known.cal || "") === cal.id; }
+
+    if (events.length === 1 && unchanged(map[events[0].uid], events[0])) {
+      if (!confirm("Dieser Termin steht schon im Kalender „" + cal.name + "“.\n\nTrotzdem noch einmal eintragen?")) return;
       delete map[events[0].uid];
     }
 
     for (var i = 0; i < events.length; i++) {
       var ev = events[i], known = ev.uid && map[ev.uid];
-      if (known && known.sig === calSig(ev)) { same += 1; continue; }
+      if (unchanged(known, ev)) { same += 1; continue; }
       if (known && known.id) {
-        // Termin wurde geändert (z. B. verschoben): alten Eintrag entfernen, neuen eintragen.
+        // Termin geändert (verschoben) oder anderer Kalender gewählt: alten Eintrag entfernen, neuen eintragen.
         try { await call("Calendar", "deleteEvent", { id: known.id }); }
         catch (err) { if (isDenied(err)) leftOld += 1; }
       }
       try {
-        var res = await call("Calendar", "createEvent", {
+        var opts = {
           title: ev.title, location: ev.location || undefined, notes: ev.notes || undefined,
           startDate: ev.startDate, endDate: ev.endDate, isAllDay: ev.isAllDay
-        });
-        if (ev.uid) map[ev.uid] = { id: (res && res.id) || "", sig: calSig(ev) };
+        };
+        if (cal.id) opts.calendarId = cal.id;
+        var res = await call("Calendar", "createEvent", opts);
+        if (ev.uid) map[ev.uid] = { id: (res && res.id) || "", sig: calSig(ev), cal: cal.id };
         if (known) updated += 1; else added += 1;
       } catch (err) {
         calSave(map);
@@ -198,7 +271,10 @@ function init(C) {
           return;
         }
         console.warn("Kalender:", err);
-        alert("Der Termin „" + ev.title + "“ konnte nicht eingetragen werden.");
+        if (added + updated === 0)
+          alert("In den Kalender „" + cal.name + "“ kann die App keine Termine eintragen (vielleicht ist er schreibgeschützt).\n\nBitte noch einmal exportieren und einen anderen Kalender wählen.");
+        else
+          alert("Der Termin „" + ev.title + "“ konnte nicht eingetragen werden. Eingetragen: " + (added + updated) + " von " + events.length + " Terminen.");
         return;
       }
     }
@@ -206,9 +282,9 @@ function init(C) {
 
     var parts = [];
     if (added) parts.push(added === 1 ? "1 Termin eingetragen" : added + " Termine eingetragen");
-    if (updated) parts.push(updated === 1 ? "1 geänderter Termin aktualisiert" : updated + " geänderte Termine aktualisiert");
-    if (same) parts.push(same === 1 ? "1 Termin stand schon im Kalender" : same + " Termine standen schon im Kalender");
-    var msg = "✓ Kalender: " + (parts.join(", ") || "nichts zu tun") + ".";
+    if (updated) parts.push(updated === 1 ? "1 geänderter Termin ersetzt" : updated + " geänderte Termine ersetzt");
+    if (same) parts.push(same === 1 ? "1 Termin stand schon drin" : same + " Termine standen schon drin");
+    var msg = "✓ Kalender „" + cal.name + "“: " + (parts.join(", ") || "nichts zu tun") + ".";
     if (leftOld) msg += "\n\nBei " + leftOld + (leftOld === 1 ? " geändertem Termin" : " geänderten Terminen") + " steht der alte Eintrag noch im Kalender. Bitte dort von Hand löschen.";
     alert(msg);
   }
@@ -283,7 +359,36 @@ function init(C) {
     ".sp-native .donation-button{display:none!important}" +
     /* Text auf dem Handy nicht automatisch vergrößern, kein grauer Tipp-Blitz */
     "html.sp-native{-webkit-text-size-adjust:100%}" +
-    ".sp-native a,.sp-native button{-webkit-tap-highlight-color:transparent}";
+    ".sp-native a,.sp-native button{-webkit-tap-highlight-color:transparent}" +
+    /* Kein Zoomen per Doppeltippen (zusätzlich zum Viewport der App) */
+    "html.sp-native,html.sp-native body{touch-action:manipulation}" +
+    /* Kalender-Auswahl */
+    ".sp-cal-wrap{position:fixed;inset:0;z-index:2147483000;background:rgba(15,18,22,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}" +
+    ".sp-cal-box{width:100%;max-width:440px;max-height:80vh;display:flex;flex-direction:column;background:#fff;color:#1d2126;border-radius:18px;padding:20px 18px 14px;box-shadow:0 20px 60px rgba(0,0,0,.35);font:16px/1.35 -apple-system,system-ui,sans-serif}" +
+    ".sp-cal-h{font-size:20px;font-weight:700;margin-bottom:4px}" +
+    ".sp-cal-sub{font-size:14px;color:#6c6250;margin-bottom:12px}" +
+    ".sp-cal-list{overflow:auto;-webkit-overflow-scrolling:touch;border-top:1px solid #eee}" +
+    ".sp-cal-item{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid #eee;font-size:17px}" +
+    ".sp-cal-item input{width:22px;height:22px;accent-color:#C79A42;flex:0 0 auto;margin:0}" +
+    ".sp-cal-item small{font-size:12px;font-weight:700;color:#fff;background:#C79A42;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}" +
+    ".sp-cal-btns{display:flex;gap:10px;margin-top:14px}" +
+    ".sp-cal-btns button{flex:1;border:0;border-radius:12px;padding:13px;font:600 17px -apple-system,system-ui,sans-serif}" +
+    ".sp-cal-cancel{background:#eef0f2;color:#1d2126}.sp-cal-ok{background:#C79A42;color:#fff}";
   (document.head || document.documentElement).appendChild(css);
+
+  /* ---------- 6) Android: Zurück-Taste / Zurück-Wischen ---------- */
+  // Erst ein offenes Fenster schließen, dann eine Seite zurück, auf der ersten Seite die App in den Hintergrund.
+  if (platform === "android") {
+    try {
+      var app = plugin("App");
+      if (app && typeof app.addListener === "function") {
+        app.addListener("backButton", function (e) {
+          if (openModal) { openModal(); return; }
+          if (e && e.canGoBack) { history.back(); return; }
+          call("App", "minimizeApp").catch(function () {});
+        });
+      }
+    } catch (e) { console.warn("Zurück-Taste:", e); }
+  }
 }
 })();

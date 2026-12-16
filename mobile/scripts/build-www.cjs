@@ -46,6 +46,10 @@ const tags = (hasCore ? '<script src="capacitor.js"></script>' : "") + '<script 
 if (/<meta[^>]+charset[^>]*>/i.test(html)) html = html.replace(/<meta[^>]+charset[^>]*>/i, m => m + "\n  " + tags);
 else if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, m => m + "\n  " + tags);
 else throw new Error("index.html: <head> nicht gefunden");
+// In der App kein Zoomen (Doppeltippen, Hineinzoomen beim Tippen in ein Eingabefeld)
+const VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">';
+if (/<meta[^>]+name=["']viewport["'][^>]*>/i.test(html)) html = html.replace(/<meta[^>]+name=["']viewport["'][^>]*>/i, VIEWPORT);
+else html = html.replace(tags, tags + "\n  " + VIEWPORT);
 fs.writeFileSync(indexFile, html);
 
 console.log(`www gebaut: ${count} Dateien kopiert, Capacitor-Laufzeit ${hasCore ? "eingebunden" : "FEHLT (npm install ausgeführt?)"}`);

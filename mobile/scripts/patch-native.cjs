@@ -61,7 +61,7 @@ if (target === "android") {
 } else if (target === "ios") {
   const plist = path.join(MOBILE, "ios", "App", "App", "Info.plist");
   const CAL_WRITE = "Damit die App deine Termine direkt in deinen Kalender eintragen kann.";
-  const CAL_FULL = "Damit die App deine Termine in den Kalender eintragen und verschobene Termine dort aktualisieren kann.";
+  const CAL_FULL = "Damit du auswählen kannst, in welchen Kalender die Termine kommen, und verschobene Termine dort ersetzt werden.";
   const keys = [
     ["NSLocationWhenInUseUsageDescription", "<string>" + LOCATION_TEXT + "</string>"],
     ["NSCalendarsWriteOnlyAccessUsageDescription", "<string>" + CAL_WRITE + "</string>"],
@@ -71,7 +71,11 @@ if (target === "android") {
     ["ITSAppUsesNonExemptEncryption", "<false/>"],
   ];
   edit(plist, s => {
+    // App-Sprache Deutsch: Teilen-Menü, Drucken, Abfragen und Tastatur-Leisten erscheinen auf Deutsch
+    s = s.replace(/(<key>CFBundleDevelopmentRegion<\/key>\s*<string>)[^<]*(<\/string>)/, "$1de$2");
     let add = "";
+    if (!s.includes("<key>CFBundleLocalizations</key>"))
+      add += "\t<key>CFBundleLocalizations</key>\n\t<array>\n\t\t<string>de</string>\n\t</array>\n";
     for (const [k, v] of keys) if (!s.includes("<key>" + k + "</key>")) add += "\t<key>" + k + "</key>\n\t" + v + "\n";
     if (!add) return s;
     const i = s.lastIndexOf("</dict>");
@@ -79,11 +83,38 @@ if (target === "android") {
     return s.slice(0, i) + add + s.slice(i);
   });
 
+  // Vom linken Bildschirmrand wischen = zurück (wie in Safari)
+  const appDelegate = path.join(MOBILE, "ios", "App", "App", "AppDelegate.swift");
+  edit(appDelegate, s => s.includes("SPBridgeViewController") ? s : s.replace(/\s*$/, "\n") + [
+    "",
+    "/// Schornstein Planer: vom linken Bildschirmrand wischen geht eine Seite zurück.",
+    "class SPBridgeViewController: CAPBridgeViewController {",
+    "    override func capacitorDidLoad() {",
+    "        super.capacitorDidLoad()",
+    "        webView?.allowsBackForwardNavigationGestures = true",
+    "    }",
+    "}",
+    ""
+  ].join("\n"));
+  const storyboard = path.join(MOBILE, "ios", "App", "App", "Base.lproj", "Main.storyboard");
+  const sbChanged = edit(storyboard, s => s.replace(
+    /customClass="CAPBridgeViewController" customModule="Capacitor"/,
+    'customClass="SPBridgeViewController" customModule="App" customModuleProvider="target"'));
+  // Neuere Vorlagen (mit SceneDelegate) erzeugen den Controller im Code statt im Storyboard
+  const sceneDelegate = path.join(MOBILE, "ios", "App", "App", "SceneDelegate.swift");
+  const hasScene = fs.existsSync(sceneDelegate);
+  if (hasScene) edit(sceneDelegate, s => s.replace(/\bCAPBridgeViewController\(\)/g, "SPBridgeViewController()"));
+  const used = (hasScene ? fs.readFileSync(sceneDelegate, "utf8") : "") + fs.readFileSync(storyboard, "utf8");
+  if (!sbChanged && !used.includes("SPBridgeViewController"))
+    throw new Error("Zurück-Wischen: weder SceneDelegate noch Main.storyboard angepasst");
+
   const pbx = path.join(MOBILE, "ios", "App", "App.xcodeproj", "project.pbxproj");
   edit(pbx, s => s
+    .replace(/developmentRegion = [^;]+;/, "developmentRegion = de;")
+    .replace(/knownRegions = \(\s*([^)]*)\);/, (m, inner) => /\bde\b/.test(inner) ? m : m.replace("(", "(\n\t\t\t\tde,"))
     .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, "CURRENT_PROJECT_VERSION = " + BUILD + ";")
     .replace(/MARKETING_VERSION = [^;]+;/g, "MARKETING_VERSION = " + VERSION + ";"));
-  console.log(`iOS angepasst: Version ${VERSION} (${BUILD}), Standort- und Kalender-Hinweis, Export-Angabe`);
+  console.log(`iOS angepasst: Version ${VERSION} (${BUILD}), Standort- und Kalender-Hinweis, Export-Angabe, Zurück-Wischen, Sprache Deutsch`);
 } else {
   console.error("Bitte 'android' oder 'ios' angeben.");
   process.exit(1);

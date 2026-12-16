@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^8.0.0",
+    "@capacitor/app": "^8.0.0",
     "@capacitor/app-launcher": "^8.0.0",
     "@capacitor/calendar": "^1.0.1",
     "@capacitor/core": "^8.0.0",
