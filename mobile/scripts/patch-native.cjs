@@ -60,13 +60,19 @@ if (target === "android") {
   console.log(`Android angepasst: Version ${VERSION} (${BUILD})${release ? ", Release-Signatur" : ""}, Standort-Berechtigung`);
 } else if (target === "ios") {
   const plist = path.join(MOBILE, "ios", "App", "App", "Info.plist");
+  const CAL_WRITE = "Damit die App deine Termine direkt in deinen Kalender eintragen kann.";
+  const CAL_FULL = "Damit die App deine Termine in den Kalender eintragen und verschobene Termine dort aktualisieren kann.";
+  const keys = [
+    ["NSLocationWhenInUseUsageDescription", "<string>" + LOCATION_TEXT + "</string>"],
+    ["NSCalendarsWriteOnlyAccessUsageDescription", "<string>" + CAL_WRITE + "</string>"],
+    ["NSCalendarsFullAccessUsageDescription", "<string>" + CAL_FULL + "</string>"],
+    ["NSCalendarsUsageDescription", "<string>" + CAL_FULL + "</string>"],
+    // Nur übliche HTTPS-Verschlüsselung → Apple fragt beim Hochladen nicht jedes Mal nach dem Export.
+    ["ITSAppUsesNonExemptEncryption", "<false/>"],
+  ];
   edit(plist, s => {
     let add = "";
-    if (!s.includes("NSLocationWhenInUseUsageDescription"))
-      add += "\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>" + LOCATION_TEXT + "</string>\n";
-    // Nur übliche HTTPS-Verschlüsselung → Apple fragt beim Hochladen nicht jedes Mal nach dem Export.
-    if (!s.includes("ITSAppUsesNonExemptEncryption"))
-      add += "\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n";
+    for (const [k, v] of keys) if (!s.includes("<key>" + k + "</key>")) add += "\t<key>" + k + "</key>\n\t" + v + "\n";
     if (!add) return s;
     const i = s.lastIndexOf("</dict>");
     if (i < 0) throw new Error("Info.plist: </dict> nicht gefunden");
@@ -77,7 +83,7 @@ if (target === "android") {
   edit(pbx, s => s
     .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, "CURRENT_PROJECT_VERSION = " + BUILD + ";")
     .replace(/MARKETING_VERSION = [^;]+;/g, "MARKETING_VERSION = " + VERSION + ";"));
-  console.log(`iOS angepasst: Version ${VERSION} (${BUILD}), Standort-Hinweis, Export-Angabe`);
+  console.log(`iOS angepasst: Version ${VERSION} (${BUILD}), Standort- und Kalender-Hinweis, Export-Angabe`);
 } else {
   console.error("Bitte 'android' oder 'ios' angeben.");
   process.exit(1);
