@@ -390,5 +390,123 @@ function init(C) {
       }
     } catch (e) { console.warn("Zurück-Taste:", e); }
   }
+
+  /* ---------- 7) Benachrichtigungen: Sicherung fällig, Anmeldungen noch offen ---------- */
+  // Die App plant die Mitteilungen jedes Mal neu, wenn sie startet, in den Hintergrund geht oder zurückkommt.
+  var NOTE_IDS = { sicherung: [7101, 7102, 7103], anmeldung: [7201, 7202] };
+  var FIRST_KEY = "sp_app_erster_start";
+  try { if (!localStorage.getItem(FIRST_KEY)) localStorage.setItem(FIRST_KEY, String(Date.now())); } catch (e) {}
+
+  function atTime(t, h, m) { var d = new Date(t); d.setHours(h, m, 0, 0); return d; }
+  function nextSlot(h, m) {                       // nächstes h:m, mindestens 30 Minuten in der Zukunft
+    var d = atTime(Date.now(), h, m);
+    if (d.getTime() - Date.now() < 30 * 60000) d.setDate(d.getDate() + 1);
+    return d;
+  }
+  function hasData() {
+    var S = window.SPSicherung;
+    if (!S || typeof S.summary !== "function") return true;
+    try { var x = S.summary(S.collect()); return (x.termine + x.kunden + x.projekte + x.zeit + x.maengel) > 0; } catch (e) { return true; }
+  }
+
+  function backupNotes() {
+    if (!hasData()) return [];
+    var lastIso = localStorage.getItem("sp-letzte-sicherung");
+    var base = lastIso ? new Date(lastIso).getTime() : +localStorage.getItem(FIRST_KEY);
+    if (!isFinite(base) || !base) base = Date.now();
+    var due = atTime(base + 7 * 86400000, 18, 0);        // 7 Tage nach der letzten Sicherung, 18 Uhr
+    if (due.getTime() < Date.now() + 30 * 60000) due = nextSlot(18, 0);
+    return [0, 2, 4].map(function (plus, i) {             // bei Bedarf nach 2 und 4 Tagen noch einmal
+      var at = new Date(due); at.setDate(at.getDate() + plus);
+      var days = Math.floor((at.getTime() - base) / 86400000);
+      return {
+        id: NOTE_IDS.sicherung[i],
+        title: "💾 Zeit für eine Sicherung",
+        body: lastIso ? "Deine letzte Sicherung ist " + days + " Tage alt. Tippe hier, um jetzt zu sichern."
+                      : "Du hast deine Daten noch nie gesichert. Tippe hier, um jetzt zu sichern.",
+        schedule: { at: at },
+        extra: { ziel: "sicherung" }
+      };
+    });
+  }
+
+  function poolNotes() {
+    var f = window.SPOffeneAnmeldungen, c = typeof f === "function" ? f() : null;
+    if (!c || !(c.druck + c.whatsapp)) return [];
+    var parts = [];
+    if (c.druck) parts.push(c.druck === 1 ? "1 Zettel liegt im Druckpool" : c.druck + " Zettel liegen im Druckpool");
+    if (c.whatsapp) parts.push(c.whatsapp === 1 ? "1 Anmeldung per WhatsApp ist noch offen" : c.whatsapp + " Anmeldungen per WhatsApp sind noch offen");
+    // morgens um 7:30 und zum Feierabend um 17 Uhr, je der nächste Termin – nicht am Wochenende
+    function workday(d) { while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return d; }
+    var slots = [workday(nextSlot(7, 30)), workday(nextSlot(17, 0))].sort(function (a, b) { return a - b; });
+    return slots.map(function (at, i) {
+      return {
+        id: NOTE_IDS.anmeldung[i],
+        title: "📋 Anmeldungen noch offen",
+        body: parts.join(", ") + ".",
+        schedule: { at: at },
+        extra: { ziel: c.druck ? "druckpool" : "whatsapp" }
+      };
+    });
+  }
+
+  var notePerm = null, noteBusy = false, noteTimer = null;
+  async function notePermission() {
+    if (notePerm) return notePerm;
+    try {
+      var st = await call("LocalNotifications", "checkPermissions");
+      notePerm = st && st.display;
+      if (notePerm === "prompt" || notePerm === "prompt-with-rationale") {
+        st = await call("LocalNotifications", "requestPermissions");
+        notePerm = st && st.display;
+      }
+    } catch (e) { notePerm = "denied"; }
+    return notePerm;
+  }
+  async function refreshNotes() {
+    // Gesperrt (Kennwort noch nicht eingegeben): Daten sind nicht lesbar -> geplante Mitteilungen unverändert lassen
+    if (noteBusy || document.documentElement.classList.contains("sp-locked")) return;
+    noteBusy = true;
+    try {
+      var list = backupNotes().concat(poolNotes());
+      var all = NOTE_IDS.sicherung.concat(NOTE_IDS.anmeldung).map(function (id) { return { id: id }; });
+      await call("LocalNotifications", "cancel", { notifications: all }).catch(function () {});
+      if (!list.length) return;
+      if ((await notePermission()) !== "granted") return;
+      await call("LocalNotifications", "schedule", { notifications: list });
+    } catch (e) {
+      console.warn("Benachrichtigungen:", e);
+    } finally {
+      noteBusy = false;
+    }
+  }
+  function scheduleRefresh(ms) { clearTimeout(noteTimer); noteTimer = setTimeout(refreshNotes, ms == null ? 800 : ms); }
+
+  setTimeout(refreshNotes, 4000);                              // nach dem Start (die Seite hat dann alles geladen)
+  document.addEventListener("visibilitychange", function () { scheduleRefresh(document.hidden ? 0 : 1500); });
+  document.addEventListener("pause", function () { scheduleRefresh(0); });
+  document.addEventListener("resume", function () { scheduleRefresh(1500); });
+
+  // Tippen auf eine Mitteilung: gleich an die richtige Stelle springen
+  try {
+    var ln = plugin("LocalNotifications");
+    if (ln && typeof ln.addListener === "function") {
+      ln.addListener("localNotificationActionPerformed", function (e) {
+        var ziel = e && e.notification && e.notification.extra && e.notification.extra.ziel;
+        setTimeout(function () {
+          try {
+            if (ziel === "sicherung" && window.SPSicherung && window.SPSicherung.open) { window.SPSicherung.open(); return; }
+            if (ziel === "druckpool" || ziel === "whatsapp") {
+              if (window.SPMenu && window.SPMenu.go) window.SPMenu.go("termine");
+              setTimeout(function () {
+                var b = document.getElementById(ziel === "druckpool" ? "spPoolOpen" : "spWaOpen");
+                if (b && !b.hidden) b.click();
+              }, 500);
+            }
+          } catch (err) { console.warn("Mitteilung öffnen:", err); }
+        }, 600);
+      });
+    }
+  } catch (e) { console.warn("Mitteilungen:", e); }
 }
 })();

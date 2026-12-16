@@ -57,7 +57,17 @@ if (target === "android") {
     }
     return s;
   });
-  console.log(`Android angepasst: Version ${VERSION} (${BUILD})${release ? ", Release-Signatur" : ""}, Standort-Berechtigung`);
+
+  // Kleines, einfarbiges Symbol für Benachrichtigungen (Haus mit Schornstein)
+  const drawable = path.join(MOBILE, "android", "app", "src", "main", "res", "drawable");
+  fs.mkdirSync(drawable, { recursive: true });
+  fs.writeFileSync(path.join(drawable, "ic_stat_sp.xml"),
+    '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n' +
+    '    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">\n' +
+    '  <path android:fillColor="#FFFFFFFF"\n' +
+    '      android:pathData="M15,3h3v4.6l4,3.6-1.4,1.5-1.6,-1.4V21h-5v-6h-4v6H5V11.3L3.4,12.7 2,11.2 12,2.2l3,2.7z"/>\n' +
+    '</vector>\n');
+  console.log(`Android angepasst: Version ${VERSION} (${BUILD})${release ? ", Release-Signatur" : ""}, Standort-Berechtigung, Mitteilungs-Symbol`);
 } else if (target === "ios") {
   const plist = path.join(MOBILE, "ios", "App", "App", "Info.plist");
   const CAL_WRITE = "Damit die App deine Termine direkt in deinen Kalender eintragen kann.";

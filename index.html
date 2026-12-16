@@ -9824,6 +9824,10 @@
     return appointments().filter(a => isWa(a) && !a.done && !a.missed && a.date >= t && annState(a) !== "ok" && slipLead(a).id === a.id)
       .sort((x, y) => (x.date + " " + x.time).localeCompare(y.date + " " + y.time));
   }
+  /* Für die App (Benachrichtigungen): wie viele Zettel bzw. WhatsApp-Anmeldungen noch offen sind */
+  window.SPOffeneAnmeldungen = function () {
+    try { return { druck: poolItems().length + sweepPoolItems().length, whatsapp: waPending().length }; } catch (e) { return null; }
+  };
   function updateWaButton() {
     const b = $("spWaOpen"), c = $("spWaCount"); if (!b) return;
     const n = waPending().length;
