@@ -61,19 +61,23 @@ if (target === "android") {
 } else if (target === "ios") {
   const plist = path.join(MOBILE, "ios", "App", "App", "Info.plist");
   edit(plist, s => {
-    if (s.includes("NSLocationWhenInUseUsageDescription")) return s;
+    let add = "";
+    if (!s.includes("NSLocationWhenInUseUsageDescription"))
+      add += "\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>" + LOCATION_TEXT + "</string>\n";
+    // Nur übliche HTTPS-Verschlüsselung → Apple fragt beim Hochladen nicht jedes Mal nach dem Export.
+    if (!s.includes("ITSAppUsesNonExemptEncryption"))
+      add += "\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n";
+    if (!add) return s;
     const i = s.lastIndexOf("</dict>");
     if (i < 0) throw new Error("Info.plist: </dict> nicht gefunden");
-    return s.slice(0, i) +
-      "\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>" + LOCATION_TEXT + "</string>\n" +
-      s.slice(i);
+    return s.slice(0, i) + add + s.slice(i);
   });
 
   const pbx = path.join(MOBILE, "ios", "App", "App.xcodeproj", "project.pbxproj");
   edit(pbx, s => s
     .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, "CURRENT_PROJECT_VERSION = " + BUILD + ";")
     .replace(/MARKETING_VERSION = [^;]+;/g, "MARKETING_VERSION = " + VERSION + ";"));
-  console.log(`iOS angepasst: Version ${VERSION} (${BUILD}), Standort-Hinweis`);
+  console.log(`iOS angepasst: Version ${VERSION} (${BUILD}), Standort-Hinweis, Export-Angabe`);
 } else {
   console.error("Bitte 'android' oder 'ios' angeben.");
   process.exit(1);
