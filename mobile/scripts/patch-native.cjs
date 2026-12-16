@@ -93,38 +93,13 @@ if (target === "android") {
     return s.slice(0, i) + add + s.slice(i);
   });
 
-  // Vom linken Bildschirmrand wischen = zurück (wie in Safari)
-  const appDelegate = path.join(MOBILE, "ios", "App", "App", "AppDelegate.swift");
-  edit(appDelegate, s => s.includes("SPBridgeViewController") ? s : s.replace(/\s*$/, "\n") + [
-    "",
-    "/// Schornstein Planer: vom linken Bildschirmrand wischen geht eine Seite zurück.",
-    "class SPBridgeViewController: CAPBridgeViewController {",
-    "    override func capacitorDidLoad() {",
-    "        super.capacitorDidLoad()",
-    "        webView?.allowsBackForwardNavigationGestures = true",
-    "    }",
-    "}",
-    ""
-  ].join("\n"));
-  const storyboard = path.join(MOBILE, "ios", "App", "App", "Base.lproj", "Main.storyboard");
-  const sbChanged = edit(storyboard, s => s.replace(
-    /customClass="CAPBridgeViewController" customModule="Capacitor"/,
-    'customClass="SPBridgeViewController" customModule="App" customModuleProvider="target"'));
-  // Neuere Vorlagen (mit SceneDelegate) erzeugen den Controller im Code statt im Storyboard
-  const sceneDelegate = path.join(MOBILE, "ios", "App", "App", "SceneDelegate.swift");
-  const hasScene = fs.existsSync(sceneDelegate);
-  if (hasScene) edit(sceneDelegate, s => s.replace(/\bCAPBridgeViewController\(\)/g, "SPBridgeViewController()"));
-  const used = (hasScene ? fs.readFileSync(sceneDelegate, "utf8") : "") + fs.readFileSync(storyboard, "utf8");
-  if (!sbChanged && !used.includes("SPBridgeViewController"))
-    throw new Error("Zurück-Wischen: weder SceneDelegate noch Main.storyboard angepasst");
-
   const pbx = path.join(MOBILE, "ios", "App", "App.xcodeproj", "project.pbxproj");
   edit(pbx, s => s
     .replace(/developmentRegion = [^;]+;/, "developmentRegion = de;")
     .replace(/knownRegions = \(\s*([^)]*)\);/, (m, inner) => /\bde\b/.test(inner) ? m : m.replace("(", "(\n\t\t\t\tde,"))
     .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, "CURRENT_PROJECT_VERSION = " + BUILD + ";")
     .replace(/MARKETING_VERSION = [^;]+;/g, "MARKETING_VERSION = " + VERSION + ";"));
-  console.log(`iOS angepasst: Version ${VERSION} (${BUILD}), Standort- und Kalender-Hinweis, Export-Angabe, Zurück-Wischen, Sprache Deutsch`);
+  console.log(`iOS angepasst: Version ${VERSION} (${BUILD}), Standort- und Kalender-Hinweis, Export-Angabe, Sprache Deutsch`);
 } else {
   console.error("Bitte 'android' oder 'ios' angeben.");
   process.exit(1);

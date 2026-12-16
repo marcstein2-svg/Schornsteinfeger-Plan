@@ -376,15 +376,148 @@ function init(C) {
     ".sp-cal-cancel{background:#eef0f2;color:#1d2126}.sp-cal-ok{background:#C79A42;color:#fff}";
   (document.head || document.documentElement).appendChild(css);
 
-  /* ---------- 6) Android: Zurück-Taste / Zurück-Wischen ---------- */
-  // Erst ein offenes Fenster schließen, dann eine Seite zurück, auf der ersten Seite die App in den Hintergrund.
+  /* ---------- 6) Wischen: zwischen den Funktionen wechseln (in beide Richtungen) ---------- */
+  // Nach links wischen = nächste Funktion im Menü, nach rechts wischen = vorherige. Kein „Zurück“.
+  var swipeCss = document.createElement("style");
+  swipeCss.textContent =
+    "@keyframes spSwipeFromR{from{opacity:.2;transform:translateX(56px)}to{opacity:1;transform:none}}" +
+    "@keyframes spSwipeFromL{from{opacity:.2;transform:translateX(-56px)}to{opacity:1;transform:none}}" +
+    "@keyframes spSwipeEdgeR{0%,100%{transform:none}40%{transform:translateX(-14px)}}" +
+    "@keyframes spSwipeEdgeL{0%,100%{transform:none}40%{transform:translateX(14px)}}" +
+    ".sp-swipe-r{animation:spSwipeFromR .24s cubic-bezier(.2,.8,.2,1)!important}" +
+    ".sp-swipe-l{animation:spSwipeFromL .24s cubic-bezier(.2,.8,.2,1)!important}" +
+    ".sp-swipe-edge-r{animation:spSwipeEdgeR .28s ease-out}" +
+    ".sp-swipe-edge-l{animation:spSwipeEdgeL .28s ease-out}" +
+    ".sp-swipe-hint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);transform:translateX(-50%);z-index:10060;display:flex;flex-direction:column;align-items:center;gap:6px;" +
+      "padding:9px 16px 8px;border-radius:14px;background:rgba(31,42,51,.94);color:#fff;font:700 15px/1.2 -apple-system,system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.28);pointer-events:none;opacity:0;transition:opacity .18s ease}" +
+    ".sp-swipe-hint.on{opacity:1}" +
+    ".sp-swipe-dots{display:flex;gap:5px}.sp-swipe-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35)}.sp-swipe-dots i.on{background:#C79A42}" +
+    "@media (prefers-reduced-motion:reduce){.sp-swipe-r,.sp-swipe-l,.sp-swipe-edge-r,.sp-swipe-edge-l{animation:none!important}}";
+  (document.head || document.documentElement).appendChild(swipeCss);
+
+  function menuOrder() {
+    var ids = [];
+    document.querySelectorAll("#spMenu .sp-mi[data-hub]").forEach(function (a) {
+      var id = a.getAttribute("data-hub");
+      if (id && id !== "home" && ids.indexOf(id) < 0) ids.push(id);
+    });
+    return ids.length ? ids : ["termine", "aufgaben", "arbeitszeit", "kunden", "leistung", "luftverbund", "vdi", "angaben"];
+  }
+  function menuLabel(id) {
+    var a = document.querySelector('#spMenu .sp-mi[data-hub="' + id + '"]');
+    if (!a) return id;
+    var ic = a.querySelector(".sp-mi-ic");
+    var t = (a.textContent || "").replace(ic ? ic.textContent : "", "").trim().split("\n")[0].trim();
+    var title = a.querySelector("strong") || a.querySelector("b");
+    return (ic ? ic.textContent.trim() + " " : "") + (title ? title.textContent.trim() : t);
+  }
+  var hintEl = null, hintTimer = null;
+  function showHint(id, order) {
+    if (!hintEl) { hintEl = document.createElement("div"); hintEl.className = "sp-swipe-hint"; document.body.appendChild(hintEl); }
+    var i = order.indexOf(id);
+    hintEl.innerHTML = "<span></span><span class=\"sp-swipe-dots\">" + order.map(function (x, k) { return "<i" + (k === i ? " class=\"on\"" : "") + "></i>"; }).join("") + "</span>";
+    hintEl.firstChild.textContent = menuLabel(id);
+    hintEl.classList.add("on");
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { hintEl.classList.remove("on"); }, 900);
+  }
+
+  function anyDialogOpen() {
+    if (openModal) return true;
+    var b = document.getElementById("spMenuBtn");
+    if (b && b.getAttribute("aria-expanded") === "true") return true;
+    var sel = ".sp-modal-backdrop:not([hidden]),.kv-overlay,.au-bg,.sp-cal-wrap,[role=dialog]:not([hidden]),[aria-modal=true]:not([hidden]),.legal-dropdown:not([hidden]),.sg-dropdown:not([hidden])";
+    var list = document.querySelectorAll(sel);
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i].getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && getComputedStyle(list[i]).visibility !== "hidden") return true;
+    }
+    return false;
+  }
+  function blocksSwipe(el) {
+    for (var n = el; n && n !== document.body && n.nodeType === 1; n = n.parentElement) {
+      var tag = n.tagName;
+      if (tag === "CANVAS" || tag === "VIDEO" || n.isContentEditable) return true;
+      if (tag === "INPUT" && /^range$/i.test(n.type || "")) return true;            // Schieberegler
+      if ((tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") && n === document.activeElement) return true;   // gerade am Tippen
+      if (n.hasAttribute("data-no-swipe")) return true;
+    }
+    return false;
+  }
+  // Waagerecht scrollbare Bereiche (Tabellen usw.): Hat sich beim Wischen dort etwas bewegt, wird nicht gewechselt.
+  function scrollers(el) {
+    var list = [];
+    for (var n = el; n && n !== document.body && n.nodeType === 1; n = n.parentElement) {
+      if (n.scrollWidth > n.clientWidth + 4) {
+        var ox = getComputedStyle(n).overflowX;
+        if (ox === "auto" || ox === "scroll") list.push({ el: n, left: n.scrollLeft });
+      }
+    }
+    return list;
+  }
+
+  var sw = null;
+  document.addEventListener("touchstart", function (e) {
+    sw = null;
+    if (e.touches.length !== 1 || !window.SPMenu || typeof window.SPMenu.go !== "function") return;
+    var t = e.touches[0];
+    var edge = 24;                                                // Bildschirmränder dem System überlassen
+    if (t.clientX < edge || t.clientX > window.innerWidth - edge) return;
+    if (anyDialogOpen() || blocksSwipe(e.target)) return;
+    sw = { x: t.clientX, y: t.clientY, t: Date.now(), sc: scrollers(e.target) };
+  }, { passive: true });
+  document.addEventListener("touchmove", function (e) {
+    if (!sw || e.touches.length !== 1) { sw = null; return; }
+    var t = e.touches[0];
+    if (Math.abs(t.clientY - sw.y) > 60 && Math.abs(t.clientY - sw.y) > Math.abs(t.clientX - sw.x)) sw = null;   // senkrecht = scrollen
+  }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (!sw) return;
+    var t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, dt = Date.now() - sw.t, sc = sw.sc;
+    sw = null;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.5 || dt > 700) return;
+    for (var k = 0; k < sc.length; k++) {
+      var s0 = sc[k], max = s0.el.scrollWidth - s0.el.clientWidth;
+      if (Math.abs(s0.el.scrollLeft - s0.left) > 2) return;                       // Tabelle wurde gescrollt
+      if (dx < 0 && s0.left < max - 2) return;                                    // dort geht es noch weiter nach rechts
+      if (dx > 0 && s0.left > 2) return;                                          // dort geht es noch weiter nach links
+    }
+    var sel = window.getSelection && window.getSelection();
+    if (sel && String(sel).length) return;
+    var order = menuOrder();
+    var cur = window.SPMenu.current ? window.SPMenu.current() : null;
+    var i = order.indexOf(cur);
+    var next = dx < 0 ? (i < 0 ? 0 : i + 1) : (i < 0 ? -1 : i - 1);
+    var main = document.querySelector("main") || document.body;
+    if (next < 0 || next >= order.length) {                      // am Anfang bzw. Ende: kurz „federn“
+      var c = dx < 0 ? "sp-swipe-edge-r" : "sp-swipe-edge-l";
+      main.classList.remove("sp-swipe-edge-r", "sp-swipe-edge-l"); void main.offsetWidth; main.classList.add(c);
+      setTimeout(function () { main.classList.remove(c); }, 320);
+      if (i >= 0) showHint(cur, order);
+      return;
+    }
+    window.SPMenu.go(order[next]);
+    var cls = dx < 0 ? "sp-swipe-r" : "sp-swipe-l";
+    document.querySelectorAll(".hub-enter").forEach(function (el) {
+      el.classList.remove("sp-swipe-r", "sp-swipe-l"); void el.offsetWidth; el.classList.add(cls);
+      setTimeout(function () { el.classList.remove(cls, "hub-enter"); }, 300);
+    });
+    showHint(order[next], order);
+  }, { passive: true });
+  document.addEventListener("touchcancel", function () { sw = null; }, { passive: true });
+
+  /* ---------- 6b) Android: Zurück-Taste / Zurück-Geste ---------- */
+  // Kein Seiten-Zurück: erst ein offenes Fenster schließen, sonst die App in den Hintergrund legen.
   if (platform === "android") {
     try {
       var app = plugin("App");
       if (app && typeof app.addListener === "function") {
-        app.addListener("backButton", function (e) {
+        app.addListener("backButton", function () {
           if (openModal) { openModal(); return; }
-          if (e && e.canGoBack) { history.back(); return; }
+          if (anyDialogOpen()) {
+            document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+            return;
+          }
           call("App", "minimizeApp").catch(function () {});
         });
       }
