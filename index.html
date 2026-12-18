@@ -19,7 +19,20 @@
   <style id="spLockCss">
     #spLock { display: none; }
     html.sp-locked { overflow: hidden; }
-    html.sp-locked body > *:not(#spLock) { display: none !important; }
+    html.sp-locked body > *:not(#spLock):not(#spLegal) { display: none !important; }
+    #spLegal { display: none; }
+    html.sp-locked.sp-legal { overflow: auto; }
+    html.sp-locked.sp-legal #spLock { display: none; }
+    html.sp-locked.sp-legal #spLegal { display: block; min-height: 100vh; padding: 20px 16px 48px; background: linear-gradient(135deg, #20252b 0%, #2d343c 100%); }
+    #spLegal .sp-legal-in { max-width: 860px; margin: 0 auto; }
+    #spLegal .sp-legal-back { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 16px; padding: 10px 16px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.28); color: #fff; font-weight: 700; text-decoration: none; }
+    #spLegal .sp-legal-card { background: #fff; border-radius: 20px; padding: 24px 22px; color: #22272d; line-height: 1.55; overflow-wrap: anywhere; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+    #spLegal .sp-legal-card h1 { margin-top: 0; font-size: 1.65rem; line-height: 1.2; overflow-wrap: normal; -webkit-hyphens: auto; hyphens: auto; }
+    #spLegal .sp-legal-card h2, #spLegal .sp-legal-card h3 { overflow-wrap: normal; -webkit-hyphens: auto; hyphens: auto; }
+    #spLegal .sp-legal-card a { color: #8a6a26; }
+    #spLock .sp-lock-legal { margin-top: 6px; font-size: .8rem; color: #8a9097; }
+    #spLock .sp-lock-legal a { color: #6c757d; text-decoration: none; padding: 4px 6px; }
+    #spLock .sp-lock-legal a:hover { color: #22272d; text-decoration: underline; }
     html.sp-locked #spLock { display: flex; }
     #spLock { position: fixed; inset: 0; z-index: 2147483000; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(135deg, #20252b 0%, #2d343c 100%); }
     #spLock .sp-lock-card { width: 100%; max-width: 360px; background: #fff; border-radius: 20px; padding: 28px 24px 24px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
@@ -2166,8 +2179,27 @@
     <div class="sp-lock-err" id="spLockErr" role="alert"></div>
     <button type="submit" class="sp-lock-btn" id="spLockGo">Entsperren</button>
     <a class="sp-lock-ask" id="spLockAsk" href="mailto:kontakt@schornstein-planer.de?subject=Kennwort%20anfragen%20-%20Schornstein%20Planer&amp;body=Guten%20Tag%2C%0D%0A%0D%0Aich%20m%C3%B6chte%20das%20Kennwort%20f%C3%BCr%20den%20Schornstein%20Planer%20anfragen.%0D%0A%0D%0AName%3A%20%0D%0ABetrieb%3A%20%0D%0APosition%20%28Chef%20oder%20Mitarbeiter%29%3A%20%0D%0A%0D%0AVielen%20Dank%21">Kennwort anfragen</a>
+    <div class="sp-lock-legal"><a href="#impressum">Impressum</a> · <a href="#datenschutz">Datenschutz</a> · <a href="#nutzung">Nutzungsbedingungen</a></div>
   </form>
 </div>
+<div id="spLegal" aria-live="polite"><div class="sp-legal-in"><a class="sp-legal-back" href="#">← Zurück</a><div class="sp-legal-card" id="spLegalCard"></div></div></div>
+<script>
+/* Rechtstexte (#impressum, #datenschutz, #nutzung, #hinweise) auch bei gesperrter App lesbar */
+(function () {
+  var KEYS = { impressum: 1, datenschutz: 1, nutzung: 1, hinweise: 1 };
+  function render() {
+    var root = document.documentElement, h = location.hash.replace("#", "");
+    if (!root.classList.contains("sp-locked") || !KEYS[h]) { root.classList.remove("sp-legal"); return; }
+    var src = document.querySelector("#" + h + "Page .card");
+    if (!src) return;
+    document.getElementById("spLegalCard").innerHTML = src.innerHTML;
+    root.classList.add("sp-legal");
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", render);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render); else render();
+})();
+</script>
 <script>
 (function () {
   var form = document.getElementById("spLockForm"), pw = document.getElementById("spLockPw"), err = document.getElementById("spLockErr"),
