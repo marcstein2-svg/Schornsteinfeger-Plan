@@ -3,7 +3,7 @@
   "short_name": "Schornstein",
   "description": "Digitale Arbeitsplanung für das Schornsteinfeger-Handwerk.",
   "lang": "de",
-  "start_url": "./",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#20252b",

@@ -3,13 +3,14 @@
  *  vorheriger schriftlicher Zustimmung. Nutzungsbedingungen: https://www.schornstein-planer.de/#nutzung */
 /* Schornstein Planer – Service Worker */
 
-const VERSION = "v94";
+const VERSION = "v95";
 const PREFIX = "schornstein-planer-";
 const CACHE = PREFIX + VERSION;
 
 const ASSETS = [
   "./",
   "index.html",
+  "app.html",
   "start-hub.js",
   "luftverbund.js",
   "vdi3781.js",
@@ -124,7 +125,7 @@ self.addEventListener("fetch", event => {
             .then(
               hit =>
                 hit ||
-                caches.match("index.html")
+                caches.match("app.html")
             )
         )
     );

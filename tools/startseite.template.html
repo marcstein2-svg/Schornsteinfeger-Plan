@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<!--
+  Schornstein Planer – © 2026 Marc-André Stein-Bakowski. Alle Rechte vorbehalten.
+  Kopieren, Verändern, Weitergeben oder Verkaufen – auch in Teilen – nur mit
+  vorheriger schriftlicher Zustimmung. Nutzungsbedingungen: https://www.schornstein-planer.de/#nutzung
+
+  Diese Datei wird mit tools/build-startseite.py aus tools/startseite.template.html
+  erzeugt (Rechtstexte kommen aus app.html). Bitte dort ändern, nicht hier.
+-->
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Schornstein Planer – Arbeitsplanung für das Schornsteinfeger-Handwerk</title>
+  <meta name="description" content="Termine, Kunden, Anmeldungen, Restelisten, Kasse und Arbeitszeit: die Arbeitsplanung für das Schornsteinfeger-Handwerk. Bald als App für iPhone, iPad und Android – und schon jetzt online.">
+  <meta name="theme-color" content="#20252B">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Schornstein Planer">
+  <meta property="og:description" content="Dein Bezirk. Dein Tag. Alles im Blick. Die Arbeitsplanung für das Schornsteinfeger-Handwerk.">
+  <meta property="og:url" content="https://www.schornstein-planer.de/">
+  <meta property="og:image" content="https://www.schornstein-planer.de/img/og.jpg">
+  <link rel="icon" type="image/png" href="img/favicon-64.png">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+
+  <script>
+    /* Als App vom Home-Bildschirm gestartet (oder alter App-Link mit #…):
+       direkt in die Online-Version weiterleiten, damit nichts anders wird. */
+    (function () {
+      var legal = { "": 1, impressum: 1, datenschutz: 1, nutzung: 1, hinweise: 1 };
+      var appHash = { terminplanung: 1, "planung-termine": 1, leistung: 1, uebersicht: 1, feiertage: 1, historie: 1, angaben: 1 };
+      var h = location.hash.replace("#", "");
+      var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+      if ((standalone && !legal[h]) || (standalone && h === "") || appHash[h]) location.replace("app.html" + location.hash);
+    })();
+  </script>
+
+  <style>
+    :root {
+      --dark: #20252B; --darker: #15181C; --gold: #C79A42; --lgold: #E9C77F;
+      --cream: #F6F1E7; --txt: #1D2126; --mute: #6C6250; --line: #E6DCC6;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; color: var(--txt); background: var(--cream);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased; line-height: 1.5;
+    }
+    a { color: inherit; }
+    svg.i { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .wrap { width: min(1120px, 100% - 40px); margin: 0 auto; }
+
+    /* ---------- Kopf & Hero ---------- */
+    .hero {
+      position: relative; color: #fff; overflow: hidden;
+      background:
+        radial-gradient(900px 520px at 50% 0%, rgba(199,154,66,.20), rgba(199,154,66,0) 70%),
+        linear-gradient(180deg, #13161A 0%, #1B1F24 60%, #20252B 100%);
+      padding-bottom: clamp(150px, 19vw, 250px);
+    }
+    .roofs { position: absolute; left: 0; right: 0; bottom: 0; height: clamp(110px, 15vw, 210px); background: url("img/roofs.png") center bottom / cover no-repeat; pointer-events: none; }
+    .hero .wrap { position: relative; z-index: 1; }
+    .top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.15rem; text-decoration: none; letter-spacing: -.01em; }
+    .brand img { width: 40px; height: 40px; border-radius: 10px; }
+    .top-link {
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06);
+      font-weight: 700; font-size: .92rem; text-decoration: none; white-space: nowrap;
+    }
+    .top-link:hover { background: rgba(255,255,255,.14); }
+
+    .hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; padding-top: clamp(20px, 5vw, 56px); }
+    .chip {
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
+      background: rgba(233,199,127,.12); border: 1px solid rgba(233,199,127,.35); color: var(--lgold);
+      font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+    }
+    h1 { font-size: clamp(2.3rem, 5.4vw, 4rem); line-height: 1.04; letter-spacing: -.035em; margin: 18px 0 16px; font-weight: 850; }
+    h1 em { font-style: normal; color: var(--lgold); }
+    .lead { font-size: clamp(1.02rem, 1.6vw, 1.2rem); color: #C9CDD2; max-width: 34em; margin: 0 0 30px; }
+
+    /* ---------- Auswahl: App Store / Google Play / Online ---------- */
+    .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .choice {
+      display: flex; flex-direction: column; gap: 6px; padding: 18px 18px 16px; border-radius: 18px;
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #fff; text-decoration: none;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    }
+    .choice .ic { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: rgba(233,199,127,.14); color: var(--lgold); font-size: 22px; margin-bottom: 4px; }
+    .choice b { font-size: 1.02rem; }
+    .choice span { font-size: .86rem; color: #AEB4BB; }
+    .choice .soon { align-self: flex-start; margin-top: 8px; padding: 4px 10px; border-radius: 999px; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: rgba(255,255,255,.1); color: #C9CDD2; }
+    .choice[aria-disabled="true"] { cursor: default; }
+    a.choice.web { background: var(--gold); border-color: var(--gold); color: var(--dark); box-shadow: 0 18px 40px -16px rgba(199,154,66,.7); transition: transform .15s ease, box-shadow .15s ease; }
+    a.choice.web:hover { transform: translateY(-2px); box-shadow: 0 24px 46px -16px rgba(199,154,66,.85); }
+    a.choice.web .ic { background: rgba(32,37,43,.12); color: var(--dark); }
+    a.choice.web span { color: rgba(32,37,43,.78); }
+    a.choice.web .go { margin-top: 8px; display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: .95rem; }
+    .note { margin: 14px 0 0; font-size: .85rem; color: #9AA0A7; display: flex; align-items: center; gap: 8px; }
+
+    /* Telefon */
+    .phone { justify-self: center; width: min(300px, 80%); padding: 9px; border-radius: 46px; background: #0C0E11; box-shadow: 0 0 0 1.5px #3A3F45, 0 40px 80px -20px rgba(0,0,0,.75); transform: rotate(3deg); }
+    .phone .scr { border-radius: 38px; overflow: hidden; position: relative; background: #20252B; }
+    .phone .scr img { display: block; width: 100%; height: auto; }
+    .phone .island { position: absolute; left: 50%; top: 9px; width: 30%; height: 24px; margin-left: -15%; border-radius: 20px; background: #000; }
+
+    /* ---------- Funktionen ---------- */
+    .features { padding: 64px 0 24px; }
+    .features h2, .support h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.02em; margin: 0 0 8px; line-height: 1.15; }
+    .sub { color: var(--mute); margin: 0 0 28px; }
+    .fgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .f { background: #fff; border-radius: 20px; padding: 22px; box-shadow: 0 14px 34px -18px rgba(60,45,20,.28); }
+    .f .ic { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%; background: var(--gold); color: #fff; font-size: 22px; margin-bottom: 12px; }
+    .f b { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+    .f span { color: var(--mute); font-size: .93rem; }
+
+    /* ---------- Support ---------- */
+    .support { padding: 40px 0 64px; }
+    .scard { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; background: var(--dark); color: #fff; border-radius: 24px; padding: 28px 30px; }
+    .scard p { margin: 4px 0 0; color: #C9CDD2; }
+    .slinks { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; gap: 9px; padding: 12px 18px; border-radius: 999px; font-weight: 800; text-decoration: none; font-size: .95rem; }
+    .btn.gold { background: var(--gold); color: var(--dark); }
+    .btn.ghost { border: 1px solid rgba(255,255,255,.3); color: #fff; }
+    .btn:hover { filter: brightness(1.06); }
+
+    /* ---------- Fuß ---------- */
+    footer { border-top: 1px solid var(--line); padding: 26px 0 40px; font-size: .9rem; color: var(--mute); }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; justify-content: space-between; }
+    footer nav { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+    footer a { text-decoration: none; font-weight: 600; color: var(--txt); }
+    footer a:hover { color: var(--gold); }
+
+    /* ---------- Rechtliche Seiten (#impressum, #datenschutz …) ---------- */
+    .legal { display: none; padding: 28px 0 60px; }
+    .legal:target, .legal.on { display: block; }
+    html:has(.legal:target) .site, html.legal-open .site { display: none; }
+    .legal .back { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 18px; padding: 10px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-weight: 700; text-decoration: none; }
+    .legal .card { background: #fff; border-radius: 22px; padding: clamp(22px, 4vw, 40px); box-shadow: 0 14px 34px -18px rgba(60,45,20,.28); overflow-wrap: anywhere; }
+    .legal h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); margin: 0 0 18px; color: var(--txt); }
+    .legal h2 { font-size: 1.2rem; margin: 28px 0 8px; }
+    .legal h3 { font-size: 1.02rem; margin: 20px 0 6px; }
+    .legal p, .legal li { color: #3A3F45; }
+    .legal a { color: #9A7428; }
+    .legal .legalhead { display: flex; align-items: center; gap: 12px; padding: 18px 0 4px; font-weight: 800; text-decoration: none; }
+    .legal .legalhead img { width: 36px; height: 36px; border-radius: 9px; }
+
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .phone { display: none; }
+      .fgrid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .choices { grid-template-columns: 1fr; }
+      .choice { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 14px; }
+      .choice .ic { margin: 0; }
+      .choice .txt { flex: 1; min-width: 0; }
+      .choice .soon, a.choice.web .go { margin-top: 0; }
+      .fgrid { grid-template-columns: 1fr; gap: 12px; }
+      .f { display: flex; gap: 14px; align-items: flex-start; padding: 16px; }
+      .f .ic { margin: 0; width: 42px; height: 42px; font-size: 20px; flex: none; }
+      .btn { font-size: .9rem; }
+      .top-link .long { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><line x1="11" y1="18.5" x2="13" y2="18.5"/></symbol>
+  <symbol id="i-android" viewBox="0 0 24 24"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><circle cx="12" cy="5" r=".6"/><line x1="10" y1="19" x2="14" y2="19"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/><polyline points="3 6 4.5 7.5 7 5"/><polyline points="3 12 4.5 13.5 7 11"/><polyline points="3 18 4.5 19.5 7 17"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><rect x="8" y="5.5" width="8" height="3.5" rx=".5"/><line x1="8" y1="13" x2="8.01" y2="13"/><line x1="12" y1="13" x2="12.01" y2="13"/><line x1="16" y1="13" x2="16.01" y2="13"/><line x1="8" y1="17" x2="8.01" y2="17"/><line x1="12" y1="17" x2="12.01" y2="17"/><line x1="16" y1="17" x2="16.01" y2="17"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+</svg>
+
+<div class="site">
+  <header class="hero">
+    <div class="wrap">
+      <div class="top">
+        <a class="brand" href="./"><img src="img/icon-180.png" alt="" width="40" height="40">Schornstein Planer</a>
+        <a class="top-link" href="app.html"><svg class="i"><use href="#i-globe"/></svg><span>Online<span class="long">-Version</span></span></a>
+      </div>
+
+      <div class="hero-grid">
+        <div>
+          <span class="chip">Für Schornsteinfeger</span>
+          <h1>Dein Bezirk.<br>Dein Tag.<br><em>Alles im Blick.</em></h1>
+          <p class="lead">Termine, Kunden, Anmeldungen, Restelisten, Kasse und Arbeitszeit – die Arbeitsplanung für das Schornsteinfeger-Handwerk.</p>
+
+          <div class="choices">
+            <!-- App Store: sobald die App freigegeben ist, hier den Link eintragen -->
+            <div class="choice" id="storeIos" aria-disabled="true">
+              <span class="ic"><svg class="i"><use href="#i-phone"/></svg></span>
+              <span class="txt"><b>iPhone &amp; iPad</b><br><span>App Store</span></span>
+              <span class="soon">Demnächst</span>
+            </div>
+            <!-- Google Play: sobald die App freigegeben ist, hier den Link eintragen -->
+            <div class="choice" id="storeAndroid" aria-disabled="true">
+              <span class="ic"><svg class="i"><use href="#i-android"/></svg></span>
+              <span class="txt"><b>Android</b><br><span>Google Play</span></span>
+              <span class="soon">Demnächst</span>
+            </div>
+            <a class="choice web" href="app.html">
+              <span class="ic"><svg class="i"><use href="#i-globe"/></svg></span>
+              <span class="txt"><b>Online-Version</b><br><span>Im Browser auf PC, Tablet &amp; Handy</span></span>
+              <span class="go">Öffnen <svg class="i"><use href="#i-arrow"/></svg></span>
+            </a>
+          </div>
+          <p class="note"><svg class="i"><use href="#i-lock"/></svg>Zugang mit Kennwort – kostenlos auf Anfrage für das Schornsteinfeger-Handwerk.</p>
+        </div>
+
+        <div class="phone" aria-hidden="true">
+          <div class="scr"><img src="img/app-tagesplan.jpg" alt="" width="660" height="1434"><div class="island"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="roofs" aria-hidden="true"></div>
+  </header>
+
+  <main>
+    <section class="features">
+      <div class="wrap">
+        <h2>Alles für den Kehrbezirk</h2>
+        <p class="sub">Vom Anmeldezettel bis zum Monatsnachweis – an einem Ort.</p>
+        <div class="fgrid">
+          <div class="f"><span class="ic"><svg class="i"><use href="#i-cal"/></svg></span><div><b>Termine &amp; Tagesplan</b><span>Mit Kürzeln, Erledigt-Haken, Barzahlung und Hinweisen für unterwegs.</span></div></div>
+          <div class="f"><span class="ic"><svg class="i"><use href="#i-zap"/></svg></span><div><b>Automatisch einplanen</b><span>Fällige Häuser nach Straße, Hausnummer und Wunschzeiten verteilt.</span></div></div>
+          <div class="f"><span class="ic"><svg class="i"><use href="#i-send"/></svg></span><div><b>Anmelden</b><span>Anmeldezettel in DIN A5 oder direkt per WhatsApp.</span></div></div>
+          <div class="f"><span class="ic"><svg class="i"><use href="#i-list"/></svg></span><div><b>Restelisten</b><span>Jeder Ort mit offenen, angemeldeten und erledigten Häusern.</span></div></div>
+          <div class="f"><span class="ic"><svg class="i"><use href="#i-clock"/></svg></span><div><b>Kasse &amp; Arbeitszeit</b><span>Kassenstand, Stunden, Urlaub und Monatsnachweis.</span></div></div>
+          <div class="f"><span class="ic"><svg class="i"><use href="#i-calc"/></svg></span><div><b>Fachrechner</b><span>Schornsteinhöhe nach VDI 3781 Blatt 4 und Luftverbund nach TRGI.</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="support">
+      <div class="wrap">
+        <div class="scard">
+          <div>
+            <h2>Fragen oder Zugang?</h2>
+            <p>Schreib einfach eine Nachricht – auch für das Kennwort zur Online-Version.</p>
+          </div>
+          <div class="slinks">
+            <a class="btn gold" href="mailto:kontakt@schornstein-planer.de"><svg class="i"><use href="#i-mail"/></svg>kontakt@schornstein-planer.de</a>
+            <a class="btn ghost" href="https://www.instagram.com/schornstein_planer/" target="_blank" rel="noopener"><svg class="i"><use href="#i-cam"/></svg>@schornstein_planer</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Marc-André Stein-Bakowski</span>
+      <nav aria-label="Rechtliches">
+        <a href="#impressum">Impressum</a>
+        <a href="#datenschutz">Datenschutz</a>
+        <a href="#nutzung">Nutzungsbedingungen</a>
+        <a href="#hinweise">Hinweise</a>
+      </nav>
+    </div>
+  </footer>
+</div>
+
+<section class="legal" id="impressum">
+  <div class="wrap">
+    <a class="legalhead" href="./"><img src="img/icon-180.png" alt="" width="36" height="36">Schornstein Planer</a>
+    <a class="back" href="./"><svg class="i"><use href="#i-back"/></svg>Zur Startseite</a>
+    <div class="card">
+{{IMPRESSUM}}
+    </div>
+  </div>
+</section>
+
+<section class="legal" id="datenschutz">
+  <div class="wrap">
+    <a class="legalhead" href="./"><img src="img/icon-180.png" alt="" width="36" height="36">Schornstein Planer</a>
+    <a class="back" href="./"><svg class="i"><use href="#i-back"/></svg>Zur Startseite</a>
+    <div class="card">
+{{DATENSCHUTZ}}
+    </div>
+  </div>
+</section>
+
+<section class="legal" id="nutzung">
+  <div class="wrap">
+    <a class="legalhead" href="./"><img src="img/icon-180.png" alt="" width="36" height="36">Schornstein Planer</a>
+    <a class="back" href="./"><svg class="i"><use href="#i-back"/></svg>Zur Startseite</a>
+    <div class="card">
+{{NUTZUNG}}
+    </div>
+  </div>
+</section>
+
+<section class="legal" id="hinweise">
+  <div class="wrap">
+    <a class="legalhead" href="./"><img src="img/icon-180.png" alt="" width="36" height="36">Schornstein Planer</a>
+    <a class="back" href="./"><svg class="i"><use href="#i-back"/></svg>Zur Startseite</a>
+    <div class="card">
+{{HINWEISE}}
+    </div>
+  </div>
+</section>
+
+<script>
+  /* Rechtliche Seiten: oben beginnen; Rückfall für Browser ohne :has() */
+  (function () {
+    var ids = ["impressum", "datenschutz", "nutzung", "hinweise"];
+    var appHash = ["terminplanung", "planung-termine", "leistung", "uebersicht", "feiertage", "historie", "angaben"];
+    function show() {
+      var h = location.hash.replace("#", ""), open = ids.indexOf(h) >= 0;
+      if (appHash.indexOf(h) >= 0) { location.replace("app.html" + location.hash); return; }
+      document.documentElement.classList.toggle("legal-open", open);
+      ids.forEach(function (id) { document.getElementById(id).classList.toggle("on", id === h); });
+      if (open) window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", show);
+    show();
+  })();
+</script>
+</body>
+</html>
