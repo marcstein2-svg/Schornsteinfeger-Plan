@@ -112,21 +112,19 @@
     .phone .scr img { display: block; width: 100%; height: auto; }
     .phone .island { position: absolute; left: 50%; top: 9px; width: 30%; height: 24px; margin-left: -15%; border-radius: 20px; background: #000; }
 
-    /* ---------- Foto (läuft weich in den Hintergrund aus) ---------- */
-    .photo { padding: 6px 0 0; }
-    .pic { position: relative; margin: 0 auto; max-width: 1500px; }
-    .pic img {
-      display: block; width: 100%; height: clamp(320px, 42vw, 600px); object-fit: cover; object-position: 60% 40%;
-      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 15%, #000 68%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+    /* ---------- Foto im dunklen Kopfbereich, läuft hinter den Dächern aus ---------- */
+    .hpic { position: relative; max-width: 1500px; margin: clamp(48px, 7vw, 84px) auto calc(-1 * clamp(150px, 19vw, 250px) + 6px); }
+    .hpic figcaption { color: #fff; font-weight: 800; font-size: clamp(1.25rem, 2.4vw, 1.7rem); letter-spacing: -.015em; margin-bottom: -14px; position: relative; z-index: 1; }
+    .hpic img {
+      display: block; width: 100%; height: clamp(340px, 44vw, 640px); object-fit: cover; object-position: 60% 40%;
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 20%, #000 58%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
       -webkit-mask-composite: source-in;
-      mask-image: linear-gradient(180deg, transparent 0%, #000 15%, #000 68%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+      mask-image: linear-gradient(180deg, transparent 0%, #000 20%, #000 58%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
       mask-composite: intersect;
     }
-    .pic figcaption { position: relative; margin-top: -34px; }
-    .pic figcaption span { display: block; font-weight: 800; font-size: clamp(1.15rem, 2.2vw, 1.5rem); letter-spacing: -.01em; color: var(--txt); }
 
     /* ---------- Funktionen ---------- */
-    .features { padding: 44px 0 24px; }
+    .features { padding: 64px 0 24px; }
     .features h2, .support h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.02em; margin: 0 0 8px; line-height: 1.15; }
     .sub { color: var(--mute); margin: 0 0 28px; }
     .fgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -178,13 +176,12 @@
       .choice .ic { margin: 0; }
       .choice .txt { flex: 1; min-width: 0; }
       .choice .soon, .choice .get, a.choice.web .go { margin-top: 0; }
-      .photo { padding-top: 4px; }
-      .pic img {
+      .hpic { margin-top: 44px; }
+      .hpic img {
         height: auto; aspect-ratio: 900 / 866; object-position: 50% 50%;
-        -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 62%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
-        mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 62%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+        -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 56%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+        mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 56%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
       }
-      .pic figcaption { margin-top: -22px; }
       .fgrid { grid-template-columns: 1fr; gap: 12px; }
       .f { display: flex; gap: 14px; align-items: flex-start; padding: 16px; }
       .f .ic { margin: 0; width: 42px; height: 42px; font-size: 20px; flex: none; }
@@ -252,20 +249,17 @@
         </div>
       </div>
     </div>
+    <figure class="hpic">
+      <div class="wrap"><figcaption>Aus dem Handwerk – für das Handwerk.</figcaption></div>
+      <picture>
+        <source media="(max-width: 640px)" srcset="img/foto-schornsteinfeger-hoch.jpg" width="900" height="866">
+        <img src="img/foto-schornsteinfeger.jpg" width="1800" height="1200" alt="Schornsteinfeger kehrt einen Schornstein mit Schieferverkleidung" loading="lazy">
+      </picture>
+    </figure>
     <div class="roofs" aria-hidden="true"></div>
   </header>
 
   <main>
-    <section class="photo">
-      <figure class="pic">
-        <picture>
-          <source media="(max-width: 640px)" srcset="img/foto-schornsteinfeger-hoch.jpg" width="900" height="866">
-          <img src="img/foto-schornsteinfeger.jpg" width="1800" height="1200" alt="Schornsteinfeger kehrt einen Schornstein mit Schieferverkleidung" loading="lazy">
-        </picture>
-        <figcaption><div class="wrap"><span>Aus dem Handwerk – für das Handwerk.</span></div></figcaption>
-      </figure>
-    </section>
-
     <section class="features">
       <div class="wrap">
         <h2>Alles für den Kehrbezirk</h2>
