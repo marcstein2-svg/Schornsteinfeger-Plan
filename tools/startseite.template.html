@@ -12,8 +12,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Schornstein Planer – Arbeitsplanung für das Schornsteinfeger-Handwerk</title>
-  <meta name="description" content="Termine, Kunden, Anmeldungen, Restelisten, Kasse und Arbeitszeit: die Arbeitsplanung für das Schornsteinfeger-Handwerk. Bald als App für iPhone, iPad und Android – und schon jetzt online.">
+  <meta name="description" content="Termine, Kunden, Anmeldungen, Restelisten, Kasse und Arbeitszeit: die Arbeitsplanung für das Schornsteinfeger-Handwerk. Jetzt im App Store für iPhone und iPad, bald für Android – und online im Browser.">
   <meta name="theme-color" content="#20252B">
+  <meta name="apple-itunes-app" content="app-id=6848236635">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Schornstein Planer">
   <meta property="og:description" content="Dein Bezirk. Dein Tag. Alles im Blick. Die Arbeitsplanung für das Schornsteinfeger-Handwerk.">
@@ -89,9 +90,15 @@
     }
     .choice .ic { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: rgba(233,199,127,.14); color: var(--lgold); font-size: 22px; margin-bottom: 4px; }
     .choice b { font-size: 1.02rem; }
+    .choice .txt { color: #fff; }
+    .choice .txt b { color: #fff; }
+    a.choice.web .txt, a.choice.web .txt b { color: var(--dark); }
     .choice span { font-size: .86rem; color: #AEB4BB; }
     .choice .soon { align-self: flex-start; margin-top: 8px; padding: 4px 10px; border-radius: 999px; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: rgba(255,255,255,.1); color: #C9CDD2; }
     .choice[aria-disabled="true"] { cursor: default; }
+    a.choice.live { border-color: rgba(233,199,127,.55); transition: transform .15s ease, background .15s ease; }
+    a.choice.live:hover { transform: translateY(-2px); background: rgba(255,255,255,.1); }
+    .choice .get { align-self: flex-start; margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: .8rem; font-weight: 800; background: var(--gold); color: var(--dark); }
     a.choice.web { background: var(--gold); border-color: var(--gold); color: var(--dark); box-shadow: 0 18px 40px -16px rgba(199,154,66,.7); transition: transform .15s ease, box-shadow .15s ease; }
     a.choice.web:hover { transform: translateY(-2px); box-shadow: 0 24px 46px -16px rgba(199,154,66,.85); }
     a.choice.web .ic { background: rgba(32,37,43,.12); color: var(--dark); }
@@ -157,7 +164,7 @@
       .choice { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 14px; }
       .choice .ic { margin: 0; }
       .choice .txt { flex: 1; min-width: 0; }
-      .choice .soon, a.choice.web .go { margin-top: 0; }
+      .choice .soon, .choice .get, a.choice.web .go { margin-top: 0; }
       .fgrid { grid-template-columns: 1fr; gap: 12px; }
       .f { display: flex; gap: 14px; align-items: flex-start; padding: 16px; }
       .f .ic { margin: 0; width: 42px; height: 42px; font-size: 20px; flex: none; }
@@ -200,12 +207,11 @@
           <p class="lead">Termine, Kunden, Anmeldungen, Restelisten, Kasse und Arbeitszeit – die Arbeitsplanung für das Schornsteinfeger-Handwerk.</p>
 
           <div class="choices">
-            <!-- App Store: sobald die App freigegeben ist, hier den Link eintragen -->
-            <div class="choice" id="storeIos" aria-disabled="true">
+            <a class="choice live" id="storeIos" href="https://apps.apple.com/de/app/schornstein-planer/id6848236635" target="_blank" rel="noopener">
               <span class="ic"><svg class="i"><use href="#i-phone"/></svg></span>
               <span class="txt"><b>iPhone &amp; iPad</b><br><span>App Store</span></span>
-              <span class="soon">Demnächst</span>
-            </div>
+              <span class="get">Laden <svg class="i"><use href="#i-arrow"/></svg></span>
+            </a>
             <!-- Google Play: sobald die App freigegeben ist, hier den Link eintragen -->
             <div class="choice" id="storeAndroid" aria-disabled="true">
               <span class="ic"><svg class="i"><use href="#i-android"/></svg></span>
