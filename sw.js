@@ -3,7 +3,7 @@
  *  vorheriger schriftlicher Zustimmung. Nutzungsbedingungen: https://www.schornstein-planer.de/#nutzung */
 /* Schornstein Planer – Service Worker */
 
-const VERSION = "v96";
+const VERSION = "v97";
 const PREFIX = "schornstein-planer-";
 const CACHE = PREFIX + VERSION;
 
@@ -19,6 +19,8 @@ const ASSETS = [
   "auswertung.js",
   "arbeitszeit.js",
   "sicherung.js",
+  "qrcode.js",
+  "extras.js",
   "manifest.webmanifest",
   "apple-touch-icon.png",
   "icons/icon-192.png",

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#20252b">
+<title>Ihr Schornsteinfeger-Termin</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#f3f1ec;color:#22272d;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+header{background:#20252b;color:#fff;padding:26px 20px 74px;text-align:center}
+header p{margin:0;color:#e9c77f;font-weight:700;font-size:.95rem}
+h1{margin:4px 0 0;font-size:1.55rem;line-height:1.2;letter-spacing:-.01em}
+main{width:min(460px,100% - 28px);margin:-50px auto 28px;flex:1}
+.card{background:#fff;border-radius:18px;padding:22px 20px;box-shadow:0 14px 40px rgba(32,37,43,.14)}
+.day{font-size:1.32rem;font-weight:800;line-height:1.25}
+.time{font-size:1.12rem;font-weight:700;color:#8a651c;margin-top:2px}
+dl{margin:16px 0 0;padding-top:14px;border-top:1px solid #e6e2d9;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:.96rem}
+dt{color:#6c757d}dd{margin:0;font-weight:650;overflow-wrap:anywhere}
+.btns{display:grid;gap:10px;margin-top:20px}
+.b{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:13px;border:1.5px solid #22272d;background:#fff;color:#22272d;font:inherit;font-weight:750;text-decoration:none;cursor:pointer}
+.b.main{background:#c79a42;border-color:#c79a42;color:#1c1a14}
+.b:focus-visible{outline:3px solid #22272d;outline-offset:2px}
+.note{margin:16px 4px 0;font-size:.85rem;color:#5b636b}
+.old{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:#fbf0dc;color:#6b4a12;font-size:.92rem;font-weight:650}
+footer{padding:0 20px 26px;text-align:center;font-size:.85rem}
+footer a{color:#5b636b;margin:0 8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><p id="biz">Schornsteinfeger</p><h1>Ihr Termin</h1></header>
+<main>
+  <div class="card" id="ok" hidden>
+    <p class="old" id="old" hidden>Dieser Termin liegt in der Vergangenheit.</p>
+    <div class="day" id="day"></div>
+    <div class="time" id="time"></div>
+    <dl id="dl"></dl>
+    <div class="btns">
+      <a class="b main" id="call" hidden>Anrufen</a>
+      <a class="b" id="wa" rel="noopener noreferrer" hidden>Per WhatsApp schreiben</a>
+      <button class="b" id="cal" type="button">In den Kalender eintragen</button>
+    </div>
+  </div>
+  <div class="card" id="bad" hidden><div class="day">Termin nicht lesbar</div><p>Bitte scannen Sie den QR-Code auf dem Zettel noch einmal. Die Telefonnummer steht auch direkt auf dem Zettel.</p></div>
+  <p class="note" id="priv" hidden>Der Termin passt nicht? Rufen Sie einfach an oder schreiben Sie kurz. Die Termindaten stehen nur im QR-Code. Diese Seite speichert sie nicht und sendet sie nicht an einen Server.</p>
+</main>
+<footer><a href="./#impressum">Impressum</a><a href="./#datenschutz">Datenschutz</a></footer>
+<script>
+(function () {
+  "use strict";
+  function $(i) { return document.getElementById(i); }
+  function clean(s, n) { return String(s || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").trim().slice(0, n); }
+  var p;
+  try { p = decodeURIComponent(location.hash.slice(1)).replace(/_/g, " ").split("~"); } catch (e) { p = []; }
+  var d = /^(\d{4})(\d{2})(\d{2})$/.exec(p[0] || ""), f = /^([01]\d|2[0-3])([0-5]\d)$/.exec(p[1] || ""), t = /^([01]\d|2[0-3])([0-5]\d)$/.exec(p[2] || "");
+  var date = d ? new Date(+d[1], +d[2] - 1, +d[3], 12) : null;
+  if (!d || !f || !t || date.getMonth() !== +d[2] - 1) { $("bad").hidden = false; return; }
+  var W = { K: "Kehrung", M: "Messung", F: "Feststoffmessung", S: "Feuerstättenschau" };
+  var phone = /^\d{7,15}$/.test(p[3] || "") ? "+" + p[3] : "", emp = clean(p[4], 40), biz = clean(p[5], 60);
+  var works = String(p[6] || "").slice(0, 8).split("").map(function (c) { return W[c]; }).concat(clean(p[7], 30)).filter(Boolean).join(", ");
+  var dayText = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
+  var timeText = f[1] + ":" + f[2] + " bis " + t[1] + ":" + t[2] + " Uhr";
+  $("ok").hidden = $("priv").hidden = false;
+  if (biz) $("biz").textContent = biz;
+  $("day").textContent = dayText; $("time").textContent = timeText;
+  [["Arbeiten", works], ["Es kommt", emp], ["Telefon", phone.replace(/^\+49/, "0")]].forEach(function (r) {
+    if (!r[1]) return;
+    var a = document.createElement("dt"), c = document.createElement("dd"); a.textContent = r[0]; c.textContent = r[1]; $("dl").append(a, c);
+  });
+  $("old").hidden = new Date(+d[1], +d[2] - 1, +d[3], +t[1], +t[2]) > new Date();
+  if (phone) {
+    $("call").href = "tel:" + phone; $("call").hidden = false;
+    if (/^\+491[567]/.test(phone)) {
+      $("wa").href = "https://wa.me/" + phone.slice(1) + "?text=" + encodeURIComponent("Guten Tag, es geht um meinen Schornsteinfeger-Termin am " + dayText + " (" + timeText + "): ");
+      $("wa").hidden = false;
+    }
+  }
+  function esc(s) { return s.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1"); }
+  $("cal").addEventListener("click", function () {
+    var z = new Date().toISOString().replace(/[-:]|\.\d+/g, "");
+    var ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Schornstein Planer//Termin//DE", "BEGIN:VEVENT", "UID:" + p[0] + p[1] + phone.slice(1) + "@schornstein-planer.de", "DTSTAMP:" + z,
+      "DTSTART:" + p[0] + "T" + p[1] + "00", "DTEND:" + p[0] + "T" + p[2] + "00", "SUMMARY:" + esc("Schornsteinfeger" + (works ? ": " + works : "")),
+      "DESCRIPTION:" + esc([biz, emp, phone].filter(Boolean).join(", ")), "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:Schornsteinfeger", "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+    var u = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" })), a = document.createElement("a");
+    a.href = u; a.download = "Schornsteinfeger-Termin.ics"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+  });
+})();
+</script>
+</body>
+</html>

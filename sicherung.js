@@ -107,6 +107,33 @@
 
   /* ---------- Datei teilen / speichern ---------- */
 
+  function askTap(blob, name) {
+    return new Promise(function (resolve) {
+      var bg = document.createElement("div");
+
+      bg.className = "ex-bg";
+      bg.innerHTML =
+        '<div class="ex-box" role="dialog" aria-modal="true" aria-label="Sicherung" style="max-width:420px"><strong>Die Sicherung ist fertig</strong>' +
+        '<p class="ex-sub">Jetzt noch einmal tippen und „In Dateien sichern“ wählen.</p>' +
+        '<div class="ex-acts"><button type="button" class="btn btn-light" data-x="close">Abbrechen</button><button type="button" class="btn btn-primary" data-x="go">\u{1F4BE} Sichern</button></div></div>';
+      bg.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-x]");
+
+        if (!b) return;
+
+        bg.remove();
+
+        if (b.getAttribute("data-x") !== "go") return resolve(false);
+
+        navigator.share({ files: [new File([blob], name, { type: blob.type })], title: name }).then(
+          function () { resolve(true); },
+          function () { resolve(false); }
+        );
+      });
+      document.body.appendChild(bg);
+    });
+  }
+
   async function shareOrDownload(blob, name) {
     var isIOS =
       /iP(hone|ad|od)/.test(navigator.userAgent) ||
@@ -122,6 +149,8 @@
         }
       } catch (err) {
         if (err && err.name === "AbortError") return false;
+        /* Vorbereiten dauerte zu lange (viele Fotos): iPhone verlangt dann einen neuen Fingertipp */
+        if (err && err.name === "NotAllowedError" && (await askTap(blob, name))) return true;
       }
     }
 
@@ -143,7 +172,15 @@
 
   /* ---------- Sichern ---------- */
 
+  var NOPHOTO_KEY = "sp-sicherung-ohne-fotos";
+
+  function withPhotos() {
+    return !!window.SPFotos && localStorage.getItem(NOPHOTO_KEY) !== "1";
+  }
+
   async function backupAll(nameHint) {
+    if (typeof nameHint !== "string") nameHint = "";
+
     var data = collect();
     var d = new Date();
     var stamp = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
@@ -158,8 +195,27 @@
       data: data
     };
 
+    /* Fotos einzeln anhängen (ein einziger riesiger Text würde auf dem Handy zu viel Speicher brauchen) */
+    var parts = [JSON.stringify(payload)];
+
+    if (withPhotos() && window.SPFotos.stats().n) {
+      var fotos = [];
+
+      try {
+        fotos = await window.SPFotos.all();
+      } catch (e) {
+        if (!confirm("Die Fotos konnten nicht gelesen werden. Ohne Fotos sichern?")) return false;
+      }
+
+      parts[0] = parts[0].slice(0, -1) + ',"fotos":[';
+      fotos.forEach(function (f, i) {
+        parts.push((i ? "," : "") + JSON.stringify(f));
+      });
+      parts.push("]}");
+    }
+
     var ok = await shareOrDownload(
-      new Blob([JSON.stringify(payload)], { type: "application/json" }),
+      new Blob(parts, { type: "application/json" }),
       "Schornstein-Planer-Sicherung-" + (nameHint ? nameHint + "-" : "") + stamp + ".json"
     );
 
@@ -175,7 +231,7 @@
 
   /* ---------- Einlesen ---------- */
 
-  function restore(payload, label) {
+  async function restore(payload, label) {
     var sum = summary(payload.data);
 
     var msg =
@@ -186,7 +242,8 @@
       "• " + sum.vdi + " Schornsteinhöhen-Berechnungen (VDI 3781)\n" +
       "• " + sum.zeit + " Tage Arbeitszeit\n" +
       "• " + sum.maengel + " Auffälligkeiten\n" +
-      "• " + sum.listen + " Restelisten\n\n" +
+      "• " + sum.listen + " Restelisten\n" +
+      (payload.fotos && payload.fotos.length ? "• " + payload.fotos.length + " Fotos (werden ergänzt, vorhandene bleiben)\n" : "") + "\n" +
       "Der bisherige Stand wird vorher automatisch zwischengespeichert (Rückgängig möglich). Fortfahren?";
 
     if (!confirm(msg)) return;
@@ -201,6 +258,14 @@
     }
 
     writeAll(payload.data);
+
+    if (payload.fotos && payload.fotos.length && window.SPFotos) {
+      try {
+        await window.SPFotos.add(payload.fotos);
+      } catch (e) {
+        alert("Die Daten sind eingelesen, aber die Fotos konnten nicht gespeichert werden (zu wenig Speicherplatz).");
+      }
+    }
 
     /* Stand entspricht jetzt der eingelesenen Sicherung */
     try {
@@ -303,6 +368,8 @@
     var warn = hasData && age > 7;
     var undo = parse(localStorage.getItem(UNDO_KEY));
 
+    var ph = window.SPFotos ? window.SPFotos.stats() : { n: 0 };
+
     menu.classList.toggle("warn", warn);
 
     panel.innerHTML =
@@ -312,18 +379,26 @@
       (warn ? (last ? "Älter als 7 Tage – bitte jetzt sichern.<br>" : "Bitte jetzt einmal sichern.<br>") : "") +
       "Gespeichert: " + sum.termine + " Termine, " + sum.kunden + " Kunden, " + sum.zeit + " Tage Arbeitszeit, " + sum.maengel + " Auffälligkeiten, " + sum.listen + " Restelisten, " +
       sum.projekte + " Luftverbund-Projekte, " + sum.vdi + " Schornsteinhöhen-Berechnungen.</div>" +
+      (ph.n
+        ? '<label style="display:flex;gap:9px;align-items:center;margin:0 2px 10px;font-size:.86rem;font-weight:700"><input type="checkbox" id="sgPhotos" style="width:20px;height:20px;margin:0"' + (withPhotos() ? " checked" : "") + "> \u{1F4F7} " + ph.n + (ph.n === 1 ? " Foto" : " Fotos") + " mitsichern (ca. " + Math.max(0.1, (ph.bytes * 1.05) / 1048576).toFixed(1).replace(".", ",") + " MB)</label>"
+        : "") +
       '<button type="button" class="btn btn-primary sg-act" id="sgBackup">\u{1F4BE} Alles sichern</button>' +
       '<label class="btn btn-gold sg-act" for="sgImport">\u{1F4C2} Alles einlesen</label>' +
       '<input id="sgImport" type="file" accept="application/json,.json" hidden>' +
       (undo && undo.data
         ? '<button type="button" class="btn btn-light sg-act sg-undo" id="sgUndo">\u21A9 Stand vor dem letzten Einlesen wiederherstellen (' + E(fmt(undo.savedAt)) + ")</button>"
         : "") +
-      '<p class="sg-note">Sichert alles in einer Datei: Termine, Kunden (mit E-Mail, Intervallen, Bezahlung vor Ort), Arbeitszeit, Auffälligkeiten mit Fotos, Restelisten, ' +
+      '<p class="sg-note">Sichert alles in einer Datei: Termine, Kunden (mit E-Mail, Intervallen, Bezahlung vor Ort), Arbeitszeit, Auffälligkeiten, Fotos am Kunden, Unterschriften, Restelisten, ' +
       "Mail- und WhatsApp-Vorlagen, Luftverbund-Projekte, Schornsteinhöhen-Berechnungen, Einstellungen und Quittungsnummern. " +
       "Beim Einlesen werden die aktuellen Daten ersetzt (vorher wird automatisch der alte Stand zwischengespeichert). " +
       "Auf dem iPhone öffnet „Alles sichern“ das Teilen-Menü (In Dateien sichern).</p>";
 
-    panel.querySelector("#sgBackup").addEventListener("click", backupAll);
+    panel.querySelector("#sgBackup").addEventListener("click", function () { backupAll(); });
+    if (panel.querySelector("#sgPhotos"))
+      panel.querySelector("#sgPhotos").addEventListener("change", function (e) {
+        if (e.target.checked) localStorage.removeItem(NOPHOTO_KEY);
+        else localStorage.setItem(NOPHOTO_KEY, "1");
+      });
     panel.querySelector("#sgImport").addEventListener("change", function (e) {
       var file = e.target.files && e.target.files[0];
 
