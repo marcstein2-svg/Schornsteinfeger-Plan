@@ -12,11 +12,13 @@ definitions:
   prepare: &prepare
     name: Abhängigkeiten installieren
     script: |
+      set -eo pipefail
       cd mobile
       npm install --no-audit --no-fund
   web: &web
     name: Web-Dateien der App zusammenstellen
     script: |
+      set -eo pipefail
       cd mobile
       npm run build:www
 
@@ -33,6 +35,7 @@ workflows:
       - *web
       - name: Android-Projekt erzeugen
         script: |
+          set -eo pipefail
           cd mobile
           npx cap add android
           npx capacitor-assets generate --android --assetPath assets --iconBackgroundColor "#C79A42" --iconBackgroundColorDark "#C79A42" --splashBackgroundColor "#20252B" --splashBackgroundColorDark "#20252B"
@@ -40,6 +43,7 @@ workflows:
           npx cap sync android
       - name: APK bauen
         script: |
+          set -eo pipefail
           cd mobile/android
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -62,6 +66,7 @@ workflows:
       - *web
       - name: iPhone-Projekt erzeugen
         script: |
+          set -eo pipefail
           cd mobile
           npx cap add ios
           npx capacitor-assets generate --ios --assetPath assets --iconBackgroundColor "#C79A42" --splashBackgroundColor "#20252B" --splashBackgroundColorDark "#20252B"
@@ -69,6 +74,7 @@ workflows:
           npx cap sync ios
       - name: Für den Simulator bauen (ohne Signatur)
         script: |
+          set -eo pipefail
           xcodebuild -project mobile/ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
             CODE_SIGNING_ALLOWED=NO build | tail -n 40
@@ -87,6 +93,7 @@ workflows:
       - *web
       - name: Android-Projekt erzeugen
         script: |
+          set -eo pipefail
           cd mobile
           npx cap add android
           npx capacitor-assets generate --android --assetPath assets --iconBackgroundColor "#C79A42" --iconBackgroundColorDark "#C79A42" --splashBackgroundColor "#20252B" --splashBackgroundColorDark "#20252B"
@@ -94,6 +101,7 @@ workflows:
           npx cap sync android
       - name: AAB bauen und signieren
         script: |
+          set -eo pipefail
           cd mobile/android
           chmod +x gradlew
           ./gradlew bundleRelease
@@ -131,6 +139,7 @@ workflows:
       - *web
       - name: iPhone-Projekt erzeugen
         script: |
+          set -eo pipefail
           cd mobile
           npx cap add ios
           npx capacitor-assets generate --ios --assetPath assets --iconBackgroundColor "#C79A42" --splashBackgroundColor "#20252B" --splashBackgroundColorDark "#20252B"
