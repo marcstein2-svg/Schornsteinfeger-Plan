@@ -499,6 +499,7 @@
   function native() { var C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform()); }
   function nat(method, o) {
     var C = window.Capacitor;
+    if (C.isPluginAvailable && !C.isPluginAvailable("Anrufer")) return Promise.reject(new Error("fehlt"));
     try { return C.nativePromise ? C.nativePromise("Anrufer", method, o || {}) : C.registerPlugin("Anrufer")[method](o || {}); } catch (e) { return Promise.reject(e); }
   }
   function entries() {
@@ -551,7 +552,7 @@
       opt("signReceipt", "🧾 Unterschrift auf Quittungen", "Der Kunde kann auf der Quittung unterschreiben, und deine eigene Unterschrift wird mitgedruckt.",
         '<div class="ex-own"><span id="exOwnPrev"></span><button type="button" class="btn btn-light" id="exOwnSet">✍️ Eigene Unterschrift hinterlegen</button><button type="button" class="btn btn-light" id="exOwnDel" hidden>Entfernen</button></div>') +
       (native()
-        ? opt("anrufer", "📞 Anrufer-Erkennung", "Ruft ein Kunde an, zeigt das Handy Name und Adresse, auch wenn er nicht in deinen Kontakten steht. Die Nummern bleiben auf dem Handy.", '<div class="ex-sub" id="exCallState"></div><button type="button" class="btn btn-light" id="exCallGo" style="margin-top:8px" hidden></button>')
+        ? opt("anrufer", "📞 Anrufer-Erkennung", "Ruft ein Kunde an, zeigt das Handy Name und Adresse, auch wenn er nicht in deinen Kontakten steht. Dafür liegen Nummer, Name und Adresse außerhalb der Kennwortsperre auf dem Handy, sie verlassen es aber nicht.", '<div class="ex-sub" id="exCallState"></div><button type="button" class="btn btn-light" id="exCallGo" style="margin-top:8px" hidden></button>')
         : '<div class="ex-opt"><label style="cursor:default"><span>📞 Anrufer-Erkennung<small>Das geht nur in der App für iPhone und Android, ein Browser darf eingehende Anrufe nicht sehen.</small></span></label></div>') +
       '<div class="ex-opt"><label style="cursor:default"><span>📇 Kunden als Kontakte<small>Erstellt eine Kontakte-Datei mit allen Kunden, die eine Telefonnummer haben. Nach dem Einlesen zeigt jedes Handy beim Anruf den Namen.</small></span></label><button type="button" class="btn btn-light" id="exVcf" style="margin-top:10px">Kontakte-Datei erstellen</button></div>';
 
