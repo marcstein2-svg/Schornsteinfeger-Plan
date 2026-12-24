@@ -2996,6 +2996,10 @@ const f = ein ? 0.7 : 0.8;
     const k = RES.kn;
     const P = D.p;
 
+    /* Firmenlogo oben (links, zentriert oder rechts) – liegt im Briefkopfbereich, auch bei Fensterumschlag */
+    const LOGO = window.SPLogo ? window.SPLogo.pdfPlace(ML, ML + CW, 30, 180, 46, H) : null;
+    if (LOGO) { ops.push(LOGO.op); y = Math.max(y, 30 + LOGO.h + 6); }
+
     /* Optional: Empfängeranschrift für Fensterumschlag (DIN 5008 Form B) */
     const recip = recipientLines();
 
@@ -3384,6 +3388,8 @@ const f = ein ? 0.7 : 0.8;
       objs.push("<< /Length " + st.length + " >>\nstream\n" + st + "\nendstream");
     });
 
+    if (window.SPLogo) window.SPLogo.pdfAttach(objs);
+
     let pdf = "%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n";
     const offs = [];
 
@@ -3562,7 +3568,7 @@ const f = ein ? 0.7 : 0.8;
 
     const r = document.createElement("div");
     r.id = "lvPrintRoot";
-    r.innerHTML = result(true);
+    r.innerHTML = (window.SPLogo ? window.SPLogo.band("16mm", "60mm", "4mm") : "") + result(true);
 
     document.head.appendChild(style);
     document.body.appendChild(r);

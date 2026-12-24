@@ -240,8 +240,10 @@
     function L(x1, y1, x2, y2, color, lw) { ops.push(col(color || "#c9ced2") + " RG " + f2(lw || 0.5) + " w " + f2(x1) + " " + f2(H - y1) + " m " + f2(x2) + " " + f2(H - y2) + " l S"); }
 
     var y = 46;
-    T(ML, y, "Arbeitszeitnachweis", { size: 19, bold: true });
-    T(ML + CW, y, monthTitle(m), { size: 15, bold: true, align: "right" });
+    var LR = window.SPLogo && window.SPLogo.pdfTitleRow(ML, ML + CW, y, tw(pb("Arbeitszeitnachweis"), true, 19), tw(pb(monthTitle(m)), true, 15), H);   // Firmenlogo
+    if (LR) ops.push(LR.op);
+    T(LR ? LR.tx : ML, y, "Arbeitszeitnachweis", { size: 19, bold: true });
+    T(LR ? LR.rx : ML + CW, y, monthTitle(m), { size: 15, bold: true, align: "right" });
     y += 10;
     L(ML, y, ML + CW, y, "#c9a14a", 1.4);
     y += 18;
@@ -372,6 +374,7 @@
       "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream",
       "<< /Title (" + pesc(pb("Arbeitszeitnachweis " + monthTitle(m) + (name ? " – " + name : ""))) + ") /Author (" + pesc(pb(name || "")) + ") /Creator (Schornstein Planer) /Producer (Schornstein Planer) /CreationDate (" + pdfDate + ") >>"
     ];
+    if (window.SPLogo) window.SPLogo.pdfAttach(objs);   // Bild wird Objekt 8 (Info bleibt 7)
     var pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n", offs = [];
     objs.forEach(function (ob, i) { offs.push(pdf.length); pdf += i + 1 + " 0 obj\n" + ob + "\nendobj\n"; });
     var xr = pdf.length;
@@ -709,6 +712,7 @@
       W: W, H: H, pages: pages,
       page: function () { ops = []; pages.push(ops); },
       use: function (pg) { ops = pg; },
+      raw: function (op) { ops.push(op); },
       T: function (x, y, text, opt) {
         opt = opt || {};
         var size = opt.size || 9, bold = !!opt.bold, b = opt.raw ? text : pb(text);
@@ -734,6 +738,7 @@
           objs.push("<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
         });
         objs[1] = "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + pages.length + " >>";
+        if (window.SPLogo) window.SPLogo.pdfAttach(objs);
         objs.push("<< /Title (" + pesc(pb(title)) + ") /Author (" + pesc(pb(author || "")) + ") /Creator (Schornstein Planer) /Producer (Schornstein Planer) >>");
         var pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n", offs = [];
         objs.forEach(function (ob, i) { offs.push(pdf.length); pdf += i + 1 + " 0 obj\n" + ob + "\nendobj\n"; });
@@ -755,8 +760,10 @@
     function newPage() { k.page(); yy = 46; k.T(ML, yy, "Urlaubsübersicht " + y + " – Fortsetzung", { size: 11, bold: true }); yy += 16; }
     function need(h) { if (yy + h > k.H - 64) newPage(); }
     k.page(); yy = 46;
-    k.T(ML, yy, "Urlaubsübersicht", { size: 19, bold: true });
-    k.T(ML + CW, yy, String(y), { size: 15, bold: true, align: "right" });
+    var LR = window.SPLogo && window.SPLogo.pdfTitleRow(ML, ML + CW, yy, tw(pb("Urlaubsübersicht"), true, 19), tw(pb(String(y)), true, 15), k.H);   // Firmenlogo
+    if (LR) k.raw(LR.op);
+    k.T(LR ? LR.tx : ML, yy, "Urlaubsübersicht", { size: 19, bold: true });
+    k.T(LR ? LR.rx : ML + CW, yy, String(y), { size: 15, bold: true, align: "right" });
     yy += 10; k.L(ML, yy, ML + CW, yy, "#c9a14a", 1.4); yy += 18;
     function info(x, label, val, w) { k.T(x, yy, label, { size: 7.5, color: "#6c757d", bold: true }); k.T(x, yy + 11, val || "–", { size: 10, bold: !!val, maxW: w }); }
     var half = CW / 2 - 6;
@@ -829,7 +836,7 @@
       "h2{font-size:11.5pt;margin:14px 0 4px}table{width:100%;border-collapse:collapse}th{background:#1f2a33;color:#fff;text-align:left;font-size:8.5pt;padding:5px 6px}td{padding:6px;border-bottom:1px solid #dfe3e6;vertical-align:top;font-size:9.5pt}" +
       ".r{text-align:right}.m{color:#8a9199}tr.s td{border:0;font-weight:700;font-size:9pt}tr{page-break-inside:avoid}" +
       ".sig{display:flex;gap:24px;margin-top:46px}.sig div{flex:1;border-top:1px solid #4f5962;padding-top:3px;font-size:7.5pt;color:#4f5962}.foot{margin-top:18px;font-size:7.5pt;color:#6c757d}" +
-      '</style></head><body><div class="top"><h1>Urlaubsübersicht</h1><span>' + y + "</span></div>" +
+      "</style></head><body>" + (window.SPLogo ? window.SPLogo.topRow("<h1>Urlaubsübersicht</h1>", "<span>" + y + "</span>") : '<div class="top"><h1>Urlaubsübersicht</h1><span>' + y + "</span></div>") +
       '<div class="info"><div><small>ARBEITNEHMER/IN</small><b>' + esc(d.name || "–") + "</b></div><div><small>ARBEITGEBER</small><b>" + esc(d.firm || "–") + "</b></div>" +
       "<div><small>PERSONALNUMMER</small><b>" + esc(d.nr || "–") + "</b></div><div><small>STAND</small><b>" + esc(fmtLong(todayIso())) + "</b></div></div>" +
       '<div class="k">' + K.map(function (kv) { return "<div><b>" + numDe(kv[1]) + "</b><span>" + esc(kv[0]) + "</span></div>"; }).join("") + "</div>" +

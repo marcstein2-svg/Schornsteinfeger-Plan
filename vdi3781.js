@@ -1380,6 +1380,9 @@
     const S = R.S, g = d.g, p = d.p, vt = Number(g.vt);
     const RL = resultLabels(vt);
 
+    /* Firmenlogo über dem Kopf (links, zentriert oder rechts) */
+    const LOGO = window.SPLogo ? window.SPLogo.pdfPlace(ML, ML + CW, 28, 180, 42, H) : null;
+    if (LOGO) { ops.push(LOGO.op); y = 28 + LOGO.h + 14; }
     /* Kopf */
     rect(ML, y - 4, CW, 54, { fill: "#22272d" });
     txt(ML + 14, y + 20, "Bescheinigung", { bold: true, size: 17, color: "#ffffff" });
@@ -1506,6 +1509,7 @@
       objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (6 + 2 * i) + " 0 R >>");
       objs.push("<< /Length " + st.length + " >>\nstream\n" + st + "\nendstream");
     });
+    if (window.SPLogo) window.SPLogo.pdfAttach(objs);
     let pdf = "%PDF-1.4\n%âãÏÓ\n";
     const offs = [];
     objs.forEach((o, i) => { offs.push(pdf.length); pdf += i + 1 + " 0 obj\n" + o + "\nendobj\n"; });

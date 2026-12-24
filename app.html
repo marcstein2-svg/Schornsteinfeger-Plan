@@ -1871,6 +1871,20 @@
     .sp-ang-btns .btn { min-height: 38px; padding: 6px 12px; font-size: .86rem; }
     .sp-ang .sp-ang-chk { display: flex; margin-top: 10px; align-items: flex-start; font-weight: 700; line-height: 1.4; }
     .sp-ang-foot { color: var(--muted); font-size: .78rem; margin: 14px 2px 0; }
+    .sp-logo-set { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
+    .sp-logo-prev { flex: 1 1 230px; min-height: 92px; border: 1px solid var(--border); border-radius: 12px; background: #fff; padding: 12px 14px; display: flex; gap: 14px; align-items: center; }
+    .sp-logo-prev.pos-right { flex-direction: row-reverse; }
+    .sp-logo-prev.pos-center { flex-direction: column; gap: 8px; }
+    .sp-logo-prev img { display: block; width: auto; height: auto; max-height: 50px; max-width: 130px; }
+    .sp-logo-prev .ln { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 70px; width: 100%; }
+    .sp-logo-prev.pos-center .ln { align-items: center; }
+    .sp-logo-prev .ln i { display: block; height: 7px; border-radius: 4px; background: #dfe2e5; width: 62%; }
+    .sp-logo-prev .ln i:first-child { background: #8f969d; width: 82%; height: 9px; }
+    .sp-logo-prev .ln i:last-child { width: 46%; }
+    .sp-logo-prev .empty { color: var(--muted); font-size: .84rem; line-height: 1.4; }
+    .sp-logo-ctl { flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+    .sp-logo-poslbl { font-size: .78rem; font-weight: 700; color: var(--muted); margin: 2px 0 -4px; }
+    .sp-logo-err { margin-top: 6px; color: #b3261e; font-size: .82rem; font-weight: 600; }
     @keyframes spAngFlash { 0% { box-shadow: 0 0 0 3px rgba(201,161,74,.6); } 100% { box-shadow: 0 0 0 0 rgba(201,161,74,0); } }
     .sp-ang-flash { animation: spAngFlash 1.6s ease-out; border-radius: 12px; }
     .sp-eod-miss { margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: #fff4e0; color: #7a4600; font-size: .84rem; }
@@ -2198,6 +2212,133 @@
   }
   window.addEventListener("hashchange", render);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render); else render();
+})();
+</script>
+<script>
+/* Firmenlogo für alle Ausdrucke (👤 Meine Angaben → Betrieb). Gespeichert als JPEG auf weißem Grund,
+   damit es in der HTML-Druckansicht und in den selbst erzeugten PDFs (DCTDecode) gleich aussieht. */
+(function () {
+  var KEY = "schornstein-planer-logo-v1", binSrc = "", binVal = "";
+  var POS = { left: 1, center: 1, right: 1 };
+  function read() {
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (o && typeof o.src === "string" && o.src.indexOf("data:image/jpeg;base64,") === 0 && o.w > 0 && o.h > 0) {
+        if (!POS[o.pos]) o.pos = "left";
+        return o;
+      }
+    } catch (e) {}
+    return null;
+  }
+  function write(o) {
+    try {
+      if (o) localStorage.setItem(KEY, JSON.stringify(o)); else localStorage.removeItem(KEY);
+      return true;
+    } catch (e) { return false; }
+  }
+  function fit(o, maxW, maxH) {
+    var s = Math.min(maxW / o.w, maxH / o.h);
+    return { w: o.w * s, h: o.h * s };
+  }
+  function bin(o) {
+    if (binSrc !== o.src) { binVal = atob(o.src.slice(o.src.indexOf(",") + 1)); binSrc = o.src; }
+    return binVal;
+  }
+  var f = function (v) { return (Math.round(v * 100) / 100).toFixed(2); };
+
+  window.SPLogo = {
+    KEY: KEY,
+    get: read,
+    pos: function () { var o = read(); return o ? o.pos : "left"; },
+    setPos: function (p) { var o = read(); if (o && POS[p]) { o.pos = p; write(o); } },
+    clear: function () { write(null); },
+    fit: function (maxW, maxH) { var o = read(); return o ? fit(o, maxW, maxH) : null; },
+
+    /* Bilddatei einlesen: weißer Grund, leere Ränder abschneiden, auf höchstens 900 px verkleinern */
+    fromFile: function (file, done) {
+      if (!file || !/^image\//.test(file.type || "")) { done("Bitte eine Bilddatei (PNG oder JPG) auswählen."); return; }
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onerror = function () { URL.revokeObjectURL(url); done("Das Bild konnte nicht geöffnet werden. Bitte ein PNG oder JPG verwenden."); };
+      img.onload = function () {
+        try {
+          var w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+          if (!w0 || !h0) throw new Error("leer");
+          var s = Math.min(1, 1600 / Math.max(w0, h0)), cw = Math.max(1, Math.round(w0 * s)), ch = Math.max(1, Math.round(h0 * s));
+          var c = document.createElement("canvas"); c.width = cw; c.height = ch;
+          var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cw, ch); x.drawImage(img, 0, 0, cw, ch);
+          /* leere (weiße) Ränder suchen */
+          var px = x.getImageData(0, 0, cw, ch).data, l = cw, t = ch, r = -1, b = -1;
+          for (var yy = 0; yy < ch; yy++) for (var xx = 0; xx < cw; xx++) {
+            var i = (yy * cw + xx) * 4;
+            if (px[i] < 242 || px[i + 1] < 242 || px[i + 2] < 242) { if (xx < l) l = xx; if (xx > r) r = xx; if (yy < t) t = yy; if (yy > b) b = yy; }
+          }
+          if (r < 0) { URL.revokeObjectURL(url); done("Das Bild ist leer oder komplett weiß."); return; }
+          var pad = Math.round(Math.max(r - l, b - t) * 0.02);
+          l = Math.max(0, l - pad); t = Math.max(0, t - pad); r = Math.min(cw - 1, r + pad); b = Math.min(ch - 1, b + pad);
+          var tw = r - l + 1, th = b - t + 1, s2 = Math.min(1, 900 / Math.max(tw, th));
+          var ow = Math.max(1, Math.round(tw * s2)), oh = Math.max(1, Math.round(th * s2));
+          var c2 = document.createElement("canvas"); c2.width = ow; c2.height = oh;
+          var x2 = c2.getContext("2d"); x2.fillStyle = "#fff"; x2.fillRect(0, 0, ow, oh);
+          x2.imageSmoothingQuality = "high"; x2.drawImage(c, l, t, tw, th, 0, 0, ow, oh);
+          var src = c2.toDataURL("image/jpeg", 0.92);
+          URL.revokeObjectURL(url);
+          var old = read();
+          if (!write({ src: src, w: ow, h: oh, pos: old ? old.pos : "left" })) { done("Das Logo ist zu groß zum Speichern. Bitte ein kleineres Bild verwenden."); return; }
+          done(null);
+        } catch (e) { URL.revokeObjectURL(url); done("Das Bild konnte nicht verarbeitet werden. Bitte ein PNG oder JPG verwenden."); }
+      };
+      img.src = url;
+    },
+
+    /* HTML: Logo als <img> (für eigene Kopf-Layouts) bzw. als Zeile über dem Kopf, links/zentriert/rechts */
+    img: function (maxH, maxW, style) {
+      var o = read(); if (!o) return "";
+      return '<img class="sp-print-logo" src="' + o.src + '" alt="" style="display:block;width:auto;height:auto;max-height:' + maxH + ";max-width:" + maxW + ";" + (style || "") + '">';
+    },
+    band: function (maxH, maxW, gap) {
+      var o = read(); if (!o) return "";
+      return '<div class="sp-print-logo-band" style="display:flex;justify-content:' + (o.pos === "center" ? "center" : o.pos === "right" ? "flex-end" : "flex-start") + ";margin:0 0 " + (gap || "3mm") + ';line-height:0">' +
+        '<img src="' + o.src + '" alt="" style="display:block;width:auto;height:auto;max-height:' + maxH + ";max-width:" + maxW + '"></div>';
+    },
+
+    /* PDF (Punkte, y von oben): Logo zwischen x0 und x1 nach der gewählten Position setzen */
+    pdfPlace: function (x0, x1, yTop, maxW, maxH, pageH, posOverride) {
+      var o = read(); if (!o) return null;
+      var d = fit(o, maxW, maxH), p = posOverride || o.pos;
+      var x = p === "center" ? (x0 + x1 - d.w) / 2 : p === "right" ? x1 - d.w : x0;
+      return { w: d.w, h: d.h, x: x, pos: p, op: "q " + f(d.w) + " 0 0 " + f(d.h) + " " + f(x) + " " + f(pageH - yTop - d.h) + " cm /SPLogo Do Q" };
+    },
+    /* PDF-Titelzeile (Titel links, Zusatz rechts, Grundlinie baseY): Logo dazu, ohne dass die Zeile höher wird */
+    pdfTitleRow: function (x0, x1, baseY, leftW, rightW, pageH) {
+      var o = read(); if (!o) return null;
+      var avail = x1 - x0, maxW = o.pos === "center" ? Math.min(160, avail - 2 * Math.max(leftW, rightW) - 28) : Math.min(150, avail - leftW - rightW - 36);
+      var pl = window.SPLogo.pdfPlace(x0, x1, baseY - 22, Math.max(30, maxW), 30, pageH);
+      return { op: pl.op, w: pl.w, h: pl.h, pos: pl.pos, tx: pl.pos === "left" ? x0 + pl.w + 12 : x0, rx: pl.pos === "right" ? x1 - pl.w - 12 : x1 };
+    },
+    /* HTML-Titelzeile <div class="top"><h1>…</h1><span>…</span></div> mit Logo */
+    topRow: function (h1, span, maxH, cls) {
+      var o = read(); cls = cls || "top";
+      if (!o) return '<div class="' + cls + '">' + h1 + span + "</div>";
+      var img = '<img src="' + o.src + '" alt="" style="display:block;width:auto;height:auto;max-height:' + (maxH || "12mm") + ';max-width:55mm">';
+      var right = '<div style="text-align:right">' + span + "</div>";
+      var cols = o.pos === "left" ? "auto 1fr auto" : o.pos === "right" ? "1fr auto auto" : "1fr auto 1fr";
+      var inner = o.pos === "left" ? img + "<div>" + h1 + "</div>" + right : o.pos === "right" ? "<div>" + h1 + "</div>" + right + img : "<div>" + h1 + "</div>" + img + right;
+      return '<div class="' + cls + '" style="display:grid;grid-template-columns:' + cols + ';align-items:center;column-gap:5mm">' + inner + "</div>";
+    },
+    pdfOp: function (x, yTop, w, h, pageH) {
+      return "q " + f(w) + " 0 0 " + f(h) + " " + f(x) + " " + f(pageH - yTop - h) + " cm /SPLogo Do Q";
+    },
+    /* Bildobjekt anhängen und auf allen Seiten als /SPLogo bereitstellen (vor dem Zusammensetzen der PDF aufrufen) */
+    pdfAttach: function (objs) {
+      var o = read(); if (!o) return objs;
+      var n = objs.length + 1, b = bin(o);
+      objs.push("<< /Type /XObject /Subtype /Image /Width " + o.w + " /Height " + o.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + b.length + " >>\nstream\n" + b + "\nendstream");
+      for (var i = 0; i < objs.length - 1; i++) {
+        if (typeof objs[i] === "string" && objs[i].indexOf("/Type /Page ") >= 0) objs[i] = objs[i].replace("/Resources <<", "/Resources << /XObject << /SPLogo " + n + " 0 R >>");
+      }
+      return objs;
+    }
+  };
 })();
 </script>
 <script>
@@ -2804,6 +2945,18 @@
         <div class="sp-form-grid">
           <div class="field"><label for="spBusinessName">Name des Betriebs</label><input id="spBusinessName" type="text" autocomplete="organization" placeholder="z. B. Schornsteinfegerbetrieb Muster"></div>
           <div class="field"><label for="spBusinessAddress">Betriebsanschrift</label><input id="spBusinessAddress" type="text" autocomplete="street-address" placeholder="Straße, PLZ Ort"></div>
+          <div class="field sp-full sp-logo-field"><label for="spLogoPick">Firmenlogo <small>erscheint auf allen Ausdrucken – PNG oder JPG, weiße Ränder werden automatisch abgeschnitten</small></label>
+            <div class="sp-logo-set">
+              <div class="sp-logo-prev" id="spLogoPrev" aria-live="polite"></div>
+              <div class="sp-logo-ctl">
+                <div class="sp-ang-btns"><button type="button" class="btn btn-light" id="spLogoPick">🖼 Logo auswählen</button><button type="button" class="btn btn-light" id="spLogoDel" hidden>🗑 Entfernen</button></div>
+                <input type="file" id="spLogoFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                <div class="sp-logo-poslbl">Position auf dem Ausdruck</div>
+                <select id="spLogoPos" aria-label="Position des Logos auf dem Ausdruck" disabled><option value="left">Links</option><option value="center">Zentriert</option><option value="right">Rechts</option></select>
+              </div>
+            </div>
+            <div class="sp-logo-err" id="spLogoErr" hidden></div>
+          </div>
           <div class="field"><label for="state">Bundesland <small>für die Feiertage im Kalender, in der Arbeitszeit und beim Urlaub</small></label>
             <select id="state">
 
@@ -8124,6 +8277,7 @@
     $("spExportSelectedIcs").addEventListener("click", () => { const a = appointments().find(x => x.id === moduleState.selectedId); if (a) downloadICS([a], `termin-${a.date}-${a.time.replace(':','')}.ics`); });
     $("spExportRangeIcs").addEventListener("click", exportRange);
     ["spBusinessName","spEmployeeName","spPhone","spBusinessAddress","spBossEmail","spTaxNo","spVatId"].forEach(id => $(id).addEventListener("input", saveSettings));
+    bindLogoSetting();
     $("spErs").addEventListener("input", () => { try { const v = $("spErs").value.trim(); if (v) localStorage.setItem(ERS_KEY, v); else localStorage.removeItem(ERS_KEY); } catch {} });
     /* „Meine Angaben“: beim Öffnen frisch füllen; Verweise aus anderen Fenstern */
     if ($("angabenView")) new MutationObserver(() => { if (!$("angabenView").classList.contains("hub-hide")) loadSettings(); }).observe($("angabenView"), { attributes: true, attributeFilter: ["class"] });
@@ -8179,6 +8333,37 @@
     const st = routeStart(), txt = st ? `${st.label || "festgelegt"} (${st.lat.toFixed(4)}, ${st.lon.toFixed(4)})` : "nicht festgelegt – die Route beginnt beim ersten Kunden";
     ["spRouteStartInfo", "spRouteStartInfo2"].forEach(id => { if ($(id)) $(id).textContent = txt; });
   }
+  /* Firmenlogo für die Ausdrucke (Vorschau zeigt, wo es im Kopf steht) */
+  function renderLogoSetting() {
+    const L = window.SPLogo; if (!L || !$("spLogoPrev")) return;
+    const o = L.get(), prev = $("spLogoPrev");
+    prev.className = "sp-logo-prev pos-" + (o ? o.pos : "left");
+    prev.innerHTML = o ? `<img src="${o.src}" alt="Firmenlogo"><div class="ln" aria-hidden="true"><i></i><i></i><i></i></div>` : '<span class="empty">Noch kein Logo – die Ausdrucke bleiben wie bisher.</span>';
+    $("spLogoPos").value = o ? o.pos : "left";
+    $("spLogoPos").disabled = !o;
+    $("spLogoDel").hidden = !o;
+    $("spLogoPick").textContent = o ? "🖼 Anderes Logo wählen" : "🖼 Logo auswählen";
+  }
+  function bindLogoSetting() {
+    if (!$("spLogoPick")) return;
+    $("spLogoPick").addEventListener("click", () => $("spLogoFile").click());
+    $("spLogoFile").addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file || !window.SPLogo) return;
+      $("spLogoErr").hidden = true;
+      window.SPLogo.fromFile(file, err => {
+        if (err) { $("spLogoErr").textContent = err; $("spLogoErr").hidden = false; }
+        else if (typeof showNotice === "function") showNotice("🖼 Logo gespeichert – es erscheint ab jetzt auf allen Ausdrucken.");
+        renderLogoSetting();
+      });
+    });
+    $("spLogoPos").addEventListener("change", () => { if (window.SPLogo) window.SPLogo.setPos($("spLogoPos").value); renderLogoSetting(); });
+    $("spLogoDel").addEventListener("click", () => {
+      if (!window.SPLogo || !confirm("Logo von den Ausdrucken entfernen?")) return;
+      window.SPLogo.clear(); $("spLogoErr").hidden = true; renderLogoSetting();
+    });
+  }
   function loadSettings() {
     const s = settings();
     $("spBusinessName").value = s.businessName;
@@ -8193,6 +8378,7 @@
     $("spErs").value = readErs();
     $("spErs").placeholder = s.businessName || "Name des Betriebs";
     renderRouteStart();
+    renderLogoSetting();
   }
   function saveSettings() {
     persist({ appointmentSettings: { ...settings(), businessName:$("spBusinessName").value.trim(), employeeName:$("spEmployeeName").value.trim(), phone:$("spPhone").value.trim(), businessAddress:$("spBusinessAddress").value.trim(), bossEmail:$("spBossEmail").value.trim(), eodReminder: $("spEodOn").checked, mapApp: $("spMapApp").value || "auto", taxNo: $("spTaxNo").value.trim(), vatId: $("spVatId").value.trim() } });
@@ -10382,8 +10568,11 @@
     ];
     const padX = 5, padY = 5;
 
+    /* Firmenlogo als Zeile über dem Kopf (links, zentriert oder rechts) */
+    const LOGO = window.SPLogo && window.SPLogo.get() ? window.SPLogo.fit(170, 34) : null, LB = LOGO ? LOGO.h + 10 : 0;
     const header = (day, cont) => {
       y = MT;
+      if (LOGO) { ops.push(window.SPLogo.pdfPlace(ML, ML + CW, y, 170, 34, H).op); y += LB; }
       curLabel = fmtDate(day.date);
       T(ML, y + 8, (DONE ? "ERLEDIGT-LISTE" : "TAGESÜBERSICHT") + (cont ? " – FORTSETZUNG" : ""), { size: 8.5, bold: true, color: "#9a7220" });
       y += 28;
@@ -10410,7 +10599,7 @@
       notes: fs >= 0.96 ? 99 : fs >= 0.9 ? 3 : fs >= 0.8 ? 2 : fs >= 0.72 ? 1 : 0,
       extra: fs >= 0.88
     });
-    const HDR_END = MT + 28 + 14 + 8 + 10 + 18;
+    const HDR_END = MT + LB + 28 + 14 + 8 + 10 + 18;
     const lead = l => l.size * 1.28;
     const line1 = (t, size, bold, color) => ({ size, runs: [{ t, bold, color }] });
 
@@ -10631,6 +10820,7 @@
       objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (6 + 2 * i) + " 0 R >>");
       objs.push("<< /Length " + st.length + " >>\nstream\n" + st + "\nendstream");
     });
+    if (window.SPLogo) window.SPLogo.pdfAttach(objs);
     let pdf = "%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n";
     const offs = [];
     objs.forEach((o, i) => { offs.push(pdf.length); pdf += i + 1 + " 0 obj\n" + o + "\nendobj\n"; });
@@ -10877,10 +11067,19 @@
     const block = (top, label, x0 = 0, bw = W) => {
       const mg = bw >= 500 ? 40 : 28;
       ML = x0 + mg; CW = bw - 2 * mg;
-      let y = top;
-      T(ML, y + 16, "QUITTUNG", { size: 22, bold: true });
-      T(ML + CW, y + 8, "Nr. " + r.no, { size: 11, bold: true, align: "right" });
-      T(ML + CW, y + 21, label, { size: 8, color: "#6c757d", align: "right" });
+      let y = top, qx = ML, nx = ML + CW;
+      /* Firmenlogo in der Kopfzeile (links, zentriert oder rechts) – die Höhe des Blocks bleibt gleich */
+      const Lg = window.SPLogo && window.SPLogo.get();
+      if (Lg) {
+        const side = Math.max(wid("QUITTUNG", true, 22), wid("Nr. " + r.no, true, 11), wid(label, false, 8));
+        const mw = Lg.pos === "center" ? Math.max(40, Math.min(150, CW - 2 * side - 28)) : Math.min(130, CW * 0.3);
+        const pl = window.SPLogo.pdfPlace(ML, ML + CW, y - 3, mw, 29, H);
+        ops.push(pl.op);
+        if (pl.pos === "left") qx = ML + pl.w + 12; else if (pl.pos === "right") nx = ML + CW - pl.w - 12;
+      }
+      T(qx, y + 16, "QUITTUNG", { size: 22, bold: true });
+      T(nx, y + 8, "Nr. " + r.no, { size: 11, bold: true, align: "right" });
+      T(nx, y + 21, label, { size: 8, color: "#6c757d", align: "right" });
       y += 30;
       L(ML, y, ML + CW, y, "#c79a42", 1.4);
       y += 14;
@@ -10981,6 +11180,7 @@
       objs.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + f(pg.w) + " " + f(pg.h) + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (6 + 2 * i) + " 0 R >>");
       objs.push("<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
     });
+    if (window.SPLogo) window.SPLogo.pdfAttach(objs);
     let pdf = "%PDF-1.4\n%âãÏÓ\n";
     const offs = [];
     objs.forEach((o, i) => { offs.push(pdf.length); pdf += (i + 1) + " 0 obj\n" + o + "\nendobj\n"; });
@@ -11339,6 +11539,12 @@
     #spPrintRoot .sheet { width: 148mm; height: 205mm; padding: 11mm 14mm 8mm; display: flex; flex-direction: column; overflow: hidden; background: #fff; break-after: avoid; page-break-after: avoid; }
     #spPrintRoot .head { display: flex; justify-content: space-between; align-items: center; gap: 6mm; padding-bottom: 4mm; border-bottom: .5mm solid #c79a42; }
     #spPrintRoot .biz-name { font-size: 13pt; font-weight: 700; line-height: 1.2; }
+    #spPrintRoot .head.logo-left { justify-content: flex-start; }
+    #spPrintRoot .head.logo-center { flex-direction: column; align-items: center; text-align: center; gap: 2.6mm; }
+    #spPrintRoot .head .sp-print-logo { flex: 0 0 auto; }
+    #spPrintRoot .head-txt { min-width: 0; }
+    #spPrintRoot .sheet.t2 .head .sp-print-logo { max-height: 13mm !important; }
+    #spPrintRoot .sheet.t3 .head .sp-print-logo { max-height: 11mm !important; }
     #spPrintRoot .biz-role { margin-top: .8mm; font-size: 8.5pt; color: #6c757d; }
     #spPrintRoot .biz-addr { margin-top: 1.8mm; font-size: 8.5pt; line-height: 1.35; color: #444; }
     #spPrintRoot .kicker { margin-top: 5.5mm; font-size: 9.5pt; font-weight: 700; color: #9a7220; }
@@ -11509,14 +11715,46 @@
       return cy + lead;
     };
 
+    /* Briefkopf: Betrieb (+ Firmenlogo links, zentriert oder rechts) und goldene Linie; liefert die y-Position der Linie */
+    const drawHead = d => {
+      const lines = d.bizAddr.split(/\r?\n/).filter(Boolean);
+      const Lg = window.SPLogo && window.SPLogo.get();
+      if (!Lg) {
+        let y = 44;
+        T(ML, y, d.business, { size: 13, bold: true });
+        y += 13; T(ML, y, "Schornsteinfegerbetrieb", { size: 8.5, color: "#6c757d" });
+        lines.forEach((ln, i) => { y += i ? 11 : 15; T(ML, y, ln, { size: 8.5, color: "#444444" }); });
+        y += 10; L(ML, y, ML + CW, y, "#c79a42", 1.4);
+        return y;
+      }
+      const TOP = 30, blockH = 9.5 + 13 + (lines.length ? 15 + (lines.length - 1) * 11 : 0) + 2;   // Höhe des Textblocks (Oberkante bis Unterkante)
+      const fitSize = (str, avail) => { let z = 13; while (z > 9.5 && wid(str, true, z) > avail) z -= 0.5; return z; };
+      const txt = (x, y0, align, avail) => {
+        let y = y0, o = align ? { align } : {};
+        T(x, y, d.business, { ...o, size: fitSize(d.business, avail), bold: true });
+        y += 13; T(x, y, "Schornsteinfegerbetrieb", { ...o, size: 8.5, color: "#6c757d" });
+        lines.forEach((ln, i) => { y += i ? 11 : 15; T(x, y, ln, { ...o, size: 8.5, color: "#444444" }); });
+        return y;
+      };
+      let bottom;
+      if (Lg.pos === "center") {
+        const pl = window.SPLogo.pdfPlace(ML + ox, ML + CW + ox, TOP, 150, 40, H);
+        ops.push(pl.op);
+        bottom = txt(ML + CW / 2, TOP + pl.h + 8 + 9.5, "center", CW) + 2;
+      } else {
+        const pl = window.SPLogo.pdfPlace(ML + ox, ML + CW + ox, TOP, 100, 44, H);
+        ops.push(pl.op);
+        const tTop = TOP + Math.max(0, (pl.h - blockH) / 2), tx = Lg.pos === "left" ? ML + pl.w + 14 : ML;
+        bottom = Math.max(TOP + pl.h, txt(tx, tTop + 9.5, "", CW - pl.w - 14) + 2);
+      }
+      const y = bottom + 8;
+      L(ML, y, ML + CW, y, "#c79a42", 1.4);
+      return y;
+    };
     /* sp = Abstandsfaktor: bei viel Inhalt wird enger gesetzt, damit alles auf eine Seite passt */
     const drawSweep = (d, sp = 1) => {
       const g = v => v * sp;
-      let y = 44;
-      T(ML, y, d.business, { size: 13, bold: true });
-      y += 13; T(ML, y, "Schornsteinfegerbetrieb", { size: 8.5, color: "#6c757d" });
-      d.bizAddr.split(/\r?\n/).filter(Boolean).forEach((ln, i) => { y += i ? 11 : 15; T(ML, y, ln, { size: 8.5, color: "#444444" }); });
-      y += 10; L(ML, y, ML + CW, y, "#c79a42", 1.4);
+      let y = drawHead(d);
       const ms = d.slipType === "mess";
       y += g(26); T(ML, y, ms ? "Hinweis zur Messung" : "Hinweis zur Kehrung", { size: 9.5, bold: true, color: "#9a7220" });
       y += g(25); T(ML, y, ms ? "Ihre Anlage wurde gemessen" : "Ihr Schornstein wurde gekehrt", { size: 19, bold: true });
@@ -11555,11 +11793,7 @@
     if (d.kind === "sweep") return drawSweep(d, sp);
     const g = v => v * sp;
     const notesTxt = sp < 0.6 && d.notes.length > 140 ? d.notes.slice(0, 140).trim() + "…" : d.notes;
-    let y = 44;
-    T(ML, y, d.business, { size: 13, bold: true });
-    y += 13; T(ML, y, "Schornsteinfegerbetrieb", { size: 8.5, color: "#6c757d" });
-    d.bizAddr.split(/\r?\n/).filter(Boolean).forEach((ln, i) => { y += i ? 11 : 15; T(ML, y, ln, { size: 8.5, color: "#444444" }); });
-    y += 10; L(ML, y, ML + CW, y, "#c79a42", 1.4);
+    let y = drawHead(d);
 
     y += g(26); T(ML, y, "Terminvorschlag" + (d.attempt > 1 ? " · " + attemptLabel(d.attempt) : ""), d.last ? { size: 14, bold: true, color: "#b3261e" } : { size: 9.5, bold: true, color: "#9a7220" });
     y += g(25); T(ML, y, "Ihr Schornsteinfeger kommt …", { size: 19, bold: true });
@@ -11702,6 +11936,7 @@
       objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + 2 * i} 0 R >>`);
       objs.push(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);
     });
+    if (window.SPLogo) window.SPLogo.pdfAttach(objs);
     let pdf = "%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n"; const offs = [];
     objs.forEach((o, i) => { offs.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
     const xr = pdf.length;
@@ -11783,6 +12018,13 @@
 
   const CHECK_SVG = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.6 5.4 4 7.8 8.5 2.2" fill="none" stroke="#22272d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+  /* Briefkopf der Zettel: Betrieb + (falls hinterlegt) Firmenlogo links, zentriert oder rechts */
+  function sheetHeadHtml(inner) {
+    const L = window.SPLogo, o = L && L.get();
+    if (!o) return `<div class="head"><div class="head-txt">${inner}</div></div>`;
+    const img = o.pos === "center" ? L.img("15mm", "64mm") : L.img("17mm", "44mm");
+    return `<div class="head logo-${o.pos}">${o.pos === "right" ? `<div class="head-txt">${inner}</div>${img}` : `${img}<div class="head-txt">${inner}</div>`}</div>`;
+  }
   function sweepSheetHtml(d) {
     const business = esc(d.business), employee = esc(d.employee), phone = esc(d.phone);
     const bizAddr = d.bizAddr ? `<div class="biz-addr">${esc(d.bizAddr)}</div>` : "";
@@ -11790,7 +12032,7 @@
     const ms = d.slipType === "mess";
     return `
       <div class="sheet">
-        <div class="head"><div><div class="biz-name">${business}</div><div class="biz-role">Schornsteinfegerbetrieb</div>${bizAddr}</div></div>
+        ${sheetHeadHtml(`<div class="biz-name">${business}</div><div class="biz-role">Schornsteinfegerbetrieb</div>${bizAddr}`)}
         <div class="kicker">${ms ? "Hinweis zur Messung" : "Hinweis zur Kehrung"}</div>
         <h1>${ms ? "Ihre Anlage wurde gemessen" : "Ihr Schornstein wurde gekehrt"}</h1>
         <div class="letter">
@@ -11829,13 +12071,7 @@
     const hint = (d.noFuel ? `<div class="hint nofuel"><strong>${esc(NOFUEL_TITLE)}:</strong> ${esc(d.noFuel)}</div>` : "") + (d.hint ? `<div class="hint"><strong>Hinweis zur Feststoffmessung:</strong> ${esc(d.hint)}</div>` : "") + (d.pay ? `<div class="hint pay"><strong>Bezahlung vor Ort:</strong> ${esc(payText(d.pay))}</div>` : "");
     return `
       <div class="sheet">
-        <div class="head">
-          <div>
-            <div class="biz-name">${business}</div>
-            <div class="biz-role">Schornsteinfegerbetrieb</div>
-            ${bizAddr}
-          </div>
-        </div>
+        ${sheetHeadHtml(`<div class="biz-name">${business}</div><div class="biz-role">Schornsteinfegerbetrieb</div>${bizAddr}`)}
 
         <div class="kicker${d.last ? " last" : ""}">Terminvorschlag${d.attempt > 1 ? " · " + attemptLabel(d.attempt) : ""}</div>
         <h1>Ihr Schornsteinfeger kommt …</h1>

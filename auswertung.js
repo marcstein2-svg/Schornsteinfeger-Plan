@@ -521,8 +521,10 @@
     function newPage(first) {
       ops = []; pages.push(ops); y = 46;
       if (first) {
-        T(ML, y, "Unklare Häuser", { size: 19, bold: true });
-        T(ML + CW, y, "Stand " + fmtLong(todayIso()), { size: 11, bold: true, align: "right" });
+        var LR = window.SPLogo && window.SPLogo.pdfTitleRow(ML, ML + CW, y, tw(pb("Unklare Häuser"), true, 19), tw(pb("Stand " + fmtLong(todayIso())), true, 11), H);   // Firmenlogo
+        if (LR) ops.push(LR.op);
+        T(LR ? LR.tx : ML, y, "Unklare Häuser", { size: 19, bold: true });
+        T(LR ? LR.rx : ML + CW, y, "Stand " + fmtLong(todayIso()), { size: 11, bold: true, align: "right" });
         y += 10; Ln(ML, y, ML + CW, y, "#c9a14a", 1.4); y += 16;
         T(ML, y, "Restelisten – diese Häuser werden dieses Jahr nicht bearbeitet und zählen nicht als Resten.", { size: 9, color: "#4f5962", maxW: CW });
         var f = firmLine(); if (f) { y += 13; T(ML, y, f, { size: 9, bold: true, maxW: CW }); }
@@ -578,6 +580,7 @@
       objs.push("<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
     });
     objs[1] = "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + pages.length + " >>";
+    if (window.SPLogo) window.SPLogo.pdfAttach(objs);
     objs.push("<< /Title (" + pesc(pb("Unklare Häuser – Stand " + fmtLong(todayIso()))) + ") /Creator (Schornstein Planer) /Producer (Schornstein Planer) >>");
     var pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n", offs = [];
     objs.forEach(function (ob, i) { offs.push(pdf.length); pdf += i + 1 + " 0 obj\n" + ob + "\nendobj\n"; });
@@ -604,7 +607,7 @@
       "table{width:100%;border-collapse:collapse;margin-top:8px}th{background:#1f2a33;color:#fff;text-align:left;font-size:8.5pt;padding:5px}td{padding:5px;border-bottom:1px solid #dfe3e6;vertical-align:top;font-size:9.5pt}" +
       "thead{display:table-header-group}tr{page-break-inside:avoid}tr.g td{background:#efe9f7;color:#3f2a63;font-weight:700;border:0}.m{color:#8a9199}.t{color:#1d4f80;font-size:8.5pt;margin-top:2px}" +
       ".sum{margin-top:12px;font-weight:700}.foot{margin-top:14px;color:#6c757d;font-size:8pt}" +
-      "</style></head><body><div class=\"top\"><h1>Unklare Häuser</h1><span>Stand " + esc(fmtLong(todayIso())) + "</span></div>" +
+      "</style></head><body>" + (window.SPLogo ? window.SPLogo.topRow("<h1>Unklare Häuser</h1>", "<span>Stand " + esc(fmtLong(todayIso())) + "</span>") : "<div class=\"top\"><h1>Unklare Häuser</h1><span>Stand " + esc(fmtLong(todayIso())) + "</span></div>") +
       '<div class="sub">Restelisten – diese Häuser werden dieses Jahr nicht bearbeitet und zählen nicht als Resten.</div>' + (f ? '<div class="firm">' + esc(f) + "</div>" : "") +
       "<table><thead><tr><th style=\"width:13%\">Kd-Nr</th><th style=\"width:26%\">Adresse</th><th style=\"width:18%\">Name</th><th style=\"width:8%\">seit</th><th>Grund / Bemerkung</th></tr></thead><tbody>" + rows + "</tbody></table>" +
       '<div class="sum">Gesamt: ' + d.n + (d.n === 1 ? " unklares Haus" : " unklare Häuser") + " in " + d.groups.length + (d.groups.length === 1 ? " Ort" : " Orten") + "</div>" +
@@ -686,8 +689,10 @@
     function newPage(first) {
       ops = []; pages.push(ops); y = 42;
       if (first) {
-        T(ML, y, d.title, { size: 19, bold: true });
-        T(ML + CW, y, "Stand " + fmtLong(todayIso()), { size: 11, bold: true, align: "right" });
+        var LR = window.SPLogo && window.SPLogo.pdfTitleRow(ML, ML + CW, y, tw(pb(d.title), true, 19), tw(pb("Stand " + fmtLong(todayIso())), true, 11), H);   // Firmenlogo
+        if (LR) ops.push(LR.op);
+        T(LR ? LR.tx : ML, y, d.title, { size: LR && tw(pb(d.title), true, 19) > LR.rx - LR.tx - tw(pb("Stand " + fmtLong(todayIso())), true, 11) - 16 ? 16 : 19, bold: true });
+        T(LR ? LR.rx : ML + CW, y, "Stand " + fmtLong(todayIso()), { size: 11, bold: true, align: "right" });
         y += 10; Ln(ML, y, ML + CW, y, "#c9a14a", 1.4); y += 15;
         T(ML, y, d.sub, { size: 9, color: "#4f5962", maxW: CW });
         y += 14;
@@ -744,6 +749,7 @@
       objs.push("<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
     });
     objs[1] = "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + pages.length + " >>";
+    if (window.SPLogo) window.SPLogo.pdfAttach(objs);
     objs.push("<< /Title (" + pesc(pb(d.title + " – Stand " + fmtLong(todayIso()))) + ") /Creator (Schornstein Planer) /Producer (Schornstein Planer) >>");
     var pdf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n", offs = [];
     objs.forEach(function (ob, i) { offs.push(pdf.length); pdf += i + 1 + " 0 obj\n" + ob + "\nendobj\n"; });
@@ -772,7 +778,7 @@
       "table{width:100%;border-collapse:collapse}th{background:#1f2a33;color:#fff;text-align:left;font-size:8.5pt;padding:5px}td{padding:5px;border-bottom:1px solid #dfe3e6;vertical-align:top;font-size:9.5pt}small{font-size:8pt;color:#4f5962}" +
       "thead{display:table-header-group}tr{page-break-inside:avoid}tr.g td{background:#eef2f5;font-weight:700;border:0}.c{width:22px}.bx{display:inline-block;width:11px;height:11px;border:1.2px solid #4f5962;margin-top:2px}" +
       ".k{font-weight:700}.plan{color:#1d4f80;font-weight:700}.miss{color:#8a4b00}.m{color:#8a9199}.sum{margin-top:12px;font-weight:700}" +
-      "</style></head><body><div class=\"top\"><h1>" + esc(d.title) + "</h1><span>Stand " + esc(fmtLong(todayIso())) + "</span></div>" +
+      "</style></head><body>" + (window.SPLogo ? window.SPLogo.topRow("<h1>" + esc(d.title) + "</h1>", "<span>Stand " + esc(fmtLong(todayIso())) + "</span>") : "<div class=\"top\"><h1>" + esc(d.title) + "</h1><span>Stand " + esc(fmtLong(todayIso())) + "</span></div>") +
       '<div class="sub">' + esc(d.sub) + "</div>" +
       '<div class="meta"><b>' + esc(f) + '</b><div style="display:flex;flex:1;max-width:50%">Übergeben an:<span></span></div></div>' +
       '<div class="leg">' + esc(LEGEND) + "</div>" +
