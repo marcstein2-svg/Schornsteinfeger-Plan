@@ -119,10 +119,13 @@ workflows:
       node: 22
       xcode: latest
       vars:
-        ANRUFER_IOS: "0"            # auf "1" stellen, sobald bei Apple App-Gruppe, App-ID und Profil für die Anrufer-Liste angelegt sind
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: de.schornsteinfeger.planer
+        ANRUFER_IOS: "1"            # Anrufer-Erkennung; "0" baut die App ohne sie
+      ios_signing:                  # Namen aus Codemagic (Settings → Code signing identities)
+        provisioning_profiles:
+          - schornstein_appstore_profil_2
+          - schornstein_anruferliste_profil
+        certificates:
+          - schornstein_distribution
     scripts:
       - *prepare
       - *web
