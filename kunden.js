@@ -1497,7 +1497,9 @@
       '<div class="kv-sheet" role="dialog" aria-modal="true">' +
       '<div class="kv-sheet-head"><h3>' +
       (isNew ? "Neuer Kunde" : "Kunde bearbeiten") +
-      '</h3><button type="button" class="btn btn-light" data-x="close">Schließen</button></div>' +
+      "</h3>" +
+      (!isNew && window.SPFotos && window.SPFotos.on() ? '<button type="button" class="btn btn-light" data-x="fotos" style="margin-left:auto">📷 Fotos<span id="kvFotoN">' + (window.SPFotos.count(k.id) ? " (" + window.SPFotos.count(k.id) + ")" : "") + "</span></button>" : "") +
+      '<button type="button" class="btn btn-light" data-x="close">Schließen</button></div>' +
       '<div class="kv-sheet-body"><div class="kv-form">' +
       '<div class="field"><label for="kvNr">Kundennummer</label>' +
       '<input id="kvNr" type="text" inputmode="' + (dexForm ? "text" : "decimal") + '" autocomplete="off">' +
@@ -1942,6 +1944,11 @@
             info2.textContent = "Suche nicht möglich (keine Internetverbindung?).";
           }
         );
+      } else if (a === "fotos") {
+        window.SPFotos.open(k.id, function () {
+          var n = window.SPFotos.count(k.id);
+          if (f("kvFotoN")) f("kvFotoN").textContent = n ? " (" + n + ")" : "";
+        });
       } else if (a === "del") {
         if (
           !confirm(
@@ -1949,7 +1956,8 @@
               (k.name || k.nr) +
               '" (Kd-Nr ' +
               k.nr +
-              ") wirklich löschen?\n\nBereits angelegte Termine und Rechner-Projekte bleiben unverändert erhalten."
+              ") wirklich löschen?\n\nBereits angelegte Termine und Rechner-Projekte bleiben unverändert erhalten." +
+              (window.SPFotos && window.SPFotos.count(k.id) ? "\n\nDie " + window.SPFotos.count(k.id) + " Foto(s) dieses Kunden werden mit gelöscht." : "")
           )
         ) {
           return;
@@ -1958,6 +1966,8 @@
         kunden = kunden.filter(function (x) {
           return x.id !== k.id;
         });
+
+        if (window.SPFotos) window.SPFotos.removeFor(k.id);
 
         persist();
         refreshAll();

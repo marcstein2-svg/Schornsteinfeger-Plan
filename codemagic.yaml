@@ -55,6 +55,8 @@ workflows:
     environment:
       node: 22
       xcode: latest
+      vars:
+        ANRUFER_IOS: "1"            # Anrufer-Erkennung mitprüfen (ohne Signatur möglich)
     scripts:
       - *prepare
       - *web
@@ -116,6 +118,8 @@ workflows:
     environment:
       node: 22
       xcode: latest
+      vars:
+        ANRUFER_IOS: "0"            # auf "1" stellen, sobald bei Apple App-Gruppe, App-ID und Profil für die Anrufer-Liste angelegt sind
       ios_signing:
         distribution_type: app_store
         bundle_identifier: de.schornsteinfeger.planer

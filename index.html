@@ -286,6 +286,9 @@
           try { sessionStorage.removeItem("sp-enc-key"); origRem.call(LS, "sp-enc-key"); } catch (e) {}
           location.reload();
         },
+        /* Fotos (IndexedDB) mit demselben Schlüssel ver- und entschlüsseln – nur entsperrt möglich */
+        seal: function (str) { if (!kb) throw new Error("gesperrt"); var iv = rnd(12), ct = gcm(kb, iv, new TextEncoder().encode(String(str)), false), o = new Uint8Array(12 + ct.length); o.set(iv); o.set(ct, 12); return o; },
+        open: function (u) { if (!kb || !u || u.length < 28) return null; var pt = gcm(kb, u.subarray(0, 12), u.subarray(12), true); return pt ? new TextDecoder().decode(pt) : null; },
         /* nur für Tests */
         _gcm: gcm
       };
@@ -3038,6 +3041,11 @@
         <label class="sp-work sp-ang-chk"><input type="checkbox" id="spEodOn"><span>🏁 Wenn der letzte Termin des Tages erledigt ist: Fenster mit „Feierabend eintragen“ und „Abrechnung an den Chef senden“ öffnen</span></label>
       </div>
       <div class="sp-ang-grp">
+        <h3>✨ Zusatzfunktionen</h3>
+        <p class="sp-ang-use">Nur einschalten, was du brauchst – alles andere bleibt ausgeblendet.</p>
+        <div id="spExtrasBox"></div>
+      </div>
+      <div class="sp-ang-grp">
         <h3>🗓 Jahreswechsel</h3>
         <p class="sp-ang-use">Zum Jahresende: alte Termine, Ausgaben und Restelisten entfernen, damit die App schlank bleibt. Kunden, Arbeitszeit und Urlaub bleiben erhalten; vorher wird eine Sicherung gespeichert.</p>
         <button type="button" class="btn btn-light" id="spYearOpen">🗓 Jahr abschließen &amp; neues beginnen …</button>
@@ -3773,6 +3781,10 @@
           und die E-Mail-Adresse eines Empfängers für die Erledigt-Liste</li>
         <li>Rechenwerte und Eingaben des Luftverbund-Rechners und der
           Schornsteinhöhen-Berechnung (VDI 3781 Blatt 4)</li>
+
+        <li>Fotos, die der Nutzer beim Kunden speichert (z. B. Feuerstätte oder
+        Typenschild), und auf dem Display geleistete Unterschriften mit Name
+        und Zeitpunkt</li>
       </ul>
 
       <p>
@@ -4021,6 +4033,24 @@
         Gewöhnliche E-Mails sind nicht Ende-zu-Ende-verschlüsselt. Werden
         Kundendaten im Auftrag eines Betriebs verarbeitet, sollte die Nutzung der
         Anwendung mit dem verantwortlichen Betrieb abgestimmt sein.
+      </p>
+
+      <p>
+        <strong>Zusatzfunktionen (einzeln abschaltbar):</strong> Fotos am Kunden
+        und Unterschriften werden nur auf dem Gerät des Nutzers gespeichert und
+        nicht an den Betreiber übertragen. Der Nutzer entscheidet, welche Bilder
+        er aufnimmt, und ist für die Rechtsgrundlage und die Löschung
+        verantwortlich. Der QR-Code auf dem Anmeldezettel enthält je nach
+        Einstellung Termin, Arbeiten sowie Name und Telefonnummer des Betriebs,
+        aber nicht Name oder Anschrift des Kunden. Öffnet der Kunde damit die
+        Seite „termin.html“, werden die Termindaten nur in seinem Browser
+        angezeigt. Sie stehen hinter dem Zeichen „#“ der Adresse und werden
+        deshalb nicht an den Server gesendet; es fallen nur die technischen
+        Zugriffsdaten nach Abschnitt 7 an. In der App für iPhone und Android
+        kann der Nutzer die Anrufer-Erkennung einschalten. Dann werden die
+        Telefonnummern mit Name und Anschrift der Kunden auf dem Gerät für die
+        Anzeige bei eingehenden Anrufen bereitgestellt; sie verlassen das Gerät
+        dabei nicht.
       </p>
 
       <h2>
@@ -4451,6 +4481,7 @@
     <h3 id="spDoneTitle">Termin erledigt</h3>
     <p class="sp-muted" id="spDoneWho" style="margin:-4px 0 12px"></p>
     <div class="field" style="margin-bottom:12px"><label for="spDoneNote">Bemerkung für den Chef (erscheint nur im Chef-Ausdruck)</label><textarea id="spDoneNote" rows="2" placeholder="optional"></textarea></div>
+    <div class="ex-sigrow" id="spSignRow" style="margin:0 0 12px" hidden></div>
     <div class="sp-works-title">Wie bekommt der Kunde die Rechnung? (Antippen speichert)</div>
     <div class="sp-inv-choices">
       <button type="button" class="sp-inv" data-inv="post">✉ Per Post</button>
@@ -4489,6 +4520,7 @@
       <div class="field"><label for="spRcFormat">Papierformat</label><select id="spRcFormat"><option value="a4">A4 – Original oben, Durchschrift unten</option><option value="a5">A5 hochkant – eine Quittung pro Blatt</option><option value="a5x2">2 × A5 auf A4 quer – Original links, Durchschrift rechts</option></select></div>
     </div>
     <div class="field" style="margin-top:10px"><label for="spRcWork">Leistung (erscheint auf der Quittung)</label><textarea id="spRcWork" rows="2"></textarea></div>
+    <div class="ex-sigrow" id="spRcSignRow" hidden></div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="spRcCopy" checked> Durchschrift für den Betrieb mitdrucken (zweites Exemplar)</label>
     <p class="sp-muted" id="spRcIssuer" style="margin:10px 0 0;font-size:.84rem"></p>
     <p class="sp-muted" id="spRcWarn" style="margin:10px 0 0;color:#a02f2f" hidden></p>
@@ -4828,6 +4860,7 @@
       <span id="spAptCustomerInfo" class="sp-muted" style="font-weight:700"></span>
       <button class="sp-custedit" type="button" id="spAptEditCustomer" title="Kundendaten ändern" aria-label="Kundendaten ändern" hidden>✏️</button>
       <button class="sp-custedit" type="button" id="spAptFindings" title="Auffälligkeiten notieren / ansehen" aria-label="Auffälligkeiten" hidden>📝</button>
+      <button class="sp-custedit" type="button" id="spAptPhotos" title="Fotos am Kunden" aria-label="Fotos am Kunden" hidden>📷</button>
       <div id="spAptWishInfo" hidden style="width:100%;font-size:.84rem;font-weight:700"></div>
     </div>
     <div class="sp-form-grid">
@@ -8137,6 +8170,7 @@
     bindEod();
     bindYear();
     $("spAptPay").addEventListener("change", () => { $("spAptPayWrap").hidden = !$("spAptPay").checked; if ($("spAptPay").checked) $("spAptPayAmount").focus(); });
+    $("spAptPhotos").addEventListener("click", () => { const c = moduleState.aptCustomer; if (c && window.SPFotos) window.SPFotos.open(c.id, showAptCustomerInfo); });
     $("spAptFindings").addEventListener("click", () => { const c = moduleState.aptCustomer; if (c && window.SPMaengel) window.SPMaengel.open(c.id, showAptCustomerInfo); });
     ["spAptDate", "spAptTime", "spAptDuration"].forEach(id => $(id).addEventListener("change", updateWishHint));
     ["spAptTime", "spAptDuration", "spAptWishFrom", "spAptWishTo"].forEach(id => { $(id).addEventListener("change", updateAptWishInfo); $(id).addEventListener("input", updateAptWishInfo); });
@@ -8146,6 +8180,8 @@
     document.querySelectorAll(".sp-inv").forEach(b => b.addEventListener("click", () => chooseInvoice(b.dataset.inv)));
     $("spCashSave").addEventListener("click", saveCash);
     $("spCashSaveReceipt").addEventListener("click", () => { const id = moduleState.doneId; if (saveCash(true)) openReceiptModal(id); });
+    $("spSignRow").addEventListener("click", onSignRow);
+    $("spRcSignRow").addEventListener("click", onReceiptSign);
     $("spReceiptOpen").addEventListener("click", () => { const id = moduleState.doneId; closeDoneModal(); openReceiptModal(id); });
     $("spRcCancel").addEventListener("click", closeReceiptModal);
     $("spRcCreate").addEventListener("click", createReceipt);
@@ -8456,7 +8492,8 @@
     }).join("");
     const payBadge = a.payDirect && !a.done && !compact ? `<span class="sp-badge sp-badge-line sp-badge-pay">💶 zahlt vor Ort${a.payAmount > 0 ? " · " + esc(fmtEUR(a.payAmount)) : ""}</span>` : "";
     const nfBadge = isNoFuel(a) && !compact ? `<span class="sp-badge sp-badge-line sp-badge-nofuel" title="${esc(NOFUEL_TITLE)}">⛽ ohne Brennstoff</span>` : "";
-    const badgeLine = nfBadge + payBadge + wishBadge + grpBadge + sweepBadge + (pooled && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">🗂 im Druckpool</span>` : "") + (waOpen && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">💬 per WhatsApp anmelden</span>` : "") + (mailOpen && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">📧 per E-Mail anmelden</span>` : "") + (ann === "ok" && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann">📲 angesagt</span>` : ann === "stale" && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann stale">📲 neu ansagen – Termin geändert</span>` : "") + (att > 1 && !compact ? `<span class="sp-badge sp-badge-line">${attemptLabel(att)}</span>` : "") + (stale && !compact ? `<span class="sp-badge sp-badge-line sp-badge-warn">⚠ Zettel neu drucken</span>` : "");
+    const signBadge = a.sign && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann">✍️ bestätigt</span>` : "";
+    const badgeLine = signBadge + nfBadge + payBadge + wishBadge + grpBadge + sweepBadge + (pooled && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">🗂 im Druckpool</span>` : "") + (waOpen && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">💬 per WhatsApp anmelden</span>` : "") + (mailOpen && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">📧 per E-Mail anmelden</span>` : "") + (ann === "ok" && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann">📲 angesagt</span>` : ann === "stale" && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann stale">📲 neu ansagen – Termin geändert</span>` : "") + (att > 1 && !compact ? `<span class="sp-badge sp-badge-line">${attemptLabel(att)}</span>` : "") + (stale && !compact ? `<span class="sp-badge sp-badge-line sp-badge-warn">⚠ Zettel neu drucken</span>` : "");
     const mark = (a.done ? "✔ " : a.missed ? "🚪 " : "") + (grpN > 1 && compact ? "🏘 " : "") + (pooled && compact ? "🗂 " : "") + (waOpen && compact ? "💬 " : "") + (mailOpen && compact ? "📧 " : "") + (hl && compact ? "💡 " : "") + (isNoFuel(a) && compact ? "⛽ " : "") + (stale && compact ? "⚠ " : "") + ((tbm || tam) && compact ? "🚗 " : "") + (wt && compact ? (wbad ? "⚠⏰ " : "⏰ ") : "");
     const btn = `<button type="button" class="sp-appt${compact ? " compact" : ""}${a.id === moduleState.selectedId ? " selected" : ""}${a.done ? " done" : ""}${a.missed ? " missed" : ""}" data-sp-open="${esc(a.id)}" data-date="${esc(a.date)}" data-time="${esc(a.time)}" title="${esc(title)}"><span class="sp-appt-time">${mark}${esc(a.time)}${badgeTime}${compact ? codeHtml : ""}</span>${compact ? "" : codeHtml}<span class="sp-appt-main"><strong>${esc(a.customer || "Ohne Kundennamen")}</strong>${badgeLine}${compact || !addr ? "" : `<small>${esc(addr)}</small>`}${hl && !compact ? `<span class="sp-hintline">💡 ${esc(hl)}</span>` : ""}${compact || !(tbm || tam) ? "" : `<small>🚗 ${tbm} Min. vorher · ${tam} Min. nachher</small>`}</span></button>`;
     if (compact) return btn;
@@ -8775,6 +8812,13 @@
       fb.textContent = n ? `📝 ${n}` : "📝";
       fb.style.fontWeight = n ? "800" : "";
       fb.style.opacity = n ? "1" : "";
+    }
+    const pb = $("spAptPhotos");
+    if (pb) {
+      const n = kr && window.SPFotos ? window.SPFotos.count(kr.id) : 0;
+      pb.hidden = !kr || !window.SPFotos || !window.SPFotos.on();
+      pb.textContent = n ? `📷 ${n}` : "📷";
+      pb.style.fontWeight = n ? "800" : "";
     }
     updateAptHintInfo();
     updateWishHint();
@@ -9443,10 +9487,57 @@
       $("spCashBox").hidden = false;
       $("spCashAmount").value = a.payAmount > 0 ? String(Number(a.payAmount).toFixed(2)).replace(".", ",") : "";
     }
+    renderSignRow();
     $("spDoneModal").hidden = false;
     if (cash) $("spCashAmount").focus();
   }
   function closeDoneModal() { $("spDoneModal").hidden = true; moduleState.doneId = null; }
+
+  /* ================= ✍️ Unterschrift: Kunde bestätigt die Arbeiten ================= */
+  const signStamp = at => { const d = new Date(at); return isNaN(d) ? "" : `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())} Uhr`; };
+  function renderSignRow() {
+    const box = $("spSignRow"), a = appointments().find(x => x.id === moduleState.doneId), S = window.SPSign;
+    if (!a || !S || !(a.sign || window.SPExtras.on("signWork"))) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = a.sign
+      ? `<div class="t"><strong>✍️ Arbeiten bestätigt</strong><br>${esc([a.sign.name, signStamp(a.sign.at)].filter(Boolean).join(" · "))}</div>${S.svg(a.sign)}<button type="button" class="btn btn-gold" data-sg="pdf">📄 Bestätigung</button><button type="button" class="btn btn-light" data-sg="del" aria-label="Unterschrift löschen">🗑</button>`
+      : `<div class="t"><strong>✍️ Arbeiten bestätigen lassen</strong><br><span class="sp-muted">Optional – der Kunde unterschreibt auf dem Display.</span></div><button type="button" class="btn btn-gold" data-sg="go">Unterschreiben</button>`;
+  }
+  async function signAppointment() {
+    const id = moduleState.doneId, a = appointments().find(x => x.id === id);
+    if (!a) return;
+    const biz = settings().businessName || settings().employeeName || "";
+    const addr = [a.customer, addrLine(a)].filter(Boolean).join(", ");
+    const s = await window.SPSign.open({
+      title: "Arbeiten bestätigen", name: a.customer || "", nameLabel: "Name (wer unterschreibt?)", works: worksText(a).join(", ") || "Schornsteinfegerarbeiten",
+      text: `Hiermit bestätige ich, dass die folgenden Arbeiten${biz ? " durch <strong>" + esc(biz) + "</strong>" : ""} ausgeführt wurden${addr ? ":<br>" + esc(addr) : "."}`
+    });
+    if (!s) return;
+    persist({ appointments: appointments().map(x => x.id === id ? { ...x, sign: { ...s, at: new Date().toISOString() } } : x) });
+    renderSignRow(); render();
+  }
+  function confirmationData(a) {
+    const d = proposalData(a, settings(), true), at = new Date(a.sign.at), ex = window.SPExtras.get();
+    return { ...d, kind: "confirm", sign: a.sign, own: ex.own, stamp: signStamp(a.sign.at), knr: a.knr || "",
+      dateStr: isNaN(at) ? d.dateStr : new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }).format(at),
+      time: isNaN(at) ? "" : `${pad(at.getHours())}:${pad(at.getMinutes())}` };
+  }
+  function openConfirmation(id) {
+    const a = appointments().find(x => x.id === id);
+    if (!a || !a.sign) return;
+    const blob = buildProposalPdf([confirmationData(a)], false), name = `Arbeitsbestaetigung_${(a.customer || "Kunde").replace(/[^\wäöüÄÖÜß-]+/g, "_")}_${a.date}.pdf`;
+    if (window.navigator.standalone === true || isIOSDevice()) sharePdf(blob, name); else openPdfTab(blob, name);
+  }
+  function onSignRow(e) {
+    const b = e.target.closest("[data-sg]"); if (!b) return;
+    const id = moduleState.doneId;
+    if (b.dataset.sg === "go") signAppointment();
+    if (b.dataset.sg === "pdf") openConfirmation(id);
+    if (b.dataset.sg === "del" && confirm("Unterschrift des Kunden löschen?")) {
+      persist({ appointments: appointments().map(x => { if (x.id !== id) return x; const n = { ...x }; delete n.sign; return n; }) });
+      renderSignRow(); render();
+    }
+  }
   /* ===== 🗓 Jahr abschließen: alte Termine/Ausgaben/Restelisten entfernen, Kunden und Kasse fortführen ===== */
   const RL_STORE = "schornstein-planer-restelisten-v1";
   function rlStore() { try { return JSON.parse(localStorage.getItem(RL_STORE) || "{}") || {}; } catch { return {}; } }
@@ -10628,6 +10719,7 @@
         wrap(lab, 9 * fs, !!a.invoice, wNote).forEach(t => cNote.push(line1(t, 9 * fs, !!a.invoice, a.invoice ? undefined : "#a02f2f")));
         if (a.invoice === "bar") cNote.push(a.amount > 0 ? line1(fmtEUR(a.amount), 9.6 * fs, true) : line1("Betrag fehlt", 8.6 * fs, true, "#a02f2f"));
         if (a.invoice === "bar" && a.receiptNo && fs >= 0.78) cNote.push(line1("Quittung " + a.receiptNo, 7.8 * fs, false, "#4f5962"));
+        if (a.sign && fs >= 0.78) wrap("Vom Kunden bestätigt" + (a.sign.name ? ": " + a.sign.name : ""), 7.8 * fs, false, wNote).slice(0, 2).forEach(t => cNote.push(line1(t, 7.8 * fs, false, "#4f5962")));
       } else {
       if (a.payDirect) cNote.push(line1("Zahlt vor Ort" + (a.payAmount > 0 ? ": " + fmtEUR(a.payAmount) : ""), 8.8 * fs, true, "#2d6a35"));
       if (k && k.phone) cNote.push(line1("Tel. " + k.phone, 8.6 * fs, true));
@@ -10829,7 +10921,7 @@
     const s = settings();
     moduleState.receiptId = id;
     $("spRcWho").textContent = [a.customer || "Ohne Namen", a.knr ? "Kd-Nr " + a.knr : ""].filter(Boolean).join(" · ");
-    $("spRcAmount").value = a.amount > 0 ? String(a.amount).replace(".", ",") : "";
+    $("spRcAmount").value = a.amount > 0 ? Number(a.amount).toFixed(2).replace(".", ",") : "";
     $("spRcWork").value = a.receiptWork || worksText(a).join(", ") || "Schornsteinfegerarbeiten";
     $("spRcServiceDate").value = a.date || iso(new Date());
     $("spRcDate").value = a.receiptDate || iso(new Date());
@@ -10838,8 +10930,35 @@
     $("spRcFormat").value = ["a4", "a5", "a5x2"].includes(s.receiptFormat) ? s.receiptFormat : "a4";
     $("spRcNo").textContent = a.receiptNo ? "Quittungsnummer " + a.receiptNo + " (bereits vergeben – bleibt beim erneuten Drucken gleich)" : "Die Quittungsnummer wird beim Erstellen automatisch vergeben.";
     updateReceiptWarn();
+    const oldRec = a.receiptNo ? receiptRecords().find(x => x.no === a.receiptNo) : null;
+    moduleState.rcSign = oldRec && oldRec.cs ? { sig: oldRec.cs, key: rcKey(oldRec.amount, oldRec.work, oldRec.vat) } : null;
+    renderReceiptSign();
     $("spReceiptModal").hidden = false;
     if (!($("spRcAmount").value)) $("spRcAmount").focus();
+  }
+  /* ✍️ Unterschrift des Kunden auf der Quittung – gilt nur für genau den Betrag und die Leistung, die beim Unterschreiben zu sehen waren */
+  const rcKey = (amount, work, vat) => [Math.round(Number(amount) * 100), String(work || "").trim(), vat].join("|");
+  const rcFormKey = () => rcKey(parseAmount($("spRcAmount").value) || 0, $("spRcWork").value.trim() || "Schornsteinfegerarbeiten", $("spRcVat").value);
+  function renderReceiptSign() {
+    const box = $("spRcSignRow"), s = moduleState.rcSign, S = window.SPSign;
+    if (!S || !(s || window.SPExtras.on("signReceipt"))) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = s
+      ? `<div class="t"><strong>✍️ Kunde hat unterschrieben</strong><br>${esc([s.sig.name, signStamp(s.sig.at)].filter(Boolean).join(" · "))}</div>${S.svg(s.sig)}<button type="button" class="btn btn-light" data-rs="go">Neu</button><button type="button" class="btn btn-light" data-rs="del" aria-label="Unterschrift löschen">🗑</button>`
+      : `<div class="t"><strong>✍️ Unterschrift des Kunden</strong><br><span class="sp-muted">Optional – wird auf die Quittung gedruckt.</span></div><button type="button" class="btn btn-gold" data-rs="go">Unterschreiben</button>`;
+  }
+  async function onReceiptSign(e) {
+    const b = e.target.closest("[data-rs]"); if (!b) return;
+    if (b.dataset.rs === "del") { moduleState.rcSign = null; renderReceiptSign(); return; }
+    const id = moduleState.receiptId, a = appointments().find(x => x.id === id), amount = parseAmount($("spRcAmount").value);
+    if (!a) return;
+    if (!(amount > 0)) return alert("Bitte zuerst den bezahlten Betrag eingeben, z. B. 85,50.");
+    const key = rcFormKey();
+    const s = await window.SPSign.open({ title: "Quittung unterschreiben", name: a.customer || "", nameLabel: "Name (wer unterschreibt?)",
+      text: `Quittung über <strong>${esc(fmtEUR(amount))}</strong>, bar bezahlt<br>${esc($("spRcWork").value.trim() || "Schornsteinfegerarbeiten")}` });
+    if (!s || moduleState.receiptId !== id) return;
+    moduleState.rcSign = { sig: { ...s, at: new Date().toISOString() }, key };
+    renderReceiptSign();
   }
   function closeReceiptModal() { $("spReceiptModal").hidden = true; moduleState.receiptId = null; }
   function updateReceiptWarn() {
@@ -10862,6 +10981,11 @@
     const vat = $("spRcVat").value, date = $("spRcDate").value || iso(new Date());
     const sDate = $("spRcServiceDate").value || a.date;
     const copy = $("spRcCopy").checked, fmt = $("spRcFormat").value;
+    if (moduleState.rcSign && moduleState.rcSign.key !== rcFormKey()) {
+      if (!confirm("Betrag, Leistung oder Umsatzsteuer wurden nach der Unterschrift geändert. Die Unterschrift des Kunden gilt dafür nicht mehr.\n\nQuittung ohne seine Unterschrift erstellen?")) return;
+      moduleState.rcSign = null;
+    }
+    const ownSig = window.SPExtras && window.SPExtras.on("signReceipt") ? window.SPExtras.get().own : null;
     const cur = settings();
     const year = Number(date.slice(0, 4)) || new Date().getFullYear();
     let no = a.receiptNo, counter = cur.receiptCounter && typeof cur.receiptCounter === "object" ? { ...cur.receiptCounter } : {};
@@ -10883,6 +11007,8 @@
       aptId: id,
       issuer: issuerOf(newSettings),
       createdAt: old ? old.createdAt : now,
+      ...(moduleState.rcSign ? { cs: moduleState.rcSign.sig } : {}),
+      ...(ownSig ? { own: ownSig } : {}),
       ...(old ? { changedAt: now } : {})
     };
     persist({
@@ -10955,7 +11081,7 @@
       `<div><h5>Aussteller</h5>${esc(biz || "–")}${iss.businessName && iss.employeeName ? "<br>" + esc(iss.employeeName) : ""}${iss.businessAddress ? "<br>" + esc(iss.businessAddress) : ""}${iss.phone ? "<br>Tel. " + esc(iss.phone) : ""}${iss.taxNo ? "<br>Steuernummer: " + esc(iss.taxNo) : ""}${iss.vatId ? "<br>USt-IdNr.: " + esc(iss.vatId) : ""}</div></div>` +
       `<div class="sp-rcv-box">${line("Leistung", r.work)}${line("Leistungsdatum", shortDate(r.serviceDate))}` +
       (m.rate ? line("Nettobetrag", fmtEUR(m.net)) + line("zzgl. " + r.vat + " % Umsatzsteuer", fmtEUR(m.tax)) : line("Umsatzsteuer", "keine (§ 19 UStG)")) +
-      `${line("Gesamtbetrag (bar bezahlt)", fmtEUR(m.gross))}${line("in Worten", eurInWords(m.gross))}</div>`;
+      `${line("Gesamtbetrag (bar bezahlt)", fmtEUR(m.gross))}${line("in Worten", eurInWords(m.gross))}${r.cs ? line("Vom Kunden unterschrieben", [r.cs.name, signStamp(r.cs.at)].filter(Boolean).join(" · ")) : ""}</div>`;
     const apt = appointments().find(a => a.id === r.aptId);
     $("spRcvToApt").hidden = !apt;
     $("spReceiptView").hidden = false;
@@ -11061,7 +11187,7 @@
       let yl = y, yr = y;
       T(ML, yl + 8, "AUSSTELLER", { size: 7.5, bold: true, color: "#9a7220" }); yl += 20;
       const issuer = [];
-      if (biz) issuer.push({ t: biz, b: true });
+      if (biz) wrap(biz, 9.5, true, colW).forEach(t => issuer.push({ t, b: true }));
       if (s.businessName && s.employeeName) issuer.push({ t: s.employeeName });
       if (s.businessAddress) wrap(s.businessAddress, 9.5, false, colW).forEach(t => issuer.push({ t }));
       if (s.phone) issuer.push({ t: "Tel. " + s.phone });
@@ -11109,6 +11235,19 @@
 
       /* Ort/Datum + Unterschrift */
       const sgL = Math.min(170, CW * 0.38), sgR = Math.min(200, CW * 0.52);
+      const Sg = window.SPSign;
+      if (Sg && Sg.valid(r.cs)) {
+        /* Drei Felder: Ort/Datum, Kunde, Aussteller – mit den Unterschriften vom Display */
+        const wA = CW * 0.24, wS = (CW - wA - 24) / 2, xC = ML + wA + 12, xO = xC + wS + 12;
+        const lab = (x, t) => { let z = 8; while (z > 5.6 && wid(t, false, z) > wS) z -= 0.2; T(x, y + 10, t, { size: z, color: "#6c757d" }); };
+        [[ML, wA], [xC, wS], [xO, wS]].forEach(([x, w]) => L(x, y, x + w, y, "#22272d", 0.7));
+        ops.push(Sg.pdf(r.cs, xC + 4, y - 26, wS - 8, 25, H));
+        if (Sg.valid(r.own)) ops.push(Sg.pdf(r.own, xO + 4, y - 26, wS - 8, 25, H));
+        T(ML, y + 10, "Ort, " + fmtD(r.date), { size: 8, color: "#6c757d" });
+        lab(xC, "Kunde" + (r.cs.name ? " (" + r.cs.name + ")" : "")); lab(xO, "Aussteller" + (s.employeeName ? " (" + s.employeeName + ")" : "") + " / Stempel");
+        return;
+      }
+      if (Sg && Sg.valid(r.own)) ops.push(Sg.pdf(r.own, ML + CW - sgR + 6, y - 26, sgR - 12, 25, H));
       L(ML, y, ML + sgL, y, "#22272d", 0.7);
       L(ML + CW - sgR, y, ML + CW, y, "#22272d", 0.7);
       T(ML, y + 10, "Ort, " + fmtD(r.date), { size: 8, color: "#6c757d" });
@@ -11551,6 +11690,9 @@
     #spPrintRoot .phone .num { font-size: 15pt; font-weight: 700; letter-spacing: .02em; }
     #spPrintRoot .sign { margin-top: auto; padding-top: 3mm; font-size: 9.5pt; line-height: 1.5; }
     #spPrintRoot .sign .name { margin-top: 8mm; font-weight: 700; }
+    #spPrintRoot .sign.has-qr { display: flex; justify-content: space-between; align-items: flex-start; gap: 5mm; }
+    #spPrintRoot .sign .qr { flex: 0 0 auto; text-align: center; font-size: 6.6pt; line-height: 1.2; color: #4f5962; }
+    #spPrintRoot .sign .qr svg { margin: 0 auto 1mm; }
     #spPrintRoot .sign .role { font-size: 8.5pt; color: #555; }
     #spPrintRoot .sheet > * { flex-shrink: 0; }
     #spPrintRoot .hint { margin-top: 3.5mm; padding: 2.2mm 3.4mm; border-left: 1.2mm solid #c79a42; border-radius: 0 1.2mm 1.2mm 0; background: #fbf5e7; font-size: 9pt; line-height: 1.4; }
@@ -11761,8 +11903,38 @@
       T(ML, sy + g(30), d.employee, { bold: true });
       return sy + g(30) + 4;
     };
+    /* Arbeitsbestätigung mit der Unterschrift des Kunden */
+    const drawConfirm = (d, sp = 1) => {
+      const g = v => v * sp;
+      let y = drawHead(d);
+      y += g(26); T(ML, y, "Arbeitsbestätigung", { size: 9.5, bold: true, color: "#9a7220" });
+      y += g(25); T(ML, y, "Arbeiten ausgeführt", { size: 19, bold: true });
+      y += g(28); y = flow([...words("Hiermit wird bestätigt, dass die unten genannten Arbeiten durch"), ...words(d.business, true), ...words("ausgeführt wurden.")], ML, y, CW, 9.5, 14);
+      const top = y + g(6);
+      R(ML, top, CW, 19, { fill: "#22272d" }); T(ML + 12, top + 13, "Ausgeführte Arbeiten", { size: 10, bold: true, color: "#ffffff" });
+      y = top + 19 + g(4);
+      wrap(d.sign.works || d.works.filter(w => w.on).map(w => w.t).join(", ") || "Schornsteinfegerarbeiten", 11, true, CW - 24).forEach(l => { y += g(15); T(ML + 12, y, l, { size: 11, bold: true }); });
+      y += g(12); L(ML + 12, y, ML + CW - 12, y, "#d5d9dd", 0.6);
+      const xR = ML + CW * 0.68;
+      y += g(15); T(ML + 12, y, "Datum", { size: 8, color: "#6c757d" }); T(xR, y, "Uhrzeit", { size: 8, color: "#6c757d" });
+      y += g(15); T(ML + 12, y, d.dateStr, { size: 11, bold: true }); if (d.time) T(xR, y, d.time + " Uhr", { size: 11, bold: true });
+      y += g(11); L(ML + 12, y, ML + CW - 12, y, "#d5d9dd", 0.6);
+      y += g(15); T(ML + 12, y, "Objekt", { size: 8, color: "#6c757d" });
+      [d.customer, ...d.addrLines, d.knr ? "Kundennummer " + d.knr : ""].filter(Boolean).forEach(ln => wrap(ln, 10.5, true, CW - 24).forEach(w => { y += g(15); T(ML + 12, y, w, { size: 10.5, bold: true }); }));
+      y += g(12); R(ML, top, CW, y - top, { stroke: "#22272d", lw: 1.1 });
+      /* Unterschriften */
+      const Sg = window.SPSign, own = Sg.valid(d.own), wS = own ? CW / 2 - 12 : CW * 0.66, x2 = ML + CW / 2 + 12;
+      const ln = Math.max(y + g(82), H - 100);
+      const nm = (x, b, t) => { let z = 9; while (z > 6.5 && wid(b, true, z) > wS) z -= 0.25; T(x, ln + 12, b, { size: z, bold: true }); T(x, ln + 23, t, { size: 8, color: "#6c757d" }); };
+      ops.push(Sg.pdf(d.sign, ML + 6 + ox, ln - 60, wS - 12, 58, H));
+      L(ML, ln, ML + wS, ln, "#22272d", 0.7); nm(ML, d.sign.name || d.customer || "Kunde", "Kunde · unterschrieben am " + d.stamp.replace(/, .*/, ""));
+      if (own) { ops.push(Sg.pdf(d.own, x2 + 6 + ox, ln - 60, wS - 12, 58, H)); L(x2, ln, x2 + wS, ln, "#22272d", 0.7); nm(x2, d.employee, "Ausführender"); }
+      T(ML, ln + 42, "Auf dem Gerät unterschrieben: " + d.stamp, { size: 7.5, color: "#8a9097" });
+      return ln + 44;
+    };
     const drawSheet = (d, sp = 1) => {
     if (d.kind === "sweep") return drawSweep(d, sp);
+    if (d.kind === "confirm") return drawConfirm(d, sp);
     const g = v => v * sp;
     const notesTxt = sp < 0.6 && d.notes.length > 140 ? d.notes.slice(0, 140).trim() + "…" : d.notes;
     let y = drawHead(d);
@@ -11864,6 +12036,13 @@
     const sy = Math.max(y + g(26), H - 46 - 44);
     T(ML, sy, "Mit freundlichen Grüßen");
     T(ML, sy + g(30), d.employee, { bold: true });
+    /* QR-Code unten rechts neben dem Gruß (nur wenn eingeschaltet) */
+    const qrS = 69, qrY = Math.max(y + 6, sy - 20), qrOp = window.SPQr ? window.SPQr.pdf(d, ML + CW - qrS + ox, qrY, qrS, H) : "";
+    if (qrOp) {
+      ops.push(qrOp);
+      T(ML + CW - qrS / 2, qrY + qrS + 9, window.SPQr.caption(), { size: 6.6, color: "#4f5962", align: "center" });
+      return Math.max(sy + g(30) + 4, qrY + qrS + 11);
+    }
     return sy + g(30) + 4;   // untere Kante des Inhalts
 
     };
@@ -11961,6 +12140,7 @@
       employee: s.employeeName || "[Name des Mitarbeiters]",
       phone: s.phone || "[Telefonnummer]",
       bizAddr: s.businessAddress || "",
+      iso: a.date,
       dateStr: new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }).format(fromIso(a.date)),
       time: timeWindow(a.time),
       customer: a.customer || "",
@@ -12041,6 +12221,7 @@
     const bizAddr = d.bizAddr ? `<div class="biz-addr">${esc(d.bizAddr)}</div>` : "";
     const warn3 = d.last ? `<div class="warn3"><strong>3. und letzte Anmeldung!</strong> Nach dem Schornsteinfeger-Handwerksgesetz (SchfHwG, § 1 Abs. 1) sind Sie als Eigentümer verpflichtet, die im Feuerstättenbescheid festgelegten Arbeiten durchführen zu lassen.</div>` : "";
     const hint = (d.noFuel ? `<div class="hint nofuel"><strong>${esc(NOFUEL_TITLE)}:</strong> ${esc(d.noFuel)}</div>` : "") + (d.hint ? `<div class="hint"><strong>Hinweis zur Feststoffmessung:</strong> ${esc(d.hint)}</div>` : "") + (d.pay ? `<div class="hint pay"><strong>Bezahlung vor Ort:</strong> ${esc(payText(d.pay))}</div>` : "");
+    const qr = window.SPQr ? window.SPQr.svg(d, "24mm") : "";
     return `
       <div class="sheet">
         ${sheetHeadHtml(`<div class="biz-name">${business}</div><div class="biz-role">Schornsteinfegerbetrieb</div>${bizAddr}`)}
@@ -12071,9 +12252,9 @@
         <div class="contact">Sollten Sie an diesem Termin verhindert sein, rufen Sie mich bitte an – wir vereinbaren gerne einen alternativen Termin. Sie erreichen mich unter:</div>
         <div class="phone"><span class="lbl">Telefon</span><span class="num">${phone}</span></div>
 
-        <div class="sign">
-          Mit freundlichen Grüßen
-          <div class="name">${employee}</div>
+        <div class="sign${qr ? " has-qr" : ""}">
+          <div>Mit freundlichen Grüßen<div class="name">${employee}</div></div>
+          ${qr ? `<div class="qr">${qr}<span>${esc(window.SPQr.caption())}</span></div>` : ""}
         </div>
       </div>`;
   }
@@ -12142,7 +12323,7 @@
     if (skipped) setTimeout(() => showNotice(`💬📧 ${skipped} ${skipped === 1 ? "Termin" : "Termine"} von WhatsApp- oder E-Mail-Kunden nicht gedruckt – ${skipped === 1 ? "er liegt" : "sie liegen"} im WhatsApp- bzw. Mail-Pool.`), 900);
   }
 
-  window.SchornsteinPlanerTermine = { render };
+  window.SchornsteinPlanerTermine = { render, phones: phoneList };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
@@ -12188,6 +12369,8 @@
   <script src="kunden.js"></script>
   <script src="restelisten.js"></script>
   <script src="sicherung.js"></script>
+  <script src="qrcode.js"></script>
+  <script src="extras.js"></script>
   <script src="start-hub.js"></script>
 </body>
 

@@ -58,6 +58,21 @@ if (target === "android") {
     return s;
   });
 
+  // Anrufer-Erkennung: eigenes Plugin und Dienst (Android 10+), Quelltexte in mobile/anrufer/android
+  const javaDir = path.join(MOBILE, "android", "app", "src", "main", "java", "de", "schornsteinfeger", "planer");
+  const callerSrc = path.join(MOBILE, "anrufer", "android");
+  for (const f of fs.readdirSync(callerSrc)) fs.copyFileSync(path.join(callerSrc, f), path.join(javaDir, f));
+  edit(manifest, s => s.includes("AnruferDienst") ? s : s.replace(/(\n\s*<\/application>)/, `
+        <service
+            android:name=".AnruferDienst"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>$1`));
+  if (!fs.readFileSync(manifest, "utf8").includes("AnruferDienst")) throw new Error("AndroidManifest.xml: </application> nicht gefunden");
+
   // Kleines, einfarbiges Symbol für Benachrichtigungen (Haus mit Schornstein)
   const drawable = path.join(MOBILE, "android", "app", "src", "main", "res", "drawable");
   fs.mkdirSync(drawable, { recursive: true });
@@ -74,6 +89,9 @@ if (target === "android") {
   const CAL_FULL = "Damit du auswählen kannst, in welchen Kalender die Termine kommen, und verschobene Termine dort ersetzt werden.";
   const keys = [
     ["NSLocationWhenInUseUsageDescription", "<string>" + LOCATION_TEXT + "</string>"],
+    // Ohne diese Angaben beendet iOS die App beim Antippen von „Foto aufnehmen“ bzw. „Bild sichern“
+    ["NSCameraUsageDescription", "<string>Damit du Feuerstätte, Typenschild oder Mängel beim Kunden fotografieren kannst. Die Fotos bleiben auf deinem Gerät.</string>"],
+    ["NSPhotoLibraryAddUsageDescription", "<string>Damit du ein Foto aus der App in deiner Fotomediathek sichern kannst.</string>"],
     ["NSCalendarsWriteOnlyAccessUsageDescription", "<string>" + CAL_WRITE + "</string>"],
     ["NSCalendarsFullAccessUsageDescription", "<string>" + CAL_FULL + "</string>"],
     ["NSCalendarsUsageDescription", "<string>" + CAL_FULL + "</string>"],
@@ -93,13 +111,17 @@ if (target === "android") {
     return s.slice(0, i) + add + s.slice(i);
   });
 
+  // Anrufer-Erkennung (Erweiterung „AnruferListe“): nur mit ANRUFER_IOS=1, weil sie bei Apple eine eigene App-ID,
+  // eine App-Gruppe und ein eigenes Profil braucht. Ohne die Variable baut die App wie bisher.
+  if (process.env.ANRUFER_IOS === "1") require("./ios-anrufer.cjs")(MOBILE);
+
   const pbx = path.join(MOBILE, "ios", "App", "App.xcodeproj", "project.pbxproj");
   edit(pbx, s => s
     .replace(/developmentRegion = [^;]+;/, "developmentRegion = de;")
     .replace(/knownRegions = \(\s*([^)]*)\);/, (m, inner) => /\bde\b/.test(inner) ? m : m.replace("(", "(\n\t\t\t\tde,"))
     .replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, "CURRENT_PROJECT_VERSION = " + BUILD + ";")
     .replace(/MARKETING_VERSION = [^;]+;/g, "MARKETING_VERSION = " + VERSION + ";"));
-  console.log(`iOS angepasst: Version ${VERSION} (${BUILD}), Standort- und Kalender-Hinweis, Export-Angabe, Sprache Deutsch`);
+  console.log(`iOS angepasst: Version ${VERSION} (${BUILD}), Standort-, Kamera- und Kalender-Hinweis, Export-Angabe, Sprache Deutsch${process.env.ANRUFER_IOS === "1" ? ", Anrufer-Erkennung" : ""}`);
 } else {
   console.error("Bitte 'android' oder 'ios' angeben.");
   process.exit(1);
