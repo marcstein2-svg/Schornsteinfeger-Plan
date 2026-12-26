@@ -14,7 +14,7 @@
   if (window.SPExtras) return;
 
   var KEY = "schornstein-planer-extras-v1";
-  var DEF = { qr: false, qrArt: "seite", fotos: true, signWork: false, signReceipt: false, anrufer: false, own: null };
+  var DEF = { qr: false, qrArt: "seite", fotos: true, signWork: false, signList: false, signReceipt: false, anrufer: false, own: null };
 
   function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function $(id) { return document.getElementById(id); }
@@ -59,6 +59,7 @@
     ".ex-opt{margin:0 0 10px;border:1px solid var(--border,#dfe3e6);border-radius:12px;background:#fff;padding:12px 14px}" +
     ".ex-opt>label{display:flex;gap:11px;align-items:flex-start;font-weight:700;line-height:1.4;cursor:pointer;margin:0}" +
     ".ex-opt>label input{width:22px;height:22px;flex:0 0 22px;margin:0;accent-color:var(--gold,#c79a42)}" +
+    ".ex-sublab{display:flex;gap:11px;align-items:flex-start;font-weight:700;font-size:.94rem;line-height:1.4;cursor:pointer;margin:0}.ex-sublab input{width:22px;height:22px;flex:0 0 22px;margin:0;accent-color:var(--gold,#c79a42)}" +
     ".ex-opt small{display:block;font-weight:500;color:var(--muted,#6c757d);font-size:.8rem;line-height:1.45;margin-top:2px}" +
     ".ex-in{margin:10px 0 0 33px}.ex-in[hidden]{display:none}.ex-own{display:flex;gap:12px;align-items:center;flex-wrap:wrap}" +
     ".ex-own svg{height:46px;max-width:170px;border-bottom:1px solid #cfd4d9}" +
@@ -548,7 +549,8 @@
       opt("qr", "🔳 QR-Code auf dem Anmeldezettel", "Der Kunde scannt ihn mit der Handykamera. Name und Anschrift des Kunden stehen nicht im Code.",
         '<div class="field"><label for="exQrArt">Was öffnet der Code?</label><select id="exQrArt"><option value="seite">Terminseite: anrufen, WhatsApp und Kalender</option><option value="anruf">Direkt anrufen</option><option value="kalender">Termin in den Kalender (ohne Internet)</option></select></div>') +
       opt("fotos", "📷 Fotos am Kunden", "Feuerstätte, Typenschild oder Mangel beim Kunden speichern. Den Knopf 📷 findest du im Termin und beim Kunden.") +
-      opt("signWork", "✍️ Kunde bestätigt die Arbeiten mit Unterschrift", "Beim Abhaken eines Termins kann der Kunde auf dem Display unterschreiben. Daraus entsteht eine Arbeitsbestätigung als PDF.") +
+      opt("signWork", "✍️ Kunde bestätigt die Arbeiten mit Unterschrift", "Beim Abhaken eines Termins kann der Kunde auf dem Display unterschreiben. Daraus entsteht eine Arbeitsbestätigung als PDF.",
+        '<label class="ex-sublab"><input type="checkbox" data-ex="signList"><span>Unterschriften auch in der Tagesabrechnung<small>Hinter jedem Kunden stehen in der Erledigt-Liste Unterschrift und Name. Bis zu 30 Häuser passen auf eine Seite.</small></span></label>') +
       opt("signReceipt", "🧾 Unterschrift auf Quittungen", "Der Kunde kann auf der Quittung unterschreiben, und deine eigene Unterschrift wird mitgedruckt.",
         '<div class="ex-own"><span id="exOwnPrev"></span><button type="button" class="btn btn-light" id="exOwnSet">✍️ Eigene Unterschrift hinterlegen</button><button type="button" class="btn btn-light" id="exOwnDel" hidden>Entfernen</button></div>') +
       (native()

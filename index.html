@@ -2743,6 +2743,7 @@
                   <button class="btn btn-light" type="button" id="spMailDoneRange">✉ Zeitraum per E-Mail</button>
                 </div>
               </div>
+              <label class="sp-work" id="spSignListRow" hidden style="margin-top:12px"><input type="checkbox" id="spSignList"><span>✍️ Unterschriften der Kunden mit aufführen</span></label>
               <p class="sp-muted" id="spMailStatus" hidden style="margin:8px 0 0"></p>
               <details class="sp-fields" id="spBossBox">
                 <summary>Ausgaben <small>Tanken usw. von den Bareinnahmen abziehen</small></summary>
@@ -4027,7 +4028,8 @@
 
       <p>
         Die Erledigt-Liste kann personenbezogene Daten von Kunden enthalten (z. B.
-        Name, Anschrift, Kundennummer, Zahlungsart, Beträge und Bemerkungen). Der
+        Name, Anschrift, Kundennummer, Zahlungsart, Beträge und Bemerkungen; auf
+        Wunsch des Nutzers auch die Unterschriften der Kunden). Der
         Nutzer ist dafür verantwortlich, dass er diese Liste nur an dazu befugte
         Empfänger sendet und dass der Versandweg angemessen geschützt ist.
         Gewöhnliche E-Mails sind nicht Ende-zu-Ende-verschlüsselt. Werden
@@ -8181,6 +8183,9 @@
     $("spCashSave").addEventListener("click", saveCash);
     $("spCashSaveReceipt").addEventListener("click", () => { const id = moduleState.doneId; if (saveCash(true)) openReceiptModal(id); });
     $("spSignRow").addEventListener("click", onSignRow);
+    $("spSignList").addEventListener("change", e => window.SPExtras && window.SPExtras.set("signList", e.target.checked));
+    window.addEventListener("sp-extras-changed", updateSignListRow);
+    if (window.SPExtras) updateSignListRow(); else window.addEventListener("load", updateSignListRow);
     $("spRcSignRow").addEventListener("click", onReceiptSign);
     $("spReceiptOpen").addEventListener("click", () => { const id = moduleState.doneId; closeDoneModal(); openReceiptModal(id); });
     $("spRcCancel").addEventListener("click", closeReceiptModal);
@@ -10562,6 +10567,13 @@
     warnStale(a.id);
   }
 
+  /* Häkchen „Unterschriften mit aufführen“ bei der Erledigt-Liste: nur zeigen, wenn mit Unterschriften gearbeitet wird */
+  function updateSignListRow() {
+    const X = window.SPExtras, row = $("spSignListRow"); if (!X || !row) return;
+    row.hidden = !(X.on("signWork") || X.on("signList"));
+    $("spSignList").checked = X.on("signList");
+  }
+
   /* ================= Tagesübersicht (Zettel zum Abhaken) ================= */
   const WORK_TEXT = { kehrung: "Kehrung", messung: "Messung", feststoff: "Feststoffmessung", schau: "Feuerstättenschau" };
   function worksText(a) {
@@ -10626,7 +10638,11 @@
     const endPage = () => { if (ops.length) pages.push({ ops: ops.join("\n"), label: curLabel }); ops = []; };
 
     const biz = [s.businessName, s.employeeName].filter(Boolean).join(" · ");
-    const cols = [
+    /* ✍️ Unterschriften der Kunden als eigene Spalte: nur auf Wunsch und nur, wenn es im Zeitraum welche gibt */
+    const SG = window.SPSign, SIGN = DONE && !!SG && !!window.SPExtras && window.SPExtras.on("signList") && days.some(d => d.items.some(a => SG.valid(a.sign)));
+    const cols = SIGN ? [
+      { w: 20, h: "" }, { w: 44, h: "Uhrzeit" }, { w: 44, h: "Kd-Nr" }, { w: 153, h: "Kunde / Adresse" }, { w: 77, h: "Tätigkeit" }, { w: 70, h: "Rechnung" }, { w: CW - 408, h: "Unterschrift" }
+    ] : [
       { w: 26, h: "" }, { w: 56, h: "Uhrzeit" }, { w: 54, h: "Kd-Nr" }, { w: DONE ? 162 : 172, h: "Kunde / Adresse" }, { w: DONE ? 100 : 108, h: "Tätigkeit" }, { w: CW - 26 - 56 - 54 - (DONE ? 162 : 172) - (DONE ? 100 : 108), h: DONE ? "Rechnung" : "Hinweis" }
     ];
     const padX = 5, padY = 5;
@@ -10663,7 +10679,7 @@
       extra: fs >= 0.88
     });
     const HDR_END = MT + LB + 28 + 14 + 8 + 10 + 18;
-    const lead = l => l.size * 1.28;
+    const lead = l => l.size * (l.ld || 1.28);
     const line1 = (t, size, bold, color) => ({ size, runs: [{ t, bold, color }] });
 
     const clip = (lines, n, size, bold) => {
@@ -10755,23 +10771,73 @@
       return { cells, rh, padY: lv.padY, box: Math.min(11, 11 * Math.max(fs, 0.8)), done: kind === "missed" ? false : (DONE || !!a.done), sub, subTop: lv.padY + inner };
     });
 
+    /* Zeilen mit Unterschrift. Jede Zelle bleibt möglichst zweizeilig, damit bis zu 30 Häuser auf eine Seite passen; k = Schriftgröße (1 = normal) */
+    const PER_PAGE = 30;
+    const makeSignRows = (list, k, kind) => list.map(a => {
+      const ku = a.kid && window.SPKunden ? window.SPKunden.get(a.kid) : null;
+      const ld = k >= 0.9 ? 1.26 : 1.14, pad = k >= 0.9 ? 4 : 0.9 + Math.max(0, k - 0.7) * 6, inW = i => cols[i].w - 2 * padX;
+      const put = (c, t, size, bold, color) => c.push({ size, ld, runs: [{ t, bold, color }] });
+      /* bis zu n Zeilen; passt es nicht, wird die Schrift dieser Zelle etwas kleiner */
+      const fit = (c, text, size, bold, w, n, color) => {
+        let sz = size, ls = wrap(text, sz, bold, w);
+        const bad = min => ls.length > n || ls.some(t => wid(t, bold, sz) > w) ? sz > min : false;
+        while (bad(size * 0.84)) { sz -= 0.2; ls = wrap(text, sz, bold, w); }
+        while (sz > 4.4 && ls.some(t => wid(t, bold, sz) > w)) { sz -= 0.2; ls = wrap(text, sz, bold, w); }
+        ls.forEach(t => put(c, t, sz, bold, color));
+      };
+      const cTime = [], cKd = [], cWho = [], cWork = [], cNote = [];
+      put(cTime, a.time, 9.6 * k, true); put(cTime, "bis " + endTime(a), 7.6 * k, false, "#6c757d");
+      const knr = String(a.knr || (ku && ku.nr) || "").trim();
+      if (knr) fit(cKd, knr, 8.8 * k, true, inW(2), 1); else put(cKd, "–", 8.4 * k, false, "#8a9199");
+      fit(cWho, (a.customer || "(ohne Namen)") + (attemptOf(a) > 1 ? ` · ${attemptLabel(attemptOf(a))}` : ""), 9.6 * k, true, inW(3), 1);
+      const addr = [[a.street, a.house].filter(Boolean).join(" "), [a.zip, a.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+      if (addr) fit(cWho, addr, 8.6 * k, false, inW(3), 1, "#4f5962");
+      const wt = worksText(a);
+      if (wt.length) fit(cWork, wt.join(", "), 8.6 * k, false, inW(4), 2); else put(cWork, "–", 8.6 * k, false, "#8a9199");
+      if (kind === "missed") {
+        const n = attemptOf(a), fu = followUpOf(a), w = cols[5].w + cols[6].w - 2 * padX;
+        fit(cNote, "nicht angetroffen (" + attemptLabel(n) + ")", 8.6 * k, true, w, 1, "#8a4b00");
+        fit(cNote, fu ? "neu angemeldet am " + shortDate(fu.date) : n >= 3 ? "letzte Anmeldung – keine weitere" : "noch nicht neu angemeldet", 8.2 * k, !fu, w, 1, fu ? undefined : "#a02f2f");
+      } else if (a.invoice === "bar") {
+        fit(cNote, a.amount > 0 ? "bar " + fmtEUR(a.amount) : "bar, Betrag fehlt", 8.8 * k, true, inW(5), 1, a.amount > 0 ? undefined : "#a02f2f");
+        if (a.receiptNo) fit(cNote, "Quitt. " + a.receiptNo, 7.8 * k, false, inW(5), 1, "#4f5962");
+      } else fit(cNote, a.invoice === "hinterlegt" ? "Rechnung hinterlegt" : a.invoice ? INV_LABEL[a.invoice] : "nicht angegeben", 8.6 * k, true, inW(5), 2, a.invoice ? undefined : "#a02f2f");
+
+      /* Unterschrift: bei wenig Terminen über dem Namen, sonst daneben */
+      const ok = kind !== "missed" && SG.valid(a.sign), above = k >= 0.9, cSign = [], w6 = inW(6), sw = above ? w6 : w6 * 0.45, nm = ok ? String(a.sign.name || "").trim() : "";
+      if (nm) fit(cSign, nm, 7.8 * k, false, above ? w6 : w6 * 0.55 - 4, above ? 1 : 2, "#22272d");
+      if (!ok && kind !== "missed") put(cSign, "–", 8.6 * k, false, "#8a9199");
+      const hOf = c => c.reduce((n, l) => n + lead(l), 0), sh = above ? 20 : 0;
+      const inner = Math.max(hOf(cTime), hOf(cKd), hOf(cWho), hOf(cWork), hOf(cNote), hOf(cSign) + (ok ? sh : 0));
+      const sub = a.bossNote ? wrap("Bemerkung: " + a.bossNote, 8.2 * k, false, CW - cols[0].w - 2 * padX).map(t => ({ size: 8.2 * k, ld, runs: [{ t, color: "#7a4600" }] })) : [];
+      const subH = hOf(sub);
+      return { cells: [[], cTime, cKd, cWho, cWork, cNote, cSign], rh: inner + (subH ? subH + 1 : 0) + 2 * pad, padY: pad, box: Math.min(11, 11 * Math.max(k, 0.8)), boxX: 5, done: kind !== "missed", sub, subTop: pad + inner - 1,
+        sig: ok ? { s: a.sign, w: sw, h: above ? sh - 1 : inner, above } : null, sigDx: ok && !above ? sw + 4 : 0, sigDy: ok && above ? sh : 0 };
+    });
+    const drawSign = r => {
+      if (!r.sig) return;
+      const x = ML + cols.slice(0, 6).reduce((n, c) => n + c.w, 0) + padX;
+      ops.push(SG.pdf(r.sig.s, x, y + r.padY, r.sig.w, r.sig.h, H).replace("1.05 w", r.sig.above ? "0.8 w" : "0.6 w"));
+    };
+
     const drawRow = r => {
-      const bx = r.box;
-      R(ML + 7, y + r.padY, bx, bx, { stroke: "#22272d", lw: 1 });
+      const bx = r.box, bX = ML + (r.boxX || 7);
+      drawSign(r);
+      R(bX, y + r.padY, bx, bx, { stroke: "#22272d", lw: 1 });
       if (r.done) {   // Häkchen im Kästchen
-        const x0 = ML + 7, y0 = y + r.padY;
+        const x0 = bX, y0 = y + r.padY;
         L(x0 + bx * 0.18, y0 + bx * 0.55, x0 + bx * 0.42, y0 + bx * 0.82, "#2e6f45", 1.6);
         L(x0 + bx * 0.42, y0 + bx * 0.82, x0 + bx * 0.9, y0 + bx * 0.12, "#2e6f45", 1.6);
       }
       let cx = ML;
       r.cells.forEach((c, i) => {
-        let yy = y + r.padY;
+        let yy = y + r.padY + (i === 6 ? r.sigDy : 0);
         c.forEach(l => {
           yy += lead(l);
-          let px = cx + padX;
+          let px = cx + padX + (i === 6 ? r.sigDx : 0);
           l.runs.forEach(run => {
             const sz = l.size * (run.scale || 1);
-            T(px, yy - l.size * 0.28, run.t, { size: sz, bold: run.bold, color: run.color });
+            T(px, yy - l.size * (l.ld ? 0.24 : 0.28), run.t, { size: sz, bold: run.bold, color: run.color });
             px += wid(run.t, run.bold, sz);
           });
         });
@@ -10804,60 +10870,83 @@
       const showCash = cnt.bar > 0 || exps.length > 0;
       const multiLast = days.length > 1 && di === days.length - 1 && (grandBar + grandBarMissing > 0 || grandExp > 0);
       const sumLines = 2 + (showCash ? 2 : 0) + exps.length + (exps.length ? 1 : 0) + (multiLast ? 1 : 0);
-      const SUM_H = DONE ? sumLines * 15 + 26 : 0;   // Platz für die Zusammenfassung unter der Liste
+      const many = SIGN && day.items.length + (day.missedItems || []).length > 20;   // viele Termine: Zusammenfassung enger
+      const LH = many ? 12.5 : 15, SUM_H = DONE ? sumLines * LH + (many ? 16 : 26) : 0;   // Platz für die Zusammenfassung unter der Liste
       let rowsMiss = [];
-      for (let fs = 1; fs >= 0.64; fs = Math.round((fs - 0.02) * 100) / 100) {
+      if (SIGN) {
+        /* bis 30 Häuser: immer eine Seite (die Schrift wird nur so klein wie nötig). Darüber: 30 je Seite, dann eine neue */
+        const all = day.items.length + (day.missedItems || []).length, hs = l => l.reduce((n, r) => n + r.rh, 0);
+        let okk = false;
+        for (let k = 1; k >= 0.6; k = Math.round((k - 0.01) * 100) / 100) {
+          rows = makeSignRows(day.items, k, "done");
+          rowsMiss = day.missedItems ? makeSignRows(day.missedItems, k, "missed") : [];
+          if (all <= PER_PAGE) { if (HDR_END + hs(rows) + (rowsMiss.length ? 26 + hs(rowsMiss) : 0) + SUM_H <= H - MB) { okk = true; break; } continue; }
+          const pgs = Math.ceil(all / PER_PAGE); let fits = k <= 0.66;
+          if (!fits) { fits = true; for (let g = 0; g < pgs; g++) {
+            const part = rows.concat(rowsMiss).slice(g * PER_PAGE, (g + 1) * PER_PAGE), miss = rowsMiss.length && rows.length >= g * PER_PAGE && rows.length < (g + 1) * PER_PAGE;
+            if (HDR_END + hs(part) + (miss ? 26 : 0) + (g === pgs - 1 ? SUM_H : 0) > H - MB) { fits = false; break; }
+          } }
+          if (fits) { okk = true; break; }
+        }
+        /* geht es ausnahmsweise nicht (z. B. lange Bemerkungen bei fast allen Kunden): lieber lesbar und mit zweiter Seite */
+        if (!okk) { rows = makeSignRows(day.items, 0.78, "done"); rowsMiss = day.missedItems ? makeSignRows(day.missedItems, 0.78, "missed") : []; }
+      } else for (let fs = 1; fs >= 0.64; fs = Math.round((fs - 0.02) * 100) / 100) {
         rows = makeRows(day.items, levelFor(fs), DONE ? "done" : "plan");
         rowsMiss = DONE && day.missedItems ? makeRows(day.missedItems, levelFor(fs), "missed") : [];
         const missH = rowsMiss.length ? 26 + rowsMiss.reduce((n, r) => n + r.rh, 0) : 0;
         if (HDR_END + rows.reduce((n, r) => n + r.rh, 0) + missH + SUM_H <= H - MB) break;
       }
       header(day, false);
+      let onPage = 0;
+      const full = r => {   // mit Unterschriften: höchstens 30 Häuser je Seite
+        if (y + r.rh <= H - MB && !(SIGN && onPage >= PER_PAGE)) { onPage++; return; }
+        endPage(); header(day, true); onPage = 1;
+      };
       rows.forEach(r => {
         // nur im Extremfall (mehr Termine als auf eine Seite passen) wird eine zweite Seite begonnen
-        if (y + r.rh > H - MB) { endPage(); header(day, true); }
+        full(r);
         drawRow(r);
       });
       if (rowsMiss.length) {
-        if (y + 40 > H - MB) { endPage(); header(day, true); }
+        if (y + 40 > H - MB || (SIGN && onPage >= PER_PAGE)) { endPage(); header(day, true); onPage = 0; }
         y += 12;
         T(ML, y + 8, "NICHT ANGETROFFEN – NEU ANMELDEN", { size: 8.5, bold: true, color: "#8a4b00" });
         y += 14;
         rowsMiss.forEach(r => {
-          if (y + r.rh > H - MB) { endPage(); header(day, true); }
+          full(r);
           drawRow(r);
         });
       }
       if (DONE) {
         if (y + SUM_H > H - MB) { endPage(); header(day, true); }
-        y += 12;
-        const boxH = sumLines * 15 + 14;
+        y += many ? 6 : 12;
+        const boxH = sumLines * LH + (many ? 9 : 14);
         R(ML, y, CW, boxH, { fill: "#f4f5f6" });
-        let ly = y + 15;
+        let ly = y + (many ? 12.5 : 15);
         T(ML + 10, ly, "Rechnung:  per Post " + cnt.post + "  ·  hinterlegt (Kunde überweist) " + cnt.hinterlegt + "  ·  per E-Mail " + cnt.mail + "  ·  bar " + cnt.bar + (cnt.none ? "  ·  nicht angegeben " + cnt.none : ""), { size: 8.8, bold: true });
-        ly += 15;
+        ly += LH;
         const open = (day.total || day.items.length) - day.items.length;
         T(ML + 10, ly, "Erledigt: " + day.items.length + " von " + (day.total || day.items.length) + " Terminen" + (open > 0 ? "   ·   noch offen: " + open + (day.missed ? " (davon nicht angetroffen: " + day.missed + ")" : "") : "   ·   alle Termine erledigt"), { size: 9, color: "#4f5962" });
         if (showCash) {
-          ly += 15;
+          ly += LH;
           T(ML + 10, ly, "Bar kassiert: " + fmtEUR(barSum) + (barMissing ? "   (bei " + barMissing + " Termin" + (barMissing > 1 ? "en" : "") + " fehlt der Betrag)" : ""), { size: 10.5, bold: true, color: "#2e6f45" });
         }
         exps.forEach(x => {
-          ly += 15;
+          ly += LH;
           T(ML + 10, ly, "– Ausgabe aus der Kasse: " + x.text + "  −" + fmtEUR(x.amount), { size: 9.2 });
         });
         if (exps.length) {
-          ly += 15;
+          ly += LH;
           const net = Math.round((barSum - expSum) * 100) / 100;
           T(ML + 10, ly, "Tagessaldo (kassiert − Ausgaben): " + signEUR(net) + (net < 0 ? "  – aus der Kasse bezahlt" : ""), { size: 9.6, bold: true, color: "#4f5962" });
         }
         if (showCash) {
-          ly += 15;
+          ly += LH;
           const kasse = cashUntil(day.date);
           T(ML + 10, ly, kasse >= 0 ? "In der Kasse nach diesem Tag (abzuliefern): " + fmtEUR(kasse) : "Kasse im Minus – vom Chef zu erstatten: " + fmtEUR(-kasse), { size: 10.5, bold: true, color: kasse >= 0 ? "#2e6f45" : "#a02f2f" });
         }
         if (multiLast) {
-          ly += 15;
+          ly += LH;
           const gnet = Math.round((grandBar - grandExp) * 100) / 100;
           T(ML + 10, ly, "Zeitraum gesamt (" + days.length + " Tage): bar kassiert " + fmtEUR(grandBar) + (grandExp ? "  −  Ausgaben " + fmtEUR(grandExp) + "  =  " + signEUR(gnet) : "") + (grandBarMissing ? "   (Betrag fehlt bei " + grandBarMissing + ")" : ""), { size: 10, bold: true, color: "#2e6f45" });
         }
