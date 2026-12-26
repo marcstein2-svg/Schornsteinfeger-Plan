@@ -8445,11 +8445,12 @@
   /* ===== Zusammengehörige Häuser (Kunden-Gruppe): am selben Tag, eine gemeinsame Anmeldung ===== */
   const grpOf = a => { const k = a && a.kid && window.SPKunden ? window.SPKunden.get(a.kid) : null; return k && k.group ? String(k.group).trim().toLowerCase() : ""; };
   /* Alle Termine, die zusammen angemeldet werden: gleicher Tag, gleiche Gruppe, gleiche Anmeldung (1./2./3.); sonst nur der Termin selbst */
+  let mateList = null;   // gerade für einen Kollegen gedruckte Termine (stehen nicht im eigenen Kalender)
   function slipUnit(a) {
     const g = a && !a.missed ? grpOf(a) : "";
     if (!g) return [a];
     const att = attemptOf(a);
-    const u = appointments().filter(x => !x.missed && x.date === a.date && grpOf(x) === g && attemptOf(x) === att).sort((x, y) => x.time.localeCompare(y.time) || String(x.id).localeCompare(String(y.id)));
+    const u = (mateList && mateList.includes(a) ? mateList : appointments()).filter(x => !x.missed && x.date === a.date && grpOf(x) === g && attemptOf(x) === att).sort((x, y) => x.time.localeCompare(y.time) || String(x.id).localeCompare(String(y.id)));
     return u.some(x => x.id === a.id) ? u : [a];
   }
   const slipLead = a => slipUnit(a)[0];
@@ -8572,7 +8573,7 @@
     if (!who) moduleState.aptFor = "";
     box.hidden = !ms.length;
     if (fetchNow && !who && teamOn() && !moduleState.editingId) window.SPTeam.fetch().then(ok => { if (ok && !moduleState.aptFor && !moduleState.editingId && !$("spAppointmentModal").hidden) { updateAptFor(); updateTeamHint(); } });   // still im Hintergrund
-    $("spPrintFromApt").hidden = !!who;
+    $("spPrintFromApt").textContent = who ? "🖨 Speichern & hier drucken" : "🖨 Speichern & drucken";
     $("spPoolFromApt").textContent = who ? `🗂 In den Druckpool von ${who.name}` : "🗂 Speichern & in Druckpool";
     $("spSaveAppointment").textContent = who ? `💾 Für ${who.name} speichern` : "💾 Nur speichern";
     if (box.hidden) return;
@@ -8583,6 +8584,7 @@
       h += `<div class="tm-for-i"><small>${moduleState.aptForState === "run" ? "🔄 Hole den neuesten Stand …" : moduleState.aptForState === "off" ? `⚠ Sammelstelle nicht erreichbar. Letzter bekannter Stand von ${esc(who.name)}: ${esc(who.when)}` : `✓ Abgeglichen. Letzte Änderung von ${esc(who.name)}: ${esc(who.when)}`}</small>` +
         (day ? `<div>${list.length ? list.map(x => `<span class="${clash === x ? "bad" : ""}"><b>${esc(x.time)}</b> ${esc(x.customer)}</span>`).join("") : `<em>Am ${esc(shortDate(day))} hat ${esc(who.name)} noch keinen Termin.</em>`}</div>` : "") +
         (clash ? `<p>Um ${esc(t)} Uhr ist ${esc(who.name)} schon bei ${esc(clash.customer)}.</p>` : "") +
+        `<small class="tm-card">${who.phone ? `🖨 Auf dem Zettel steht: ${esc(who.fullName)}, Tel. ${esc(who.phone)}` : `🖨 Für den Zettel fehlt noch die Telefonnummer von ${esc(who.name)}.`}</small>` +
         (free && free !== t && (clash || list.length) ? `<button type="button" class="btn btn-light" data-free="${free}">🕒 Freie Zeit nehmen: ${free} Uhr</button>` : "") + `</div>`;
     }
     box.innerHTML = h;
@@ -8591,16 +8593,30 @@
       window.SPTeam.fetch().then(ok => { moduleState.aptForState = ok ? "ok" : "off"; if (moduleState.aptFor === id && !$("spAppointmentModal").hidden) { updateAptFor(); updateTeamHint(); } });
     }
   }
+  /* Anmeldezettel für einen Kollegen hier drucken – mit seinem Namen und seiner Nummer. Merkt am Termin, dass der Zettel gedruckt ist. */
+  function printForMate(list, m) {
+    mateList = list;
+    try {
+      const paper = leadsOf(list.filter(a => !isRemote(a)));
+      if (paper.length) printProposals(paper, true, paper.length === 1 ? "Terminvorschlag_" + paper[0].date + ".pdf" : "Anmeldezettel_" + m.name.replace(/[^A-Za-z0-9ÄÖÜäöüß-]/g, "") + ".pdf", [], m);
+      list.forEach(a => { if (!isRemote(a)) a.slip = { date: a.date, win: timeWindow(a.time), n: slipUnit(a).length, nf: isNoFuel(a) ? 1 : 0 }; });
+      return paper.length;
+    } finally { mateList = null; }
+  }
+  const matePhoneMissing = m => `Von ${m.name} ist noch keine Telefonnummer da.\n\n${m.name} trägt sie in der App unter „Meine Angaben“ ein und gleicht einmal ab. Bis dahin kannst du den Termin speichern, den Zettel druckt dann ${m.name} selbst.`;
   /* Termin (samt Häusern der Gruppe) geht direkt in den Kalender des Kollegen */
-  function saveForMate(item, pool) {
+  function saveForMate(item, pool, print) {
     const id = moduleState.aptFor, m = window.SPTeam.mates().find(x => x.id === id);
+    if (print && !m.phone && !isRemote(item)) return alert(matePhoneMissing(m));
     const clash = overlapWith(item.date, item.time, item.duration, null, clampTravel(item.travelBefore), clampTravel(item.travelAfter), mateAptsOn(id, item.date));
     if (clash && !confirm(`${m.name} ist um ${clash.time} Uhr schon bei ${clash.customer}. Trotzdem speichern?`)) return;
     closeModal();
     offerGroupSiblings(item, sibs => {
       const ids = new Set(sibs.map(x => x.id));
       if (sibs.length) persist({ appointments: appointments().filter(x => !ids.has(x.id)) });
-      window.SPTeam.give([item, ...sibs], id, { pool });
+      const all = [item, ...sibs];
+      if (print) { if (printForMate(all, m)) pool = false; }
+      window.SPTeam.give(all, id, { pool });
       moduleState.date = fromIso(item.date); moduleState.teamOpen = true; render();
       showNotice(`👥 Termin für ${m.name}: ${window.SPTeam.when(item)} – wird übertragen …`);
       window.SPTeam.push().then(ok => showNotice(ok ? `👥 Termin für ${m.name}: ${window.SPTeam.when(item)}. Er steht im Kalender, sobald ${m.name} die App im WLAN öffnet.` : `👥 Termin für ${m.name} ist gemerkt und geht raus, sobald die Sammelstelle erreichbar ist.`));
@@ -9434,7 +9450,10 @@
     });
     const who = teamOn() ? $("spAutoWho").value : "";
     if (who) {                                                                          // für einen Kollegen geplant: geht mit dem nächsten Abgleich raus
-      window.SPTeam.give(items, who, { pool: $("spAutoPool").checked });
+      const m = window.SPTeam.mates().find(x => x.id === who);
+      let pool = $("spAutoPool").checked;
+      if (pool && m.phone && items.some(a => !isRemote(a)) && confirm(`Anmeldezettel gleich hier drucken – mit Name und Nummer von ${m.name} (${m.fullName}, ${m.phone})?\n\nBei „Abbrechen“ kommen sie in den Druckpool von ${m.name}.`)) { if (printForMate(items, m)) pool = false; }
+      window.SPTeam.give(items, who, { pool });
       moduleState.date = fromIso(items[0].date); moduleState.view = "week"; closeAutoModal(); render();
       window.SPTeam.push();
       alert(`${items.length} ${items.length === 1 ? "Termin geht" : "Termine gehen"} mit dem nächsten Abgleich an ${window.SPTeam.mates().find(m => m.id === who).name}.`);
@@ -11769,7 +11788,7 @@
       if (w.wishFrom && w.wishTo && toMin(w.wishFrom) >= toMin(w.wishTo)) return alert("Bei der Wunschzeit muss „Frühestens ab“ vor „Spätestens fertig bis“ liegen.");
       if (!aptWishOk(w, time, Number($("spAptDuration").value) || 15) && !confirm(`Der Kunde möchte ${aptWishText(w)}, der Termin liegt um ${time} Uhr. Trotzdem speichern?`)) return; }
     const item={ id:moduleState.editingId || uuid(), date,time, customer:$("spAptCustomer").value.trim(), street:$("spAptStreet").value.trim(), house:$("spAptHouse").value.trim(), zip:$("spAptZip").value.trim(), city:$("spAptCity").value.trim(), duration:Number($("spAptDuration").value)||15, notes:$("spAptNotes").value.trim(), payDirect: $("spAptPay").checked ? true : undefined, payAmount: $("spAptPay").checked && parseAmount($("spAptPayAmount").value) > 0 ? parseAmount($("spAptPayAmount").value) : undefined, hint:$("spAptHint").value.trim(), bossNote:$("spAptBossNote").value.trim(), travelBefore:clampTravel($("spAptTravelB").value), travelAfter:clampTravel($("spAptTravelA").value), wishFrom:$("spAptWishFrom").value || "", wishTo:$("spAptWishTo").value || "", works:selectedWorks(), workOther:$("spWorkOtherText").value.trim(), noFuel: ($("spWorkMessung").checked || $("spWorkFeststoff").checked) && $("spAptNoFuel").checked ? true : undefined, kid:moduleState.aptCustomer?.id||"", knr:moduleState.aptCustomer?.nr||"", ...(moduleState.pendingRetry && !moduleState.editingId ? { attempt: moduleState.pendingRetry.attempt, prevId: moduleState.pendingRetry.prevId } : {}), updatedAt:new Date().toISOString() };
-    if (moduleState.aptFor && !moduleState.editingId) return saveForMate(item, !!(opts && opts.pool) || (poolAutoOn() && !(opts && opts.plain)));
+    if (moduleState.aptFor && !moduleState.editingId) return saveForMate(item, !!(opts && opts.pool) || (poolAutoOn() && !doPrint && !(opts && opts.plain)), doPrint);
     const list=appointments(); const idx=list.findIndex(x=>x.id===item.id); if(idx>=0) list[idx]={ ...list[idx], ...item }; else list.push(item);
     persist({appointments:list}); moduleState.selectedId=item.id; moduleState.date=fromIso(date); closeModal(); render();
     const wasNew = !moduleState.editingIdBeforeSave;
@@ -12471,13 +12490,13 @@
     return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   }
 
-  function printProposals(list, twoUp, fname, sweeps) {
+  function printProposals(list, twoUp, fname, sweeps, mate) {
     sweeps = sweeps || [];
     if (!list.length && !sweeps.length) return;
     cleanupPrint();
     list = leadsOf(list);   // zusammengehörige Häuser: ein Zettel für die ganze Gruppe
-    const items = list.map(a => proposalData(a, settings())).concat(sweeps);   // Kehr-Zettel stehen hinter den Anmeldezetteln
-    if (list.length) setTimeout(() => markSlipPrinted(list), 400);   // gedruckten Stand merken (für den Abgleich Kalender ↔ Zettel)
+    const items = list.map(a => proposalData(a, mate ? { ...settings(), employeeName: mate.fullName, phone: mate.phone } : settings())).concat(sweeps);   // Kehr-Zettel stehen hinter den Anmeldezetteln
+    if (list.length && !mate) setTimeout(() => markSlipPrinted(list), 400);   // gedruckten Stand merken (für den Abgleich Kalender ↔ Zettel)
     if (sweeps.length) setTimeout(() => markSweepsPrinted(sweeps), 700);
 
     // iPhone/iPad (Home-Bildschirm-App: window.print() gesperrt; Safari: Seitengröße unzuverlässig)

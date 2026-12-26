@@ -135,6 +135,8 @@
     else { r.n = a.customer || ""; r.a = [a.street || "", a.house || "", a.zip || "", a.city || ""]; if (a.knr) r.nr = a.knr; }
     return r;
   }
+  /* Name und Nummer für den Anmeldezettel, wenn ein Kollege Termine für mich ausmacht und druckt */
+  function clean1(v) { v = String(v || "").replace(/\s+/g, " ").trim(); return /^\[.*\]$/.test(v) ? "" : v.slice(0, 80); }
   function snapshot() {
     scan();
     var now = Date.now(), from = new Date(); from.setDate(from.getDate() - DAYS_BACK); from = iso(from);
@@ -150,7 +152,8 @@
     });
     Object.keys(flat).forEach(function (k) { rl[k] = [(T.rl[k] || [0, 0])[1], flat[k]]; });
     Object.keys(T.members).forEach(function (id) { members[id] = T.members[id]; });
-    members[T.me.id] = { name: T.me.name, ts: now, got: T.got, apts: mine.filter(function (a) { return a.date >= from; }).map(function (a) { return compact(a, have); }) };
+    var st = read(V8, {}).appointmentSettings || {};
+    members[T.me.id] = { name: T.me.name, ts: now, got: T.got, card: { n: clean1(st.employeeName), p: clean1(st.phone) }, apts: mine.filter(function (a) { return a.date >= from; }).map(function (a) { return compact(a, have); }) };
     return { v: 1, from: T.me.id, name: T.me.name, at: now, members: members, kd: kd, kdel: T.kdel, al: T.al, rl: rl, rldel: T.rldel, gives: T.gives, hub: T.hub && T.hub.at ? { hosts: T.hub.hosts, name: T.hub.name, port: T.hub.port, at: T.hub.at } : undefined };
   }
 
@@ -292,7 +295,7 @@
       if (id === T.me.id) return;
       var m = B.members[id], old = T.members[id];
       if (!m || (old && old.ts >= m.ts)) return;
-      T.members[id] = { name: String(m.name || "Kollege").slice(0, 40), ts: m.ts, got: Array.isArray(m.got) ? m.got : [], apts: Array.isArray(m.apts) ? m.apts : [], left: !!m.left };
+      T.members[id] = { name: String(m.name || "Kollege").slice(0, 40), ts: m.ts, got: Array.isArray(m.got) ? m.got : [], apts: Array.isArray(m.apts) ? m.apts : [], card: m.card ? { n: clean1(m.card.n), p: clean1(m.card.p) } : null, left: !!m.left };
       if (!m.left) res.von.push(T.members[id].name);
     });
 
@@ -392,7 +395,7 @@
   }
   function apts() { return T ? build().all : []; }
   function openFor(kid) { var t = iso(new Date()); return T && kid ? (build().byKid[kid] || []).filter(function (a) { return !a.done && !a.missed && a.date >= t; }).sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; })[0] || null : null; }
-  function mates() { return T ? Object.keys(T.members).filter(function (id) { return !T.members[id].left; }).map(function (id) { return { id: id, name: T.members[id].name, ts: T.members[id].ts, when: whenText(T.members[id].ts), color: color(id) }; }).sort(function (a, b) { return a.name.localeCompare(b.name); }) : []; }
+  function mates() { return T ? Object.keys(T.members).filter(function (id) { return !T.members[id].left; }).map(function (id) { var c = T.members[id].card || {}; return { id: id, name: T.members[id].name, fullName: c.n || T.members[id].name, phone: c.p || "", ts: T.members[id].ts, when: whenText(T.members[id].ts), color: color(id) }; }).sort(function (a, b) { return a.name.localeCompare(b.name); }) : []; }
   function dt(a) { var p = a.date.split("-"), d = new Date(p[0], p[1] - 1, p[2]); return ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][d.getDay()] + " " + p[2] + "." + p[1] + "., " + a.time + " Uhr"; }
 
   /* Zeile über dem eigenen Tag: „👥 Lisa 6 · Tom 4“, aufklappbar */
@@ -421,7 +424,7 @@
   /* ============================================================
      TERMIN ÜBERGEBEN
      ============================================================ */
-  var KEEP = ["date", "time", "duration", "customer", "street", "house", "zip", "city", "works", "workOther", "notes", "hint", "bossNote", "travelBefore", "travelAfter", "wishFrom", "wishTo", "noFuel", "payDirect", "payAmount", "attempt", "created"];
+  var KEEP = ["date", "time", "duration", "customer", "street", "house", "zip", "city", "works", "workOther", "notes", "hint", "bossNote", "travelBefore", "travelAfter", "wishFrom", "wishTo", "noFuel", "payDirect", "payAmount", "attempt", "slip", "created"];
   function give(list, to, opt) {
     var m = T && T.members[to]; if (!m || !list.length) return 0;
     var have = {}, now = Date.now(); customers().forEach(function (k) { have[k.id] = 1; });
@@ -874,7 +877,7 @@
     ".tm-qr svg{display:block;width:min(300px,72vw);height:auto;margin:4px auto 6px;border:1px solid #e3e7ea;border-radius:14px}.tm-scan{display:flex;width:100%;justify-content:center;min-height:52px;margin:14px 0 12px}.tm-cam video{display:block;width:100%;max-height:52vh;object-fit:cover;border-radius:14px;background:#22272d}.tm-shot{display:flex;justify-content:center;position:relative;margin-top:12px;cursor:pointer}.tm-shot input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}" +
     ".tm-new{margin-top:6px;border:1px dashed #c5ccd2;background:none;border-radius:10px;padding:9px 12px;width:100%;font:inherit;font-size:.86rem;font-weight:700;color:#495057;cursor:pointer}" +
     ".tm-for{margin:0 0 12px}.tm-for[hidden]{display:none}.tm-for-b{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tm-for-b>span{font-weight:700;font-size:.86rem;margin-right:4px}.tm-for-b button{border:1px solid #d5dbe0;background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;font-size:.9rem;color:inherit;cursor:pointer}.tm-for-b button.on{background:#22272d;border-color:#22272d;color:#fff}.tm-for-b i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}" +
-    ".tm-for-i{margin-top:9px;padding:11px 13px;border-radius:12px;background:#f3f5f7;font-size:.86rem}.tm-for-i small{display:block;color:#6c757d;font-weight:600;margin-bottom:5px}.tm-for-i>div{display:flex;flex-wrap:wrap;gap:4px 14px}.tm-for-i b{font-variant-numeric:tabular-nums}.tm-for-i .bad{color:#a02f2f}.tm-for-i em{font-style:normal;color:#495057}.tm-for-i p{margin:7px 0 0;font-weight:700;color:#a02f2f}.tm-for-i .btn{margin-top:9px;padding:9px 13px;font-size:.86rem}" +
+    ".tm-for-i{margin-top:9px;padding:11px 13px;border-radius:12px;background:#f3f5f7;font-size:.86rem}.tm-for-i small{display:block;color:#6c757d;font-weight:600;margin-bottom:5px}.tm-for-i>div{display:flex;flex-wrap:wrap;gap:4px 14px}.tm-for-i b{font-variant-numeric:tabular-nums}.tm-for-i .tm-card{margin:8px 0 0;color:#495057}.tm-for-i .bad{color:#a02f2f}.tm-for-i em{font-style:normal;color:#495057}.tm-for-i p{margin:7px 0 0;font-weight:700;color:#a02f2f}.tm-for-i .btn{margin-top:9px;padding:9px 13px;font-size:.86rem}" +
     ".tm-note{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff4e0;color:#7a4600;font-size:.88rem;line-height:1.45}.tm-res{margin:0;padding-left:20px;line-height:1.7}" +
     ".tm-pick{display:grid;gap:8px}.tm-pick .btn{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:54px;font-size:1rem}" +
     ".tm-day{margin:0 0 8px;border:1px solid var(--border,#dfe3e6);border-radius:10px;background:#fff}.tm-day summary{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:9px 12px;cursor:pointer;font-size:.88rem;font-weight:700;list-style:none}.tm-day summary::-webkit-details-marker{display:none}.tm-day summary::after{content:'▾';margin-left:auto;color:#8a9097}.tm-day[open] summary::after{content:'▴'}.tm-day summary i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}" +
