@@ -143,11 +143,20 @@
     .sun { display: none; }
 
     /* ---------- Bewegung (nur mit Klasse .mo, also nie bei „Bewegung reduzieren“) ---------- */
-    .brush { display: none; }
-    .mo .brush { display: block; position: fixed; z-index: 5; right: 16px; top: 0; width: 30px; height: 100%; color: var(--gold); pointer-events: none; }
-    .mo .brush i { position: absolute; left: 14px; top: 0; width: 2px; height: 100%; background: currentColor; transform-origin: 50% 0; transform: scaleY(0); }
-    .mo .brush svg { position: absolute; left: 0; top: -15px; width: 30px; height: 30px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; fill: none; }
-    .legal-open .brush { display: none; }
+    .leine, .kopf { display: none; }
+    .mo { --lx: 29px; --lw: 51px; }
+    .mo .leine { display: block; position: fixed; z-index: 5; left: 0; top: 0; width: calc(var(--lx) * 2); height: 100%; overflow: hidden; pointer-events: none; }
+    .mo .leine .zug { position: absolute; left: 0; top: 0; width: 100%; will-change: transform; }
+    .mo .leine .seil { position: absolute; left: calc(50% - 1.5px); bottom: 100%; width: 3px; height: 130vh; border-radius: 2px; background: repeating-linear-gradient(155deg, #E9C77F 0 2px, #A67C2E 2px 4px); }
+    .mo .leine svg { position: absolute; left: calc(50% - var(--lw) / 2); top: -2px; width: var(--lw); height: auto; overflow: visible; transform-origin: 50% 0; }
+    .mo .kopf { display: block; position: absolute; left: 0; bottom: 0; width: calc(var(--lx) * 2); height: 280px; pointer-events: none; }
+    .mo .kopf svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    .mo .kopf.vorn { z-index: 6; }
+    .mo .kopf .russ { position: absolute; left: 50%; top: 6px; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: #5E5A52; opacity: 0; }
+    .mo .kopf.puff .russ { animation: puff 1.5s ease-out both; animation-delay: var(--p); }
+    @keyframes puff { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: .5; } 100% { opacity: 0; transform: translate(var(--x), -58px) scale(2.3); } }
+    .site { position: relative; }
+    .legal-open .leine { display: none; }
 
     .mo h1 .ln { display: block; overflow: hidden; padding: .04em 0 .16em; margin-bottom: -.2em; }
     .mo h1 .ln > * { display: block; animation: rise .9s cubic-bezier(.2,.8,.2,1) both; }
@@ -223,11 +232,8 @@
     .legal .legalhead { display: flex; align-items: center; gap: 12px; padding: 18px 0 4px; font-weight: 800; text-decoration: none; }
     .legal .legalhead img { width: 36px; height: 36px; border-radius: 9px; }
 
-    @media (max-width: 1220px) {
-      .mo .brush { right: auto; left: 2px; width: 16px; }
-      .mo .brush i { left: 7px; width: 1.5px; }
-      .mo .brush svg { width: 16px; height: 16px; top: -8px; stroke-width: 2.4; }
-    }
+    /* Platz am linken Rand, damit die Kehrleine nie über dem Text hängt */
+    @media (max-width: 1260px) { .mo .site .wrap { width: min(1120px, 100% - 84px); margin-left: 60px; margin-right: 24px; } }
     @media (max-width: 900px) {
       .hero-grid { grid-template-columns: 1fr; }
       .hero .phone { display: none; }
@@ -248,8 +254,13 @@
       .fgrid { grid-template-columns: 1fr; gap: 12px; }
       .f { display: flex; gap: 14px; align-items: flex-start; padding: 16px; }
       .f .ic { margin: 0; width: 42px; height: 42px; font-size: 20px; flex: none; }
-      .btn { font-size: .9rem; }
+      .btn { font-size: .88rem; padding: 12px 15px; }
       .top-link .long { display: none; }
+      .mo { --lx: 19px; --lw: 36px; }
+      .mo .site .wrap { width: calc(100% - 56px); margin-left: 40px; margin-right: 16px; }
+      .mo .kopf { height: 220px; }
+      .mo footer .wrap { padding-left: 10px; }
+      .scard { padding: 26px 20px; }
       .day .grid, .mo.story .day .grid { grid-template-columns: 1fr; gap: 0; }
       .mo.story .stage { align-items: flex-start; padding-top: clamp(28px, 6vh, 56px); }
       .mo.story .day h2 { margin-bottom: 14px; font-size: 1.15rem; color: var(--mute); }
@@ -281,7 +292,17 @@
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
 </svg>
 
-<div class="brush" aria-hidden="true"><i></i><svg viewBox="0 0 30 30"><path d="M18.0 15.0L28.0 15.0"/><path d="M17.8 16.1L27.0 20.0"/><path d="M17.1 17.1L24.2 24.2"/><path d="M16.1 17.8L20.0 27.0"/><path d="M15.0 18.0L15.0 28.0"/><path d="M13.9 17.8L10.0 27.0"/><path d="M12.9 17.1L5.8 24.2"/><path d="M12.2 16.1L3.0 20.0"/><path d="M12.0 15.0L2.0 15.0"/><path d="M12.2 13.9L3.0 10.0"/><path d="M12.9 12.9L5.8 5.8"/><path d="M13.9 12.2L10.0 3.0"/><path d="M15.0 12.0L15.0 2.0"/><path d="M16.1 12.2L20.0 3.0"/><path d="M17.1 12.9L24.2 5.8"/><path d="M17.8 13.9L27.0 10.0"/><circle cx="15" cy="15" r="3" fill="currentColor"/></svg></div>
+<div class="leine" aria-hidden="true"><div class="zug"><div class="seil"></div><svg viewBox="0 0 64 167">
+      <defs><radialGradient id="kugel" cx=".66" cy=".28" r=".85"><stop offset="0" stop-color="#8E969E"/><stop offset=".3" stop-color="#3C4248"/><stop offset="1" stop-color="#0F1214"/></radialGradient></defs>
+      <path d="M32 1.5c-5 0-6.5 3-6 7l1.6 13c.4 3 2 4.5 4.400 4.5s4-1.5 4.400-4.5l1.6-13c.5-4-1-7-6-7z" fill="none" stroke="#B9C0C6" stroke-width="2.6"/>
+      <rect x="27" y="26" width="10" height="7" rx="1.5" fill="#7C6A46" stroke="#D9B566" stroke-width=".8"/>
+      <g fill="none" stroke="#8C949B" stroke-width="2.5" stroke-linecap="round"><rect x="28.4" y="33.0" width="7.2" height="12" rx="3.6"/><path d="M32 42.0v10.8" stroke-width="3.4"/><rect x="28.4" y="49.8" width="7.2" height="12" rx="3.6"/><path d="M32 58.8v10.8" stroke-width="3.4"/><rect x="28.4" y="66.6" width="7.2" height="12" rx="3.6"/><path d="M32 75.6v10.8" stroke-width="3.4"/><rect x="28.4" y="83.4" width="7.2" height="12" rx="3.6"/><path d="M32 92.4v10.8" stroke-width="3.4"/><rect x="28.4" y="100.2" width="7.2" height="12" rx="3.6"/></g>
+      <path d="M32 120.1v13" stroke="#8C949B" stroke-width="7" stroke-linecap="round"/>
+      <g transform="translate(32 120.1) scale(1 .27)"><g class="stern" stroke="#78818A" stroke-width="2.3"><path d="M9.0 0.0L27.9 2.0"/><path d="M8.9 1.4L29.2 6.8"/><path d="M8.6 2.8L26.0 10.5"/><path d="M8.0 4.1L25.7 15.5"/><path d="M7.3 5.3L21.4 18.0"/><path d="M6.4 6.4L19.7 22.6"/><path d="M5.3 7.3L14.8 23.7"/><path d="M4.1 8.0L11.7 27.6"/><path d="M2.8 8.6L6.8 27.2"/><path d="M1.4 8.9L2.6 29.9"/><path d="M0.0 9.0L-2.0 27.9"/><path d="M-1.4 8.9L-6.8 29.2"/><path d="M-2.8 8.6L-10.5 26.0"/><path d="M-4.1 8.0L-15.5 25.7"/><path d="M-5.3 7.3L-18.0 21.4"/><path d="M-6.4 6.4L-22.6 19.7"/><path d="M-7.3 5.3L-23.7 14.8"/><path d="M-8.0 4.1L-27.6 11.7"/><path d="M-8.6 2.8L-27.2 6.8"/><path d="M-8.9 1.4L-29.9 2.6"/><path d="M-9.0 0.0L-27.9 -2.0"/><path d="M-8.9 -1.4L-29.2 -6.8"/><path d="M-8.6 -2.8L-26.0 -10.5"/><path d="M-8.0 -4.1L-25.7 -15.5"/><path d="M-7.3 -5.3L-21.4 -18.0"/><path d="M-6.4 -6.4L-19.7 -22.6"/><path d="M-5.3 -7.3L-14.8 -23.7"/><path d="M-4.1 -8.0L-11.7 -27.6"/><path d="M-2.8 -8.6L-6.8 -27.2"/><path d="M-1.4 -8.9L-2.6 -29.9"/><path d="M-0.0 -9.0L2.0 -27.9"/><path d="M1.4 -8.9L6.8 -29.2"/><path d="M2.8 -8.6L10.5 -26.0"/><path d="M4.1 -8.0L15.5 -25.7"/><path d="M5.3 -7.3L18.0 -21.4"/><path d="M6.4 -6.4L22.6 -19.7"/><path d="M7.3 -5.3L23.7 -14.8"/><path d="M8.0 -4.1L27.6 -11.7"/><path d="M8.6 -2.8L27.2 -6.8"/><path d="M8.9 -1.4L29.9 -2.6"/><circle r="10" fill="#E4E7EA" stroke="none"/><path d="M-10 0A10 10 0 0 0 10 0" fill="#C8483C" stroke="none"/></g></g>
+      <path d="M25 110.1h14l1.5 7h-17z" fill="#C79A42" stroke="#6E5320" stroke-width=".8"/>
+      <rect x="28.5" y="127.1" width="7" height="13" rx="3.5" fill="none" stroke="#8C949B" stroke-width="2.6"/>
+      <circle cx="32" cy="150.1" r="14.5" fill="url(#kugel)" stroke="#E9C77F" stroke-opacity=".55" stroke-width="1"/>
+    </svg></div></div>
 
 <div class="site">
   <header class="hero">
@@ -405,6 +426,8 @@
       </nav>
     </div>
   </footer>
+  <div class="kopf" aria-hidden="true"><svg viewBox="0 0 58 336" preserveAspectRatio="xMidYMin slice"><ellipse cx="29" cy="9" rx="26" ry="7" fill="#0D0F11" stroke="#C79A42" stroke-width="2"/></svg></div>
+  <div class="kopf vorn" aria-hidden="true"><i class="russ" style="--x:-7px;--p:0s"></i><i class="russ" style="--x:8px;--p:.12s"></i><i class="russ" style="--x:1px;--p:.26s"></i><svg viewBox="0 0 58 336" preserveAspectRatio="xMidYMin slice"><path d="M7 26h44v330h-44z" fill="#1D2227" stroke="#C79A42" stroke-width="2"/><g fill="none" stroke="#E9C77F" stroke-opacity=".22" stroke-width="1.3"><path d="M7 38h44M29 38v22"/><path d="M7 60h44M18 60v22M40 60v22"/><path d="M7 82h44M29 82v22"/><path d="M7 104h44M18 104v22M40 104v22"/><path d="M7 126h44M29 126v22"/><path d="M7 148h44M18 148v22M40 148v22"/><path d="M7 170h44M29 170v22"/><path d="M7 192h44M18 192v22M40 192v22"/><path d="M7 214h44M29 214v22"/><path d="M7 236h44M18 236v22M40 236v22"/><path d="M7 258h44M29 258v22"/><path d="M7 280h44M18 280v22M40 280v22"/><path d="M7 302h44M29 302v22"/><path d="M7 324h44M18 324v22M40 324v22"/></g><path d="M3 9A26 7 0 0 0 55 9V25A26 5 0 0 1 3 25z" fill="#262C32" stroke="#C79A42" stroke-width="2" stroke-linejoin="round"/></svg></div>
 </div>
 
 <section class="legal" id="impressum">
@@ -1151,23 +1174,21 @@
   })();
 </script>
 <script>
-  /* Bewegung beim Scrollen: Dächer, Fensterlichter, Foto, Arbeitstag, Kehrbesen.
+  /* Bewegung beim Scrollen: Dächer, Fensterlichter, Foto, Arbeitstag, Kehrleine.
      Ohne JavaScript oder bei „Bewegung reduzieren“ bleibt die Seite ganz ruhig. */
   (function () {
     var root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
     if (!("IntersectionObserver" in window) || calm.matches) return;
     var $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
     var hero = $(".hero"), near = $(".roof.near"), far = $(".roof.far"), wins = $$(".roof .win"), foto = $(".hpic img"), hp = $(".hero .phone");
-    var rope = $(".brush i"), brush = $(".brush svg"), day = $(".day"), sun = $(".sun"), steps = $$(".step"), shots = $$(".day .scr img");
+    var leine = $(".leine"), zug = $(".zug"), geraet = $(".leine svg"), stern = $(".stern"), kopf = $(".kopf.vorn"), day = $(".day"), sun = $(".sun"), steps = $$(".step"), shots = $$(".day .scr img");
     var cl = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; }, tick = false, now = -1;
     root.classList.add("mo");
 
     function draw() {
       tick = false;
       if (root.classList.contains("legal-open")) return;
-      var y = window.scrollY, vh = window.innerHeight, max = root.scrollHeight - vh, p = max > 0 ? cl(y / max) : 0;
-      rope.style.transform = "scaleY(" + p + ")";
-      brush.style.transform = "translateY(" + p * (vh - 14) + "px) rotate(" + p * 540 + "deg)";
+      var y = window.scrollY, vh = window.innerHeight;
 
       var b = hero.getBoundingClientRect().bottom;
       if (b > -80) {
@@ -1191,7 +1212,35 @@
         }
       }
     }
-    function ask() { if (!tick) { tick = true; requestAnimationFrame(draw); } }
+    /* Kehrleine: folgt dem Scrollen mit etwas Trägheit, pendelt nach und
+       verschwindet am Seitenende im Schornsteinkopf. */
+    var L = { y: null, a: 0, v: 0, dreh: 0, alt: 0, zeit: 0, an: false, drin: false };
+    function lower(ms) {
+      L.an = false;
+      if (root.classList.contains("legal-open")) { L.zeit = 0; return; }
+      var y = window.scrollY, vh = window.innerHeight, rest = Math.max(0, root.scrollHeight - vh - y), weg = root.scrollHeight - vh;
+      var len = geraet.getBoundingClientRect().height || 90, ende = kopf.offsetHeight + 60, rand = kopf.offsetWidth * .16;
+      var auf = kopf.getBoundingClientRect().top + rand, start = 14, mitte = Math.max(start, vh * .5 - len), ziel;
+      if (rest > ende) ziel = start + (mitte - start) * cl(y / Math.max(1, weg - ende));
+      else { var u = 1 - rest / ende; ziel = mitte + (vh - kopf.offsetHeight + rand + 26 - mitte) * u * u; }
+      var dt = L.zeit ? Math.min(.05, (ms - L.zeit) / 1000) : .016; L.zeit = ms;
+      if (L.y === null) { L.y = -len; L.alt = y; }
+      var vor = L.y; L.y += (ziel - L.y) * (1 - Math.exp(-dt * 5));
+      var ds = y - L.alt; L.alt = y;
+      L.v += (-46 * L.a - 3.2 * L.v) * dt + Math.max(-14, Math.min(14, ds * .3));
+      L.a = Math.max(-7, Math.min(7, L.a + L.v * dt));
+      L.dreh += ds * .22 + (L.y - vor) * 1.4;
+      zug.style.transform = "translateY(" + L.y.toFixed(2) + "px)";
+      geraet.style.transform = "rotate(" + (L.y + len > auf ? L.a * .2 : L.a).toFixed(2) + "deg)";
+      stern.setAttribute("transform", "rotate(" + L.dreh.toFixed(1) + ")");
+      leine.style.height = Math.min(vh, Math.max(0, auf)) + "px";
+      var drin = L.y + len * .78 > auf;
+      if (drin !== L.drin) { L.drin = drin; kopf.classList.toggle("puff", drin); }
+      if (Math.abs(ziel - L.y) > .2 || Math.abs(L.a) > .04 || Math.abs(L.v) > .3) swing(); else L.zeit = 0;
+    }
+    function swing() { if (!L.an) { L.an = true; requestAnimationFrame(lower); } }
+
+    function ask() { swing(); if (!tick) { tick = true; requestAnimationFrame(draw); } }
     function size() { root.classList.toggle("story", window.innerHeight >= 520); now = -1; ask(); }
 
     var io = new IntersectionObserver(function (es) {
