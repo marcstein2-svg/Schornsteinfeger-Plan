@@ -201,7 +201,7 @@
   /* decide(name, anzahl): "del" löschen, "keep" behalten (kommt dann im ganzen Team zurück), "hold" später entscheiden */
   function merge(B, decide) {
     scan();
-    var res = { neu: 0, geaendert: 0, weg: 0, listen: 0, bekommen: 0, uebernommen: 0, held: 0, von: [], doppelt: [], eng: [] };
+    var res = { neu: 0, geaendert: 0, weg: 0, listen: 0, bekommen: 0, uebernommen: 0, held: 0, von: [], doppelt: [], eng: [], raus: [], zurueck: 0 };
     var list = customers(), byG = {}, byNr = {}, byAddr = {}, touched = false;
     Object.keys(B.al || {}).forEach(function (g) { unite(g, B.al[g]); });
     function index(k) {
@@ -296,7 +296,7 @@
       var m = B.members[id], old = T.members[id];
       if (!m || (old && old.ts >= m.ts)) return;
       T.members[id] = { name: String(m.name || "Kollege").slice(0, 40), ts: m.ts, got: Array.isArray(m.got) ? m.got : [], apts: Array.isArray(m.apts) ? m.apts : [], card: m.card ? { n: clean1(m.card.n), p: clean1(m.card.p) } : null, left: !!m.left };
-      if (!m.left) res.von.push(T.members[id].name);
+      if (!m.left) res.von.push(T.members[id].name); else if (old && !old.left) res.raus.push(old.name);
     });
 
     /* Übergaben */
@@ -320,6 +320,11 @@
       if (rec && rec.got.indexOf(id) >= 0) {
         if (g.from === T.me.id) { var n = apts.length; apts = apts.filter(function (x) { return x.id !== id; }); if (apts.length !== n) pch = true; else res.uebernommen++; }
         return;                                                              // angekommen
+      }
+      if (rec && rec.left && g.from === T.me.id && !g.x) {                     // Kollege ist raus, bevor der Termin ankam: zurück zu mir
+        var kb = g.k ? byG[canon(g.k)] : null;
+        apts = apts.filter(function (x) { return x.id !== id; }); apts.push(Object.assign({}, g.apt, { id: id }, kb ? { kid: kb.id, knr: kb.nr } : {}));
+        g.x = 1; g.t = Date.now(); res.zurueck++; pch = true;
       }
       if (g.x && Date.now() - g.t > 60 * 864e5) return;
       T.gives.push(g);
@@ -356,6 +361,8 @@
   function resultText(r) {
     var p = [];
     if (r.von.length) p.push("Neuer Stand von " + r.von.join(", "));
+    if (r.raus && r.raus.length) p.push(r.raus.join(", ") + (r.raus.length === 1 ? " hat" : " haben") + " das Team verlassen");
+    if (r.zurueck) p.push(plural(r.zurueck, "Termin steht", "Termine stehen") + " wieder in deinem Kalender");
     if (r.neu) p.push(plural(r.neu, "neuer Kunde", "neue Kunden"));
     if (r.geaendert) p.push(plural(r.geaendert, "Kunde aktualisiert", "Kunden aktualisiert"));
     if (r.weg) p.push(plural(r.weg, "Kunde im Team gelöscht", "Kunden im Team gelöscht"));
@@ -484,12 +491,12 @@
     var limit = new Promise(function (_, no) { setTimeout(function () { no(new Error("Zeit abgelaufen")); }, (method === "PUT" ? 30000 : timeout) + 1500); });
     return Promise.race([q, limit]).then(function (r) { return { status: Number(r.status), data: typeof r.data === "string" ? r.data : r.data == null ? "" : JSON.stringify(r.data) }; });
   }
-  function signedCall(host, method, path, data, again) {
+  function signedCall(host, method, path, data, again, key) {
     var t = String(Date.now() + clockOff), n = uid() + Math.random().toString(36).slice(2, 10);
-    return Promise.all([wlanKey().then(function (k) { return crypto.subtle.importKey("raw", k, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); }), digest(data || "")]).then(function (x) {
+    return Promise.all([(key ? Promise.resolve(unhex(key)) : wlanKey()).then(function (k) { return crypto.subtle.importKey("raw", k, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); }), digest(data || "")]).then(function (x) {
       return crypto.subtle.sign("HMAC", x[0], u8([method, path, t, n, hex(x[1])].join("\n")));
     }).then(function (sig) { return raw(host, method, path, data, { "X-SP-T": t, "X-SP-N": n, "X-SP-S": hex(sig) }, method === "GET" && /liste$/.test(path) ? 4000 : 20000); }).then(function (r) {
-      if (r.status === 401 && !again) { var o = {}; try { o = JSON.parse(r.data); } catch (e) {} if (o.now) { clockOff = o.now - Date.now(); return signedCall(host, method, path, data, true); } }
+      if (r.status === 401 && !again) { var o = {}; try { o = JSON.parse(r.data); } catch (e) {} if (o.now) { clockOff = o.now - Date.now(); return signedCall(host, method, path, data, true, key); } }
       return r;
     });
   }
@@ -497,7 +504,8 @@
     var path = "/sp/" + T.id + "/" + rest;
     return (isHub() ? pcApp().local(method, path, data || "") : signedCall(host, method, path, data)).then(function (r) { if (r.status !== 200) throw new Error("Antwort " + r.status); return r.data; });
   }
-  function there(host, timeout) { return raw(host, "GET", "/sp/" + T.id + "/da", "", {}, timeout).then(function (r) { if (r.status === 200 && r.data === "schornstein-planer") return host; throw new Error("nein"); }); }
+  function unhex(h) { var u = new Uint8Array(h.length / 2), i; for (i = 0; i < u.length; i++) u[i] = parseInt(h.substr(i * 2, 2), 16); return u; }
+  function there(host, timeout, team) { return raw(host, "GET", "/sp/" + (team || T.id) + "/da", "", {}, timeout).then(function (r) { if (r.status === 200 && r.data === "schornstein-planer") return host; throw new Error("nein"); }); }
   function anyOf(ps) { return new Promise(function (ok, no) { var n = ps.length; if (!n) no(new Error("leer")); ps.forEach(function (p) { p.then(ok, function () { if (!--n) no(new Error("keiner")); }); }); }); }
   function known() {
     var h = T.hub || {}, l = [h.last].concat(h.hosts || []), n = String(h.name || "").replace(/[^A-Za-z0-9-]/g, "");
@@ -568,9 +576,9 @@
           T.seen = T.seen || {}; T.held = T.held || {}; T.seen[x.i.id] = x.i.rev;
           if (r.held) T.held[x.i.id] = x.B.name; else delete T.held[x.i.id];
           save();
-          if (!sum) sum = r; else { ["neu", "geaendert", "weg", "listen", "bekommen", "uebernommen"].forEach(function (k) { sum[k] += r[k]; }); sum.von = sum.von.concat(r.von); sum.eng = sum.eng.concat(r.eng); sum.any = sum.any || r.any; }
+          if (!sum) sum = r; else { ["neu", "geaendert", "weg", "listen", "bekommen", "uebernommen", "zurueck"].forEach(function (k) { sum[k] += r[k]; }); sum.von = sum.von.concat(r.von); sum.eng = sum.eng.concat(r.eng); sum.raus = sum.raus.concat(r.raus); sum.any = sum.any || r.any; }
         });
-        if (sum && (sum.any || sum.von.length)) refresh();
+        if (sum && (sum.any || sum.von.length || sum.raus.length)) refresh();
         return mine;
       });
     }).then(function (mine) {
@@ -583,6 +591,7 @@
       tries = 0;
       var held = Object.keys(T.held || {}).map(function (k) { return T.held[k]; });
       if (held.length) { net.at = Date.now(); setNet("ask", held.join(", ")); } else setNet("ok");
+      if (sum && sum.raus.length && !manual) toast("👥 " + sum.raus.join(", ") + (sum.raus.length === 1 ? " hat" : " haben") + " das Team verlassen" + (sum.zurueck ? ". " + plural(sum.zurueck, "Termin steht", "Termine stehen") + " wieder in deinem Kalender" : ""), 9000);
       if (sum && sum.bekommen && !manual) toast("👥 " + plural(sum.bekommen, "Termin für dich übernommen", "Termine für dich übernommen") + (sum.eng.length ? " – ⚠ überschneidet sich: " + sum.eng[0] : ""), sum.eng.length ? 12000 : 0);
       plan(later2 ? 3000 : isHub() ? 12000 : 30000);
       return sum || true;
@@ -605,8 +614,9 @@
   function startNet() {
     if (!canNet()) return;
     ["pointerdown", "touchstart", "keydown"].forEach(function (n) { document.addEventListener(n, function () { lastTap = Date.now(); }, { capture: true, passive: true }); });
-    document.addEventListener("visibilitychange", function () { if (!document.hidden && T) { tries = 0; plan(400); } });
-    window.addEventListener("online", function () { tries = 0; plan(1500); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) { sendByes(); if (T) { tries = 0; plan(400); } } });
+    window.addEventListener("online", function () { tries = 0; plan(1500); sendByes(); });
+    sendByes();
     hubState().then(function () { plan(800); });
   }
   function hubState() { var p = pcApp(); return p ? p.info().then(function (i) { hubInfo = i; noteHub(); }, function () { hubInfo = null; }) : Promise.resolve(); }
@@ -642,7 +652,7 @@
     var ms = mates(), wait = T.gives.filter(function (g) { return g.from === T.me.id && !g.x; }).length, me = Math.max(T.lastOut || 0, T.lastUp || 0);
     syncBox.querySelector("[data-net]").innerHTML = netHtml();
     syncBox.querySelector(".tm-list").innerHTML = '<div><i style="background:' + color(T.me.id) + '">' + E((T.me.name || "I").charAt(0).toUpperCase()) + "</i><span>" + E(T.me.name) + " (du)<small>" + (!me ? "noch nie weitergegeben" : stale() ? "Neues seit " + whenText(me) : "alles weitergegeben, " + whenText(me)) + "</small></span></div>" +
-      ms.map(function (m) { return '<div><i style="background:' + m.color + '">' + E(m.name.charAt(0).toUpperCase()) + "</i><span>" + E(m.name) + "<small>Stand: " + whenText(m.ts) + '</small></span><button type="button" class="tm-x" data-rm="' + E(m.id) + '" aria-label="' + E(m.name) + ' aus dem Team nehmen">✕</button></div>'; }).join("") +
+      ms.map(function (m) { return '<div><i style="background:' + m.color + '">' + E(m.name.charAt(0).toUpperCase()) + "</i><span>" + E(m.name) + "<small>Stand: " + whenText(m.ts) + '</small></span><button type="button" class="tm-x" data-rm="' + E(m.id) + '" aria-label="' + E(m.name) + ' aus dem Team nehmen">Entfernen</button></div>'; }).join("") +
       (ms.length ? "" : '<p class="ex-sub">Noch keine Kollegen. Lade sie ein, nach dem ersten Abgleich erscheinen sie hier.</p>') + '<button type="button" class="btn btn-light" data-a="invite" style="margin-top:12px">📱 Kollegen einladen (QR-Code)</button>';
     var w = syncBox.querySelector("[data-wait]"); w.hidden = !wait; w.textContent = plural(wait, "übergebener Termin wartet", "übergebene Termine warten") + " noch auf den Abgleich beim Kollegen.";
   }
@@ -719,14 +729,14 @@
     return msg.reduce(function (s, r) {
       Object.keys(r).forEach(function (k) { if (k === "doppelt") s.doppelt = r.doppelt; else if (Array.isArray(r[k])) r[k].forEach(function (x) { if (s[k].indexOf(x) < 0) s[k].push(x); }); else if (k === "any") s.any = s.any || r.any; else s[k] += r[k]; });
       return s;
-    }, { neu: 0, geaendert: 0, weg: 0, listen: 0, bekommen: 0, uebernommen: 0, held: 0, von: [], doppelt: [], eng: [], any: false });
+    }, { neu: 0, geaendert: 0, weg: 0, listen: 0, bekommen: 0, uebernommen: 0, held: 0, von: [], doppelt: [], eng: [], raus: [], zurueck: 0, any: false });
   }
   function askDel(name, n) { return confirm("Im Stand von " + name + " wurden " + n + " Kunden gelöscht.\n\nOK: auch hier löschen.\nAbbrechen: behalten – die Kunden kommen dann auch bei den Kollegen zurück.") ? "del" : "keep"; }
   function importFiles(files) {
     return Promise.all(files.map(function (f) { return buf(f).then(unpack); })).then(function (bundles) {
       keepUndo();
       var sum = applyBundles(bundles, askDel);
-      if (sum.any || sum.von.length) { touch(); save(); }                      // an die Sammelstelle weitergeben
+      if (sum.any || sum.von.length || sum.raus.length) { touch(); save(); }                      // an die Sammelstelle weitergeben
       try { sessionStorage.setItem(MSG, JSON.stringify(sum)); } catch (e) {}
       if (window.__spFlush) window.__spFlush();
       if (!importFiles.noReload) location.reload();
@@ -756,13 +766,36 @@
   }
   function after() { fill(); badge(); var P = window.SchornsteinPlanerTermine; if (P && P.render) P.render(); }
   function changeCode(code) { var h = isHub(); return teamId(code).then(function (id) { T.id = id; T.code = code; T.seen = {}; T.held = {}; T.upHash = ""; touch(); save(); after(); if (h) return setHub(true); }); }
+  /* Verlassen: die Abmeldung wird fertig verschlüsselt gemerkt und so lange versucht, bis sie bei der Sammelstelle
+     angekommen ist – auch wenn das Gerät gerade nicht im WLAN ist oder die App geschlossen wird. */
+  var BYE = "schornstein-planer-team-abmeldung", byeT = 0, byeRun = null;
+  function byes() { var l = read(BYE, []); return Array.isArray(l) ? l.filter(function (b) { return b && b.team && Date.now() - b.at < 90 * 864e5; }) : []; }
+  function putByes(l) { if (l.length) rawSet(BYE, JSON.stringify(l)); else localStorage.removeItem(BYE); }
+  function sendByes() {
+    clearTimeout(byeT);
+    if (byeRun) return byeRun;
+    var l = byes(); if (!l.length || !canNet()) return Promise.resolve(!l.length);
+    byeRun = l.reduce(function (p, b) {
+      return p.then(function () {
+        return anyOf(b.hosts.map(function (h) { return there(h, 2500, b.team); })).then(function (h) { return signedCall(h, "PUT", "/sp/" + b.team + "/stand/" + b.id, b.data, false, b.key); }).then(function (r) { if (r.status === 200) putByes(byes().filter(function (x) { return x.id !== b.id; })); }, function () {});
+      });
+    }, Promise.resolve()).then(function () { byeRun = null; var rest = byes().length; if (rest) byeT = setTimeout(function () { if (!document.hidden) sendByes(); }, 45000); return !rest; });
+    return byeRun;
+  }
   function leave() {
-    var end = Promise.resolve();
-    if (canNet() && (isHub() || known().length)) {                              // den Kollegen Bescheid geben, höchstens ein paar Sekunden
-      var s = snapshot(); s.members[T.me.id] = { name: T.me.name, ts: Date.now(), got: T.got, apts: [], left: true };
-      end = Promise.race([pack(s).then(function (b) { return new Response(b).arrayBuffer(); }).then(function (b) { var d = b64(new Uint8Array(b)); return (isHub() ? Promise.resolve("") : anyOf(known().map(function (h) { return there(h, 2500); }))).then(function (h) { return hubCall(h, "PUT", "stand/" + T.me.id, d); }); }), new Promise(function (r) { setTimeout(r, 6000); })]).catch(function () {});
-    }
-    return end.then(function () { if (isHub()) return setHub(false); }).catch(function () {}).then(drop);
+    var hub = isHub(), hosts = known(), me = T.me.id, team = T.id;
+    clearTimeout(nextT); clearTimeout(soonT);
+    return Promise.race([running || Promise.resolve(), new Promise(function (r) { setTimeout(r, 8000); })]).then(function () {      // ein laufender Abgleich darf die Abmeldung nicht überschreiben
+      clearTimeout(nextT); clearTimeout(soonT);
+      var s = snapshot(); s.members[me] = { name: T.me.name, ts: Date.now() + 1, got: T.got, apts: [], left: true }; s.at = Date.now() + 1;
+      return Promise.all([pack(s).then(function (b) { return new Response(b).arrayBuffer(); }), wlanKey()]);
+    }).then(function (x) {
+      var d = b64(new Uint8Array(x[0]));
+      if (hub) return Promise.resolve(pcApp().local("PUT", "/sp/" + team + "/stand/" + me, d)).then(function () { return setHub(false); });
+      if (canNet() && hosts.length) putByes(byes().concat([{ team: team, id: me, key: hex(x[1]), hosts: hosts, data: d, at: Date.now() }]));
+    }).catch(function () {}).then(function () { drop(); return sendByes(); }).then(function (ok) {
+      if (!hub && hosts.length && canNet()) toast(ok ? "Du hast das Team verlassen. Die Kollegen sehen dich nicht mehr." : "Du hast das Team verlassen. Die Kollegen erfahren es, sobald dieses Gerät wieder im WLAN des Betriebs ist.", 7000);
+    });
   }
   function drop() { clearTimeout(nextT); clearTimeout(soonT); net = { state: "", at: 0, text: "" }; try { localStorage.removeItem(KEY); } catch (e) {} T = null; cache = null; shadow = null; after(); }
 
@@ -862,7 +895,7 @@
     if (t === "found" || t === "join") dlg(t === "join");
     if (t === "invite") invite();
     if (t === "code" && confirm("Einen neuen Team-Code erzeugen?\n\nSinnvoll, wenn jemand den Betrieb verlässt oder ein Handy verloren geht. Alle anderen müssen den neuen Code eintragen, alte Dateien lassen sich danach nicht mehr einlesen.")) changeCode(newCode()).then(invite);
-    if (t === "leave" && confirm("Das Team auf diesem Gerät verlassen?\n\nDeine Termine, Kunden und Restelisten bleiben hier. Die Termine der Kollegen verschwinden.")) leave();
+    if (t === "leave" && confirm("Das Team auf diesem Gerät verlassen?\n\nDeine Termine, Kunden und Restelisten bleiben hier. Die Termine der Kollegen verschwinden, und sie sehen deine nicht mehr. Offene Termine kannst du vorher übergeben." + (isHub() ? "\n\nAchtung: Dieser PC ist die Sammelstelle. Danach können sich die Kollegen nicht mehr abgleichen." : ""))) leave();
   }
 
   var css = document.createElement("style");
@@ -872,7 +905,7 @@
     ".tm-go{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.tm-go>*{display:flex;flex-direction:column;gap:3px;align-items:flex-start;justify-content:center;text-align:left;min-height:74px;padding:12px 15px;cursor:pointer;position:relative;margin:0}.tm-go small{font-weight:500;font-size:.8rem;opacity:.85;line-height:1.35}.tm-go input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.tm-go label:focus-within{outline:3px solid #e9c77f;outline-offset:2px}" +
     ".tm-net{display:grid;gap:6px;justify-items:start;padding:14px 15px;border-radius:14px;background:#f3f5f7;margin-bottom:10px}.tm-net b{display:flex;align-items:center;gap:8px;font-size:1rem}.tm-net b i{width:10px;height:10px;border-radius:50%;background:#aab1b8}.tm-net.on{background:#eaf6ef}.tm-net.on b i{background:#2e8b57}.tm-net small{color:#495057;font-size:.86rem;line-height:1.45}.tm-net .btn{margin-top:4px}" +
     ".tm-hub{display:grid;gap:10px;padding:4px 2px 10px}.tm-hub label{display:flex;gap:11px;align-items:flex-start;font-weight:700;cursor:pointer}.tm-hub input{width:20px;height:20px;flex:0 0 20px;margin:1px 0 0;accent-color:#c79a42}.tm-hub small{display:block;font-weight:500;color:#6c757d;font-size:.83rem;line-height:1.45}" +
-    ".tm-x{margin-left:auto;border:0;background:none;color:#8a9097;font-size:1rem;min-width:40px;min-height:40px;cursor:pointer}.tm-file{margin-top:14px}.tm-file summary{cursor:pointer;font-weight:700;font-size:.9rem;color:#495057;padding:6px 0}.tm-file .tm-go{margin-top:8px}" +
+    ".tm-x{margin-left:auto;border:1px solid #d5dbe0;border-radius:10px;background:#fff;color:#a02f2f;font:inherit;font-size:.82rem;font-weight:700;min-height:40px;padding:0 12px;cursor:pointer}.tm-file{margin-top:14px}.tm-file summary{cursor:pointer;font-weight:700;font-size:.9rem;color:#495057;padding:6px 0}.tm-file .tm-go{margin-top:8px}" +
     ".tm-toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100000;max-width:min(560px,92vw);padding:12px 18px;border-radius:14px;background:#22272d;color:#fff;font-weight:700;font-size:.92rem;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.3)}" +
     ".tm-qr svg{display:block;width:min(300px,72vw);height:auto;margin:4px auto 6px;border:1px solid #e3e7ea;border-radius:14px}.tm-scan{display:flex;width:100%;justify-content:center;min-height:52px;margin:14px 0 12px}.tm-cam video{display:block;width:100%;max-height:52vh;object-fit:cover;border-radius:14px;background:#22272d}.tm-shot{display:flex;justify-content:center;position:relative;margin-top:12px;cursor:pointer}.tm-shot input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}" +
     ".tm-new{margin-top:6px;border:1px dashed #c5ccd2;background:none;border-radius:10px;padding:9px 12px;width:100%;font:inherit;font-size:.86rem;font-weight:700;color:#495057;cursor:pointer}" +
@@ -891,7 +924,7 @@
   window.SPTeam = {
     active: active, mates: mates, fetch: fetchNow, push: pushNow, apts: apts, openFor: openFor, ofMember: function (id) { return T ? build().byM[id] || [] : []; }, dayHtml: dayHtml, weekHtml: weekHtml, when: dt,
     give: give, takeBack: takeBack, choose: choose, open: openSync,
-    _test: { sync: sync, qr: qrPayload, parseQr: parseQr, net: function () { return net; }, busy: busy, setHub: setHub, useHost: useHost, search: search, leave: leave, removeMate: removeMate, start: start, snapshot: snapshot, pack: pack, unpack: unpack, importFiles: importFiles, exportFile: exportFile, scan: scan, state: function () { return T; }, load: load }
+    _test: { sync: sync, byes: byes, sendByes: sendByes, qr: qrPayload, parseQr: parseQr, net: function () { return net; }, busy: busy, setHub: setHub, useHost: useHost, search: search, leave: leave, removeMate: removeMate, start: start, snapshot: snapshot, pack: pack, unpack: unpack, importFiles: importFiles, exportFile: exportFile, scan: scan, state: function () { return T; }, load: load }
   };
 
   function init() {
