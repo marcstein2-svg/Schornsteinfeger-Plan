@@ -12,7 +12,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Schornstein Planer – Arbeitsplanung für das Schornsteinfeger-Handwerk</title>
-  <meta name="description" content="Termine, Kunden, Anmeldungen, Restelisten, Kasse und Arbeitszeit: die Arbeitsplanung für das Schornsteinfeger-Handwerk. Jetzt im App Store für iPhone und iPad, bald für Android – und online im Browser.">
+  <meta name="description" content="Termine, Kunden, Anmeldungen, Restelisten, Kasse und Arbeitszeit: die Arbeitsplanung für das Schornsteinfeger-Handwerk. Jetzt im App Store für iPhone und iPad, bald für Android und Windows – und online im Browser.">
   <meta name="theme-color" content="#20252B">
   <meta name="apple-itunes-app" content="app-id=6848236635">
   <meta property="og:type" content="website">
@@ -87,7 +87,7 @@
     .lead { font-size: clamp(1.02rem, 1.6vw, 1.2rem); color: #C9CDD2; max-width: 34em; margin: 0 0 30px; }
 
     /* ---------- Auswahl: App Store / Google Play / Online ---------- */
-    .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .choice {
       display: flex; flex-direction: column; gap: 6px; padding: 18px 18px 16px; border-radius: 18px;
       background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #fff; text-decoration: none;
@@ -278,6 +278,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><line x1="11" y1="18.5" x2="13" y2="18.5"/></symbol>
   <symbol id="i-android" viewBox="0 0 24 24"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><circle cx="12" cy="5" r=".6"/><line x1="10" y1="19" x2="14" y2="19"/></symbol>
+  <symbol id="i-pc" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10z"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
@@ -328,6 +329,11 @@
             <div class="choice" id="storeAndroid" aria-disabled="true">
               <span class="ic"><svg class="i"><use href="#i-android"/></svg></span>
               <span class="txt"><b>Android</b><br><span>Google Play</span></span>
+              <span class="soon">Demnächst</span>
+            </div>
+            <div class="choice" id="storeWindows" aria-disabled="true">
+              <span class="ic"><svg class="i"><use href="#i-pc"/></svg></span>
+              <span class="txt"><b>Windows</b><br><span>App für den PC</span></span>
               <span class="soon">Demnächst</span>
             </div>
             <a class="choice web" href="app.html">
