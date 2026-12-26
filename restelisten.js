@@ -317,7 +317,7 @@
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfWorker;
       return file.arrayBuffer();
     }).then(function (buf) {
-      return window.pdfjsLib.getDocument({ data: buf }).promise;
+      return window.pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
     }).then(function (doc) {
       var all = [], p = Promise.resolve();
       for (var n = 1; n <= doc.numPages; n++) {
