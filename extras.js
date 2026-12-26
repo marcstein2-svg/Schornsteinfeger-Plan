@@ -156,6 +156,11 @@
     on: function () { return read().qr; },
     text: qrText,
     caption: qrCap,
+    plain: function (t) {
+      var q = matrix(t), p = ""; if (!q) return "";
+      var n = q.getModuleCount(); qrRows(q, function (r, c, w) { p += "M" + (c + 4) + " " + (r + 4) + "h" + w + "v1h-" + w + "z"; });
+      return '<svg viewBox="0 0 ' + (n + 8) + " " + (n + 8) + '" shape-rendering="crispEdges" role="img" aria-label="QR-Code"><path fill="#fff" d="M0 0h' + (n + 8) + "v" + (n + 8) + 'H0z"/><path d="' + p + '"/></svg>';
+    },
     svg: function (d, size) {
       var q = read().qr ? matrix(qrText(d)) : null; if (!q) return "";
       var p = ""; qrRows(q, function (r, c, w) { p += "M" + c + " " + r + "h" + w + "v1h-" + w + "z"; });

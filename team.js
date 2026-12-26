@@ -191,13 +191,14 @@
   /* ============================================================
      DATEI EINLESEN UND ZUSAMMENFÜHREN
      ============================================================ */
+  function mins(t) { var p = String(t || "0:0").split(":"); return p[0] * 60 + +p[1]; }
   function norm(s) { return String(s || "").toLowerCase().replace(/ß/g, "ss").replace(/strasse/g, "str").replace(/[^a-z0-9äöü]/g, ""); }
   function addrKey(k) { return k.street ? norm(k.street) + "|" + norm(k.house) + "|" + (String(k.zip || "").trim() || norm(k.city)) : ""; }
 
   /* decide(name, anzahl): "del" löschen, "keep" behalten (kommt dann im ganzen Team zurück), "hold" später entscheiden */
   function merge(B, decide) {
     scan();
-    var res = { neu: 0, geaendert: 0, weg: 0, listen: 0, bekommen: 0, uebernommen: 0, held: 0, von: [], doppelt: [] };
+    var res = { neu: 0, geaendert: 0, weg: 0, listen: 0, bekommen: 0, uebernommen: 0, held: 0, von: [], doppelt: [], eng: [] };
     var list = customers(), byG = {}, byNr = {}, byAddr = {}, touched = false;
     Object.keys(B.al || {}).forEach(function (g) { unite(g, B.al[g]); });
     function index(k) {
@@ -306,7 +307,10 @@
         if (g.x) return;
         var a = Object.assign({}, g.apt), kl = g.k ? byG[canon(g.k)] : null;
         a.id = id; delete a.kid; if (kl) { a.kid = kl.id; a.knr = kl.nr; }
-        a.von = g.fromName; apts.push(a); T.got.push(id); res.bekommen++; pch = true;
+        a.von = g.fromName;
+        var s0 = mins(a.time), e0 = s0 + (Number(a.duration) || 15), cl = apts.filter(function (x) { return x.date === a.date && !x.done && !x.missed && s0 < mins(x.time) + (Number(x.duration) || 15) && e0 > mins(x.time); })[0];
+        if (cl) res.eng.push(dt(a) + ": " + (a.customer || "Termin") + " und " + (cl.customer || "Termin"));
+        apts.push(a); T.got.push(id); res.bekommen++; pch = true;
         if (g.pool && !(kl && (kl.waReg || kl.mailReg)) && pool.indexOf(id) < 0) pool.push(id);
         return;
       }
@@ -354,6 +358,7 @@
     if (r.weg) p.push(plural(r.weg, "Kunde im Team gelöscht", "Kunden im Team gelöscht"));
     if (r.listen) p.push(plural(r.listen, "Resteliste aktualisiert", "Restelisten aktualisiert"));
     if (r.bekommen) p.push(plural(r.bekommen, "Termin für dich übernommen", "Termine für dich übernommen"));
+    if (r.eng && r.eng.length) p.push("⚠ Überschneidung: " + r.eng.slice(0, 3).join("; "));
     if (r.uebernommen) p.push(plural(r.uebernommen, "übergebener Termin ist angekommen", "übergebene Termine sind angekommen"));
     return p;
   }
@@ -387,21 +392,21 @@
   }
   function apts() { return T ? build().all : []; }
   function openFor(kid) { var t = iso(new Date()); return T && kid ? (build().byKid[kid] || []).filter(function (a) { return !a.done && !a.missed && a.date >= t; }).sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; })[0] || null : null; }
-  function mates() { return T ? Object.keys(T.members).filter(function (id) { return !T.members[id].left; }).map(function (id) { return { id: id, name: T.members[id].name, ts: T.members[id].ts, color: color(id) }; }).sort(function (a, b) { return a.name.localeCompare(b.name); }) : []; }
+  function mates() { return T ? Object.keys(T.members).filter(function (id) { return !T.members[id].left; }).map(function (id) { return { id: id, name: T.members[id].name, ts: T.members[id].ts, when: whenText(T.members[id].ts), color: color(id) }; }).sort(function (a, b) { return a.name.localeCompare(b.name); }) : []; }
   function dt(a) { var p = a.date.split("-"), d = new Date(p[0], p[1] - 1, p[2]); return ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][d.getDay()] + " " + p[2] + "." + p[1] + "., " + a.time + " Uhr"; }
 
   /* Zeile über dem eigenen Tag: „👥 Lisa 6 · Tom 4“, aufklappbar */
   function dayHtml(day, open) {
     if (!T) return "";
-    var l = build().byDay[day] || []; if (!l.length) return "";
+    var l = build().byDay[day] || [], all = mates(); if (!all.length) return "";
     var n = {}; l.forEach(function (a) { (n[a.mateId] = n[a.mateId] || []).push(a); });
-    var ms = mates().filter(function (m) { return n[m.id]; });
-    return '<details class="tm-day"' + (open ? " open" : "") + '><summary>' + ms.map(function (m) { return '<span><i style="background:' + m.color + '"></i>' + E(m.name) + " " + n[m.id].length + "</span>"; }).join("") + "</summary>" +
+    var ms = all;
+    return '<details class="tm-day"' + (open ? " open" : "") + '><summary>' + ms.map(function (m) { return '<span><i style="background:' + m.color + '"></i>' + E(m.name) + " " + (n[m.id] || []).length + "</span>"; }).join("") + "</summary>" +
       ms.map(function (m) {
-        return '<div class="tm-dl"><b style="color:' + m.color + '">' + E(m.name) + "</b>" + n[m.id].map(function (a) {
+        return '<div class="tm-dl"><b style="color:' + m.color + '">' + E(m.name) + "</b>" + (n[m.id] || []).map(function (a) {
           return '<div class="tm-a' + (a.done ? " ok" : "") + '"><time>' + E(a.time) + "</time><span>" + E(a.customer) + "<small>" + E([a.street, a.house].filter(Boolean).join(" ") + (a.city ? ", " + a.city : "")) + "</small></span><em>" +
             (a.wait && a.mine ? '<button type="button" class="btn btn-light" data-tm-back="' + E(a.id.split(":")[2]) + '">↩ Zurückholen</button>' : a.done ? "✓" : a.missed ? "🚪" : E(a.works.map(function (w) { return WL[w]; }).join(" "))) + "</em></div>";
-        }).join("") + "</div>";
+        }).join("") + '<button type="button" class="tm-new" data-tm-new="' + E(m.id) + '">+ Termin für ' + E(m.name) + "</button></div>";
       }).join("") + "</details>";
   }
 
@@ -529,14 +534,14 @@
     if (scrollY !== y) scrollTo(0, y);
     fill();
   }
-  function toast(t) {
+  function toast(t, ms) {
     var e = document.createElement("div"); e.className = "tm-toast"; e.setAttribute("role", "status"); e.textContent = t; document.body.appendChild(e);
-    setTimeout(function () { e.remove(); }, 5000);
+    setTimeout(function () { e.remove(); }, ms || 5000);
   }
   function setNet(st, text) { net.state = st; net.text = text || ""; if (st === "ok") net.at = Date.now(); badge(); paint(); }
 
   /* Ein Durchgang: Liste holen, Neues einarbeiten, eigenen Stand ablegen */
-  function sync(manual) {
+  function sync(manual, force) {
     if (!T || !canNet() || (!isHub() && !known().length)) return Promise.resolve(false);
     if (running) return running;
     var host = "", later2 = false, sum = null;
@@ -553,14 +558,14 @@
           return Promise.resolve().then(function () { return unpack(unb64(x).buffer); }).then(function (B) { l.push({ i: i, B: B }); return l; }, function () { T.seen[i.id] = i.rev; return l; });   // unlesbar: überspringen, bis ein neuer Stand kommt
         }); });
       }, Promise.resolve([])).then(function (l) {
-        if (l.length && busy()) { later2 = true; return mine; }
+        if (l.length && !force && busy()) { later2 = true; return mine; }
         flush();
         l.sort(function (a, b) { return a.B.at - b.B.at; }).forEach(function (x) {
           var r = applyBundles([x.B], manual ? askDel : function () { return "hold"; });
           T.seen = T.seen || {}; T.held = T.held || {}; T.seen[x.i.id] = x.i.rev;
           if (r.held) T.held[x.i.id] = x.B.name; else delete T.held[x.i.id];
           save();
-          if (!sum) sum = r; else { ["neu", "geaendert", "weg", "listen", "bekommen", "uebernommen"].forEach(function (k) { sum[k] += r[k]; }); sum.von = sum.von.concat(r.von); sum.any = sum.any || r.any; }
+          if (!sum) sum = r; else { ["neu", "geaendert", "weg", "listen", "bekommen", "uebernommen"].forEach(function (k) { sum[k] += r[k]; }); sum.von = sum.von.concat(r.von); sum.eng = sum.eng.concat(r.eng); sum.any = sum.any || r.any; }
         });
         if (sum && (sum.any || sum.von.length)) refresh();
         return mine;
@@ -575,7 +580,7 @@
       tries = 0;
       var held = Object.keys(T.held || {}).map(function (k) { return T.held[k]; });
       if (held.length) { net.at = Date.now(); setNet("ask", held.join(", ")); } else setNet("ok");
-      if (sum && sum.bekommen && !manual) toast("👥 " + plural(sum.bekommen, "Termin für dich übernommen", "Termine für dich übernommen"));
+      if (sum && sum.bekommen && !manual) toast("👥 " + plural(sum.bekommen, "Termin für dich übernommen", "Termine für dich übernommen") + (sum.eng.length ? " – ⚠ überschneidet sich: " + sum.eng[0] : ""), sum.eng.length ? 12000 : 0);
       plan(later2 ? 3000 : isHub() ? 12000 : 30000);
       return sum || true;
     }, function (e) {
@@ -584,6 +589,13 @@
     }).then(function (r) { running = null; if (T && stale() && net.state !== "off") soon(); return r; });
     return running;
   }
+  /* Vor dem Ausmachen eines Termins: neuesten Stand holen (auch bei offenem Fenster, die Eingaben bleiben stehen) */
+  function fetchNow() {
+    if (!T || !canNet() || (!isHub() && !known().length)) return Promise.resolve(false);
+    return (running || Promise.resolve()).then(function () { return sync(false, true); }).then(function (r) { return !!r; });
+  }
+  /* Sofort weitergeben */
+  function pushNow() { if (T) { flush(); clearTimeout(soonT); } return fetchNow(); }
   function plan(ms) { clearTimeout(nextT); if (T && canNet()) nextT = setTimeout(function () { if (document.hidden && !isHub()) return; sync(); }, ms); }
   /* Kurz nach einer eigenen Änderung weitergeben */
   function soon() { if (!canNet() || net.state === "off") return; clearTimeout(soonT); soonT = setTimeout(function () { sync(); }, 4000); }
@@ -617,8 +629,8 @@
         (net.state === "off" ? "Unterwegs ist das normal. Sobald du im WLAN des Betriebs bist, geht es von selbst weiter." + (T.lastNet ? " Zuletzt: " + whenText(T.lastNet) + "." : "") : (net.at ? "Zuletzt abgeglichen: " + whenText(net.at) : "Einen Moment bitte.")) + "</small>" +
         '<button type="button" class="btn btn-light" data-a="now">🔄 Jetzt abgleichen</button>' + (!h && net.state === "off" ? '<button type="button" class="btn btn-light" data-a="find">🔍 Neu suchen</button>' : "") + "</div>"
       : '<div class="tm-net"><b>Automatisch im WLAN</b><small>' + (p ? "Ein PC im Betrieb wird zur Sammelstelle, alle anderen Geräte finden ihn im WLAN." : "Dafür läuft auf einem PC im Betrieb die Windows-App als Sammelstelle. Verbinde das Handy mit demselben WLAN und suche danach. Fragt das iPhone nach dem lokalen Netzwerk, bitte erlauben.") + '</small><button type="button" class="btn btn-primary" data-a="find">🔍 Sammelstelle suchen</button></div>';
-    if (p) l += '<div class="tm-hub"><label><input type="checkbox" data-a="hub"' + (h || (hubInfo && hubInfo.on) ? " checked" : "") + '><span>Dieser PC ist die Sammelstelle<small>' + (h ? "Adresse: " + E((hubInfo.hosts || []).join(" oder ") || "kein Netzwerk") + ". Der PC muss an sein. Nach dem Schließen läuft die App neben der Uhr weiter." : "Nur auf einem PC einschalten. Windows fragt einmal nach der Firewall: „Private Netzwerke“ zulassen.") + "</small></span></label>" +
-      (h ? '<label><input type="checkbox" data-a="auto"' + (hubInfo.autostart ? " checked" : "") + "><span>Mit Windows starten<small>Dann ist die Sammelstelle nach dem Einschalten sofort da.</small></span></label>" : "") + (hubInfo && hubInfo.on && !hubInfo.running && hubInfo.error ? '<div class="tm-note">' + E(hubInfo.error) + "</div>" : "") + "</div>";
+    if (p) l += '<div class="tm-hub"><label><input type="checkbox" data-a="hub"' + (h || (hubInfo && hubInfo.on) ? " checked" : "") + '><span>Dieser PC ist die Sammelstelle<small>' + (h ? "Adresse: " + E((hubInfo.hosts || []).join(" oder ") || "kein Netzwerk") + ". Der PC muss an sein. Nach dem Schließen läuft die App neben der Uhr weiter." : "Nur auf einem PC einschalten. Windows fragt einmal, ob die App etwas ändern darf: Das ist die Freigabe in der Firewall, bitte mit „Ja“ bestätigen.") + "</small></span></label>" +
+      (h ? '<label><input type="checkbox" data-a="auto"' + (hubInfo.autostart ? " checked" : "") + "><span>Mit Windows starten<small>Dann ist die Sammelstelle nach dem Einschalten sofort da.</small></span></label>" : "") + (h && hubInfo.firewall === false ? '<div class="tm-note">In der Windows-Firewall fehlt noch die feste Freigabe. Ohne sie finden die Handys diesen PC oft nicht.<br><button type="button" class="btn btn-light" data-a="fw" style="margin-top:8px">🛡 Firewall freigeben</button></div>' : "") + (hubInfo && hubInfo.on && !hubInfo.running && hubInfo.error ? '<div class="tm-note">' + E(hubInfo.error) + "</div>" : "") + "</div>";
     return l + x;
   }
   function paint() {
@@ -628,7 +640,7 @@
     syncBox.querySelector("[data-net]").innerHTML = netHtml();
     syncBox.querySelector(".tm-list").innerHTML = '<div><i style="background:' + color(T.me.id) + '">' + E((T.me.name || "I").charAt(0).toUpperCase()) + "</i><span>" + E(T.me.name) + " (du)<small>" + (!me ? "noch nie weitergegeben" : stale() ? "Neues seit " + whenText(me) : "alles weitergegeben, " + whenText(me)) + "</small></span></div>" +
       ms.map(function (m) { return '<div><i style="background:' + m.color + '">' + E(m.name.charAt(0).toUpperCase()) + "</i><span>" + E(m.name) + "<small>Stand: " + whenText(m.ts) + '</small></span><button type="button" class="tm-x" data-rm="' + E(m.id) + '" aria-label="' + E(m.name) + ' aus dem Team nehmen">✕</button></div>'; }).join("") +
-      (ms.length ? "" : '<p class="ex-sub">Noch keine Kollegen. Gib den Team-Code weiter, danach erscheinen sie nach dem ersten Abgleich hier.</p>');
+      (ms.length ? "" : '<p class="ex-sub">Noch keine Kollegen. Lade sie ein, nach dem ersten Abgleich erscheinen sie hier.</p>') + '<button type="button" class="btn btn-light" data-a="invite" style="margin-top:12px">📱 Kollegen einladen (QR-Code)</button>';
     var w = syncBox.querySelector("[data-wait]"); w.hidden = !wait; w.textContent = plural(wait, "übergebener Termin wartet", "übergebene Termine warten") + " noch auf den Abgleich beim Kollegen.";
   }
   function openSync() {
@@ -653,6 +665,8 @@
       }
       if (a === "now") { b.disabled = true; lastTap = 0; (running || Promise.resolve()).then(function () { lastTap = 0; return sync(true); }).then(function (r2) { paint(); if (r2 && r2.von) { var p = resultText(r2); if (p.length) toast("✓ " + p.join(" · ")); } }, fail); }
       if (a === "find") findHub(b, fail);
+      if (a === "invite") invite();
+      if (a === "fw") { b.disabled = true; pcApp().firewall().then(function (i) { hubInfo = i; paint(); if (i.firewall === false) fail(new Error("Die Freigabe wurde nicht eingetragen. Bitte die Windows-Abfrage mit „Ja“ bestätigen.")); }, function (x) { paint(); fail(x); }); }
     });
     bg.addEventListener("change", function (e) {
       var a = e.target.getAttribute("data-a");
@@ -702,7 +716,7 @@
     return msg.reduce(function (s, r) {
       Object.keys(r).forEach(function (k) { if (k === "doppelt") s.doppelt = r.doppelt; else if (Array.isArray(r[k])) r[k].forEach(function (x) { if (s[k].indexOf(x) < 0) s[k].push(x); }); else if (k === "any") s.any = s.any || r.any; else s[k] += r[k]; });
       return s;
-    }, { neu: 0, geaendert: 0, weg: 0, listen: 0, bekommen: 0, uebernommen: 0, held: 0, von: [], doppelt: [], any: false });
+    }, { neu: 0, geaendert: 0, weg: 0, listen: 0, bekommen: 0, uebernommen: 0, held: 0, von: [], doppelt: [], eng: [], any: false });
   }
   function askDel(name, n) { return confirm("Im Stand von " + name + " wurden " + n + " Kunden gelöscht.\n\nOK: auch hier löschen.\nAbbrechen: behalten – die Kunden kommen dann auch bei den Kollegen zurück.") ? "del" : "keep"; }
   function importFiles(files) {
@@ -730,9 +744,10 @@
   /* ============================================================
      TEAM GRÜNDEN, BEITRETEN, VERLASSEN (👤 Meine Angaben)
      ============================================================ */
-  function start(code, name) {
+  function start(code, name, q) {
     return teamId(code).then(function (id) {
       T = { v: 1, id: id, code: code, me: { id: "m" + uid(), name: name }, members: {}, al: {}, l2g: {}, kd: {}, kdel: {}, rl: {}, rldel: {}, gives: [], got: [], chg: Date.now() };
+      if (q && q.hosts.length) T.hub = { hosts: q.hosts, name: q.name, port: PORT, last: q.hosts[0], at: 1 };
       shadow = null; scan(true); save(); after(); if (canNet()) hubState().then(function () { plan(500); });
     });
   }
@@ -752,11 +767,18 @@
   function dlg(join) {
     var bg = window.SPExtras.sheet('<div class="ex-head"><div><strong>' + (join ? "Team beitreten" : "Team gründen") + '</strong><div class="ex-sub">' + (join ? "Den Team-Code bekommst du von deinem Kollegen oder Chef." : "Einer gründet das Team und gibt den Team-Code an die anderen weiter.") + '</div></div><button type="button" class="btn btn-light" data-x="close">Abbrechen</button></div>' +
       '<div class="field"><label for="tmName">Dein Name im Team</label><input id="tmName" type="text" maxlength="40" autocomplete="off" value="' + E(askName()) + '" placeholder="z. B. Lisa"></div>' +
-      (join ? '<div class="field" style="margin-top:10px"><label for="tmCode">Team-Code</label><input id="tmCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"></div>' : "") +
+      (join ? '<button type="button" class="btn btn-gold tm-scan" data-scan>📷 QR-Code scannen</button><div class="field"><label for="tmCode">oder Team-Code eintippen</label><input id="tmCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"></div>' : "") +
       '<div class="ex-err" data-e hidden></div><div class="ex-acts"><button type="button" class="btn btn-primary" data-ok>' + (join ? "Beitreten" : "Gründen") + "</button></div>", join ? "Team beitreten" : "Team gründen");
     bg.querySelector("#tmName").focus();
     bg.addEventListener("click", function (e) {
       if (e.target === bg || e.target.closest('[data-x="close"]')) { bg.remove(); return; }
+      if (e.target.closest("[data-scan]")) {
+        var nm = bg.querySelector("#tmName"), e1 = bg.querySelector("[data-e]");
+        if (!nm.value.trim()) { e1.hidden = false; e1.textContent = "Bitte zuerst deinen Namen eintragen."; nm.focus(); return; }
+        e1.hidden = true;
+        scan2(function (q) { start(q.code, nm.value.trim(), q).then(function () { bg.remove(); openSync(); if (canNet() && known().length) sync(true, true).then(paint); }); });
+        return;
+      }
       if (!e.target.closest("[data-ok]")) return;
       var n = bg.querySelector("#tmName").value.trim(), c = join ? cleanCode(bg.querySelector("#tmCode").value) : newCode(), er = bg.querySelector("[data-e]");
       er.hidden = false;
@@ -766,16 +788,69 @@
       start(c, n).then(function () { bg.remove(); if (join) openSync(); });
     });
   }
+  function inviteText() { return "Team-Code für den Schornstein Planer: " + showCode(T.code) + (known().length && (isHub() || T.hub.at) ? "\nIm WLAN des Betriebs findet die App die Sammelstelle über „👥 Abgleich“ → „Sammelstelle suchen“" + ((T.hub.hosts || [])[0] ? " (Adresse " + T.hub.hosts[0] + ")" : "") + "." : "") + "\n\nIn der App: Meine Angaben → Zusatzfunktionen → Im Team arbeiten → Team beitreten."; }
+  function qrPayload() { var h = T.hub || {}; return ["SPTEAM1", T.code, (h.hosts || []).slice(0, 3).join(","), String(h.name || "").replace(/[|]/g, "")].join("|"); }
+  function parseQr(t) { var p = String(t || "").split("|"); if (p[0] !== "SPTEAM1" || cleanCode(p[1]).length !== 20) return null; return { code: cleanCode(p[1]), hosts: String(p[2] || "").split(",").filter(function (h) { return h && hostOk(h); }), name: p[3] || "" }; }
+  /* Einladen: der Kollege scannt den Code vom Bildschirm ab */
   function invite() {
-    var t = "Team-Code für den Schornstein Planer: " + showCode(T.code) + (isHub() || known().length ? "\nIm WLAN des Betriebs findet die App die Sammelstelle über „👥 Abgleich“ → „Sammelstelle suchen“" + ((T.hub.hosts || [])[0] ? " (Adresse " + T.hub.hosts[0] + ")" : "") + "." : "") + "\n\nIn der App: Meine Angaben → Zusatzfunktionen → Im Team arbeiten → Team beitreten.";
-    if (navigator.share) navigator.share({ text: t }).catch(function () {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { alert("Der Einladungstext ist kopiert."); }, function () {});
+    var svg = window.SPQr && window.SPQr.plain ? window.SPQr.plain(qrPayload()) : "";
+    var bg = window.SPExtras.sheet('<div class="ex-head"><div><strong>Kollegen einladen</strong><div class="ex-sub">Am Handy des Kollegen: Meine Angaben → Zusatzfunktionen → Im Team arbeiten → <b>Team beitreten</b> → QR-Code scannen.</div></div><button type="button" class="btn btn-light" data-x="close">Schließen</button></div>' +
+      '<div class="tm-qr">' + svg + "</div>" + '<div class="tm-code" style="text-align:center">' + E(showCode(T.code)) + "</div>" +
+      (known().length ? "" : '<div class="tm-note">Es ist noch keine Sammelstelle eingerichtet. Der Kollege kann trotzdem beitreten und später danach suchen.</div>') +
+      '<div class="tm-note">Wer diesen Code hat, kann eure Daten lesen. Bitte nur an Kollegen im Betrieb weitergeben und nicht abfotografieren lassen.</div>' +
+      '<div class="ex-acts"><button type="button" class="btn btn-light" data-send>✉️ Als Text senden</button></div>', "Kollegen einladen");
+    bg.addEventListener("click", function (e) {
+      if (e.target === bg || e.target.closest('[data-x="close"]')) { bg.remove(); return; }
+      if (!e.target.closest("[data-send]")) return;
+      if (navigator.share) navigator.share({ text: inviteText() }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(inviteText()).then(function () { alert("Der Einladungstext ist kopiert."); }, function () {});
+    });
+  }
+
+  /* ---------- QR-Code scannen: live mit der Kamera, sonst über ein Foto ---------- */
+  function needJsQr() {
+    if (window.jsQR) return Promise.resolve();
+    return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = "jsqr.js"; s.onload = ok; s.onerror = function () { no(new Error("Der Scanner konnte nicht geladen werden. Bitte den Code eintippen.")); }; document.head.appendChild(s); });
+  }
+  function readQr(src, w, h, max) {
+    var f = Math.min(1, max / Math.max(w, h)), c = document.createElement("canvas"); c.width = Math.round(w * f); c.height = Math.round(h * f);
+    var x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(src, 0, 0, c.width, c.height);
+    var d = x.getImageData(0, 0, c.width, c.height), r = window.jsQR(d.data, c.width, c.height); return r ? r.data : "";
+  }
+  function scan2(cb) {
+    var stream = null, over = false;
+    var bg = window.SPExtras.sheet('<div class="ex-head"><div><strong>QR-Code scannen</strong><div class="ex-sub">Am anderen Gerät: „👥 Abgleich“ → „Kollegen einladen“.</div></div><button type="button" class="btn btn-light" data-x="close">Abbrechen</button></div>' +
+      '<div class="tm-cam" hidden><video playsinline muted></video></div><label class="btn btn-primary tm-shot" tabindex="0">📷 QR-Code fotografieren<input type="file" accept="image/*" capture="environment"></label><div class="ex-err" data-e hidden></div>', "QR-Code scannen");
+    var err = bg.querySelector("[data-e]"), v = bg.querySelector("video");
+    function msg(t) { err.hidden = !t; err.textContent = t || ""; }
+    function stop() { over = true; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); bg.remove(); }
+    function hit(t) { var q = parseQr(t); if (!q) return false; stop(); cb(q); return true; }
+    new MutationObserver(function (m, o) { if (!document.body.contains(bg)) { o.disconnect(); if (!over) stop(); } }).observe(document.body, { childList: true });
+    bg.addEventListener("click", function (e) { if (e.target === bg || e.target.closest('[data-x="close"]')) stop(); });
+    needJsQr().then(function () {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "environment", width: { ideal: 1280 } } }).then(function (st) {
+        if (over) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+        stream = st; v.srcObject = st; bg.querySelector(".tm-cam").hidden = false; bg.querySelector(".tm-shot").classList.replace("btn-primary", "btn-light");
+        return v.play().then(function loop() { if (over) return; try { if (v.videoWidth) { var t = readQr(v, v.videoWidth, v.videoHeight, 720); if (t && !hit(t)) msg("Das ist kein Team-Code."); } } catch (e) {} if (!over) setTimeout(loop, 160); });
+      });
+    }).catch(function (e) { if (e && /Scanner/.test(e.message)) msg(e.message); });              // keine Kamera erlaubt: Foto-Knopf bleibt
+    bg.querySelector("input").addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return; msg("");
+      var u = URL.createObjectURL(f), im = new Image();
+      im.onload = function () {
+        URL.revokeObjectURL(u);
+        needJsQr().then(function () { var t = ""; [900, 1500, 600].some(function (m) { return (t = readQr(im, im.naturalWidth, im.naturalHeight, m)); }); if (!t || !hit(t)) msg(t ? "Das ist kein Team-Code." : "Auf dem Foto ist kein QR-Code zu erkennen. Bitte näher heran und gerade halten."); }).catch(function (x) { msg(x.message); });
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); msg("Das Foto konnte nicht gelesen werden."); };
+      im.src = u;
+    });
   }
   function fill() {
     var box = $("spTeamBox"); if (!box) return;
     box.innerHTML = T
       ? '<div class="ex-opt"><label style="cursor:default"><span>👥 Im Team arbeiten<small>Du bist als „' + E(T.me.name) + "“ im Team" + (mates().length ? " mit " + E(mates().map(function (m) { return m.name; }).join(", ")) : "") + '. Zum Abgleichen gibt es im Terminkalender den Knopf „👥 Abgleich“.</small></span></label>' +
-        '<div class="ex-in" style="margin-top:12px"><div class="ex-sub">Team-Code (nur an Kollegen im Betrieb weitergeben)</div><div class="tm-code">' + E(showCode(T.code)) + '</div><div class="tm-btns"><button type="button" class="btn btn-light" data-t="invite">✉️ Kollegen einladen</button><button type="button" class="btn btn-light" data-t="code">🔑 Neuen Code erzeugen</button><button type="button" class="btn btn-light" data-t="leave">Team verlassen</button></div></div></div>'
+        '<div class="ex-in" style="margin-top:12px"><div class="ex-sub">Team-Code (nur an Kollegen im Betrieb weitergeben)</div><div class="tm-code">' + E(showCode(T.code)) + '</div><div class="tm-btns"><button type="button" class="btn btn-light" data-t="invite">📱 Kollegen einladen</button><button type="button" class="btn btn-light" data-t="code">🔑 Neuen Code erzeugen</button><button type="button" class="btn btn-light" data-t="leave">Team verlassen</button></div></div></div>'
       : '<div class="ex-opt"><label style="cursor:default"><span>👥 Im Team arbeiten<small>Mehrere Mitarbeiter teilen sich Kunden und Restelisten und sehen die Termine der anderen. Ohne Cloud: Abgeglichen wird direkt im WLAN des Betriebs oder mit einer verschlüsselten Datei. Wer allein arbeitet, braucht das nicht.</small></span></label><div class="tm-btns"><button type="button" class="btn btn-light" data-t="found">Team gründen</button><button type="button" class="btn btn-light" data-t="join">Team beitreten</button></div></div>';
   }
   function onBox(e) {
@@ -796,6 +871,10 @@
     ".tm-hub{display:grid;gap:10px;padding:4px 2px 10px}.tm-hub label{display:flex;gap:11px;align-items:flex-start;font-weight:700;cursor:pointer}.tm-hub input{width:20px;height:20px;flex:0 0 20px;margin:1px 0 0;accent-color:#c79a42}.tm-hub small{display:block;font-weight:500;color:#6c757d;font-size:.83rem;line-height:1.45}" +
     ".tm-x{margin-left:auto;border:0;background:none;color:#8a9097;font-size:1rem;min-width:40px;min-height:40px;cursor:pointer}.tm-file{margin-top:14px}.tm-file summary{cursor:pointer;font-weight:700;font-size:.9rem;color:#495057;padding:6px 0}.tm-file .tm-go{margin-top:8px}" +
     ".tm-toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100000;max-width:min(560px,92vw);padding:12px 18px;border-radius:14px;background:#22272d;color:#fff;font-weight:700;font-size:.92rem;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.3)}" +
+    ".tm-qr svg{display:block;width:min(300px,72vw);height:auto;margin:4px auto 6px;border:1px solid #e3e7ea;border-radius:14px}.tm-scan{display:flex;width:100%;justify-content:center;min-height:52px;margin:14px 0 12px}.tm-cam video{display:block;width:100%;max-height:52vh;object-fit:cover;border-radius:14px;background:#22272d}.tm-shot{display:flex;justify-content:center;position:relative;margin-top:12px;cursor:pointer}.tm-shot input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}" +
+    ".tm-new{margin-top:6px;border:1px dashed #c5ccd2;background:none;border-radius:10px;padding:9px 12px;width:100%;font:inherit;font-size:.86rem;font-weight:700;color:#495057;cursor:pointer}" +
+    ".tm-for{margin:0 0 12px}.tm-for[hidden]{display:none}.tm-for-b{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tm-for-b>span{font-weight:700;font-size:.86rem;margin-right:4px}.tm-for-b button{border:1px solid #d5dbe0;background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;font-size:.9rem;color:inherit;cursor:pointer}.tm-for-b button.on{background:#22272d;border-color:#22272d;color:#fff}.tm-for-b i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}" +
+    ".tm-for-i{margin-top:9px;padding:11px 13px;border-radius:12px;background:#f3f5f7;font-size:.86rem}.tm-for-i small{display:block;color:#6c757d;font-weight:600;margin-bottom:5px}.tm-for-i>div{display:flex;flex-wrap:wrap;gap:4px 14px}.tm-for-i b{font-variant-numeric:tabular-nums}.tm-for-i .bad{color:#a02f2f}.tm-for-i em{font-style:normal;color:#495057}.tm-for-i p{margin:7px 0 0;font-weight:700;color:#a02f2f}.tm-for-i .btn{margin-top:9px;padding:9px 13px;font-size:.86rem}" +
     ".tm-note{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff4e0;color:#7a4600;font-size:.88rem;line-height:1.45}.tm-res{margin:0;padding-left:20px;line-height:1.7}" +
     ".tm-pick{display:grid;gap:8px}.tm-pick .btn{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:54px;font-size:1rem}" +
     ".tm-day{margin:0 0 8px;border:1px solid var(--border,#dfe3e6);border-radius:10px;background:#fff}.tm-day summary{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:9px 12px;cursor:pointer;font-size:.88rem;font-weight:700;list-style:none}.tm-day summary::-webkit-details-marker{display:none}.tm-day summary::after{content:'▾';margin-left:auto;color:#8a9097}.tm-day[open] summary::after{content:'▴'}.tm-day summary i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}" +
@@ -807,9 +886,9 @@
   document.head.appendChild(css);
 
   window.SPTeam = {
-    active: active, mates: mates, apts: apts, openFor: openFor, ofMember: function (id) { return T ? build().byM[id] || [] : []; }, dayHtml: dayHtml, weekHtml: weekHtml, when: dt,
+    active: active, mates: mates, fetch: fetchNow, push: pushNow, apts: apts, openFor: openFor, ofMember: function (id) { return T ? build().byM[id] || [] : []; }, dayHtml: dayHtml, weekHtml: weekHtml, when: dt,
     give: give, takeBack: takeBack, choose: choose, open: openSync,
-    _test: { sync: sync, net: function () { return net; }, busy: busy, setHub: setHub, useHost: useHost, search: search, leave: leave, removeMate: removeMate, start: start, snapshot: snapshot, pack: pack, unpack: unpack, importFiles: importFiles, exportFile: exportFile, scan: scan, state: function () { return T; }, load: load }
+    _test: { sync: sync, qr: qrPayload, parseQr: parseQr, net: function () { return net; }, busy: busy, setHub: setHub, useHost: useHost, search: search, leave: leave, removeMate: removeMate, start: start, snapshot: snapshot, pack: pack, unpack: unpack, importFiles: importFiles, exportFile: exportFile, scan: scan, state: function () { return T; }, load: load }
   };
 
   function init() {

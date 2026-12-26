@@ -4860,6 +4860,7 @@
 <div class="sp-modal-backdrop" id="spAppointmentModal" hidden>
   <div class="sp-modal" role="dialog" aria-modal="true" aria-labelledby="spModalTitle">
     <h3 id="spModalTitle">Termin anlegen</h3>
+    <div class="tm-for" id="spAptFor" hidden></div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
       <button class="btn btn-gold" type="button" id="spAptPickCustomer">👥 Kunde aus Kundenverwaltung wählen</button>
       <span id="spAptCustomerInfo" class="sp-muted" style="font-weight:700"></span>
@@ -8282,6 +8283,12 @@
     $("spTimesReset").addEventListener("click", () => { Object.keys(WORK_DEFAULT_MIN).forEach(k => { $("spTime_" + k).value = WORK_DEFAULT_MIN[k]; }); });
     $("spWorkOther").addEventListener("change", () => { syncWorkOther(); if ($("spWorkOther").checked) $("spWorkOtherText").focus(); });
     $("spSaveAppointment").addEventListener("click", () => saveAppointment({ plain: true }));
+    $("spAptFor").addEventListener("click", e => {
+      const b = e.target.closest("[data-for]"); if (b) { moduleState.aptFor = b.dataset.for; updateAptFor(!!b.dataset.for); return; }
+      const f = e.target.closest("[data-free]"); if (f) { $("spAptTime").value = f.dataset.free; updateAptFor(); }
+    });
+    ["spAptDate", "spAptTime", "spAptDuration"].forEach(id => $(id).addEventListener("change", () => { if (moduleState.aptFor) updateAptFor(); }));
+    ["spWorkKehrung", "spWorkMessung", "spWorkFeststoff", "spWorkSchau", "spWorkOther"].forEach(id => $(id).addEventListener("change", () => { if (moduleState.aptFor) setTimeout(updateAptFor, 0); }));
     $("spCancelAppointment").addEventListener("click", closeModal);
     $("spDeleteAppointment").addEventListener("click", deleteAppointment);
     $("spPrintProposal").addEventListener("click", printProposal);
@@ -8314,6 +8321,7 @@
       const ms = e.target.closest("[data-sp-miss]"); if (ms) { openMissModal(ms.dataset.spMiss); return; }
       const mv = e.target.closest("[data-sp-move]"); if (mv) { openMoveModal(mv.dataset.spMove); return; }
       const gv = e.target.closest("[data-sp-give]"); if (gv) { giveAppointment(gv.dataset.spGive); return; }
+      const tn = e.target.closest("[data-tm-new]"); if (tn) { const day = iso(moduleState.date), f = mateFree(tn.dataset.tmNew, day, day === iso(new Date()) ? new Date().getHours() * 60 + 60 : 0); moduleState.nextFor = tn.dataset.tmNew; moduleState.teamOpen = true; openModal(day, f || "09:00", ""); return; }
       const tb = e.target.closest("[data-tm-back]"); if (tb) { moduleState.teamOpen = true; takeAppointmentBack(tb.dataset.tmBack); return; }
       const td = e.target.closest(".tm-day > summary"); if (td) { moduleState.teamOpen = !td.parentElement.open; return; }
       const tw = e.target.closest("[data-tm-day]"); if (tw) { moduleState.date = fromIso(tw.dataset.tmDay); moduleState.view = "day"; moduleState.teamOpen = true; render(); return; }
@@ -8524,9 +8532,9 @@
     return "09:00";
   }
   /* Termin, der sich mit [Beginn, Beginn+Dauer) überschneidet (oder null) */
-  function overlapWith(date, time, dur, ignoreId, tb = 0, ta = 0) {
+  function overlapWith(date, time, dur, ignoreId, tb = 0, ta = 0, list = appointments()) {
     const s = toMin(time) - tb, e = toMin(time) + dur + ta;
-    return appointments().find(a => a.id !== ignoreId && a.date === date
+    return list.find(a => a.id !== ignoreId && a.date === date
       && s < toMin(a.time) + (Number(a.duration) || 15) + clampTravel(a.travelAfter)
       && e > toMin(a.time) - clampTravel(a.travelBefore)) || null;
   }
@@ -8544,13 +8552,59 @@
       window.SPTeam.give(list, to, { pool: list.some(m => inPool(m.id)) });
       persist({ appointments: appointments().filter(x => !ids.has(x.id)), printPool: poolIds().filter(x => !ids.has(x)) });
       if (ids.has(moduleState.selectedId)) moduleState.selectedId = null;
-      render(); showNotice(`👥 Der Termin geht mit dem nächsten Abgleich an ${name}.`);
+      render(); showNotice(`👥 Der Termin geht mit dem nächsten Abgleich an ${name}.`); window.SPTeam.push();
     });
   }
   function takeAppointmentBack(id) {
     const a = window.SPTeam.takeBack(id); if (!a) return;
     persist({ appointments: appointments().concat([a]) });
     render(); showNotice("↩ Der Termin steht wieder in deinem Kalender.");
+  }
+  /* „Für wen?“ – Termin gleich für einen Kollegen ausmachen. Ohne Team unsichtbar, voreingestellt ist immer „Mich“. */
+  const mateAptsOn = (id, day) => window.SPTeam.ofMember(id).filter(x => x.date === day && !x.missed);
+  function mateFree(id, day, from) {
+    const list = mateAptsOn(id, day), d = Number($("spAptDuration").value) || 15;
+    for (let m = Math.max(8 * 60, from || 0); m + d <= 18 * 60; m += 5) if (!overlapWith(day, fromMin(m), d, null, 0, 0, list)) return fromMin(m);
+    return "";
+  }
+  function updateAptFor(fetchNow) {
+    const box = $("spAptFor"), ms = teamOn() && !moduleState.editingId ? window.SPTeam.mates() : [], who = ms.find(m => m.id === moduleState.aptFor);
+    if (!who) moduleState.aptFor = "";
+    box.hidden = !ms.length;
+    if (fetchNow && !who && teamOn() && !moduleState.editingId) window.SPTeam.fetch().then(ok => { if (ok && !moduleState.aptFor && !moduleState.editingId && !$("spAppointmentModal").hidden) { updateAptFor(); updateTeamHint(); } });   // still im Hintergrund
+    $("spPrintFromApt").hidden = !!who;
+    $("spPoolFromApt").textContent = who ? `🗂 In den Druckpool von ${who.name}` : "🗂 Speichern & in Druckpool";
+    $("spSaveAppointment").textContent = who ? `💾 Für ${who.name} speichern` : "💾 Nur speichern";
+    if (box.hidden) return;
+    let h = `<div class="tm-for-b" role="group" aria-label="Für wen?"><span>Für wen?</span><button type="button" data-for="" class="${who ? "" : "on"}">Mich</button>${ms.map(m => `<button type="button" data-for="${esc(m.id)}" class="${who === m ? "on" : ""}"><i style="background:${m.color}"></i>${esc(m.name)}</button>`).join("")}</div>`;
+    if (who) {
+      const day = $("spAptDate").value, list = day ? mateAptsOn(who.id, day) : [], t = $("spAptTime").value, d = Number($("spAptDuration").value) || 15;
+      const clash = day && t ? overlapWith(day, t, d, null, 0, 0, list) : null, free = day ? mateFree(who.id, day, clash ? toMin(clash.time) : 0) : "";
+      h += `<div class="tm-for-i"><small>${moduleState.aptForState === "run" ? "🔄 Hole den neuesten Stand …" : moduleState.aptForState === "off" ? `⚠ Sammelstelle nicht erreichbar. Letzter bekannter Stand von ${esc(who.name)}: ${esc(who.when)}` : `✓ Abgeglichen. Letzte Änderung von ${esc(who.name)}: ${esc(who.when)}`}</small>` +
+        (day ? `<div>${list.length ? list.map(x => `<span class="${clash === x ? "bad" : ""}"><b>${esc(x.time)}</b> ${esc(x.customer)}</span>`).join("") : `<em>Am ${esc(shortDate(day))} hat ${esc(who.name)} noch keinen Termin.</em>`}</div>` : "") +
+        (clash ? `<p>Um ${esc(t)} Uhr ist ${esc(who.name)} schon bei ${esc(clash.customer)}.</p>` : "") +
+        (free && free !== t && (clash || list.length) ? `<button type="button" class="btn btn-light" data-free="${free}">🕒 Freie Zeit nehmen: ${free} Uhr</button>` : "") + `</div>`;
+    }
+    box.innerHTML = h;
+    if (who && fetchNow) {
+      const id = who.id; moduleState.aptForState = "run"; updateAptFor();
+      window.SPTeam.fetch().then(ok => { moduleState.aptForState = ok ? "ok" : "off"; if (moduleState.aptFor === id && !$("spAppointmentModal").hidden) { updateAptFor(); updateTeamHint(); } });
+    }
+  }
+  /* Termin (samt Häusern der Gruppe) geht direkt in den Kalender des Kollegen */
+  function saveForMate(item, pool) {
+    const id = moduleState.aptFor, m = window.SPTeam.mates().find(x => x.id === id);
+    const clash = overlapWith(item.date, item.time, item.duration, null, clampTravel(item.travelBefore), clampTravel(item.travelAfter), mateAptsOn(id, item.date));
+    if (clash && !confirm(`${m.name} ist um ${clash.time} Uhr schon bei ${clash.customer}. Trotzdem speichern?`)) return;
+    closeModal();
+    offerGroupSiblings(item, sibs => {
+      const ids = new Set(sibs.map(x => x.id));
+      if (sibs.length) persist({ appointments: appointments().filter(x => !ids.has(x.id)) });
+      window.SPTeam.give([item, ...sibs], id, { pool });
+      moduleState.date = fromIso(item.date); moduleState.teamOpen = true; render();
+      showNotice(`👥 Termin für ${m.name}: ${window.SPTeam.when(item)} – wird übertragen …`);
+      window.SPTeam.push().then(ok => showNotice(ok ? `👥 Termin für ${m.name}: ${window.SPTeam.when(item)}. Er steht im Kalender, sobald ${m.name} die App im WLAN öffnet.` : `👥 Termin für ${m.name} ist gemerkt und geht raus, sobald die Sammelstelle erreichbar ist.`));
+    });
   }
   function updateTeamHint() {
     let el = $("spAptTeam");
@@ -8736,6 +8790,8 @@
     updateAptWishInfo();
     $("spDeleteAppointment").hidden = !a;
     $("spAptMoreActions").hidden = !a;
+    moduleState.aptFor = !a && teamOn() && moduleState.nextFor ? moduleState.nextFor : ""; moduleState.nextFor = "";
+    updateAptFor(true);
     $("spAptMoreFields").open = !!(a && (a.travelBefore || a.travelAfter || a.wishFrom || a.wishTo || a.bossNote));
     $("spAppointmentModal").hidden = false;
     $("spAptCustomer").focus();
@@ -9058,9 +9114,18 @@
     autoState.works = {};
     $("spAutoWhoBox").hidden = !teamOn() || !window.SPTeam.mates().length;
     $("spAutoWho").innerHTML = `<option value="">Mich</option>` + (teamOn() ? window.SPTeam.mates().map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("") : "");
-    $("spAutoWho").onchange = updateAuto;
+    $("spAutoWho").onchange = () => { updateAuto(); autoFetch(); };
     $("spAutoModal").hidden = false;
-    updateAuto();
+    updateAuto(); autoFetch();
+  }
+  /* Im Team vor dem Planen den neuesten Stand holen, damit nichts doppelt vergeben wird */
+  function autoFetch() {
+    if (!teamOn() || !window.SPTeam.mates().length) return;
+    window.SPTeam.fetch().then(ok => {
+      if (!ok || $("spAutoModal").hidden || !window.SPKunden) return;
+      autoState.kunden = autoState.kunden.map(k => window.SPKunden.get(k.id) || k);
+      const a = document.activeElement; if (!(a && a.closest && a.closest("#spAutoPreview"))) updateAuto();
+    });
   }
   function closeAutoModal() { $("spAutoModal").hidden = true; }
   /* Von „Aufgaben“ aus: Kunden samt Tätigkeiten direkt in die automatische Einplanung übernehmen */
@@ -9371,6 +9436,7 @@
     if (who) {                                                                          // für einen Kollegen geplant: geht mit dem nächsten Abgleich raus
       window.SPTeam.give(items, who, { pool: $("spAutoPool").checked });
       moduleState.date = fromIso(items[0].date); moduleState.view = "week"; closeAutoModal(); render();
+      window.SPTeam.push();
       alert(`${items.length} ${items.length === 1 ? "Termin geht" : "Termine gehen"} mit dem nächsten Abgleich an ${window.SPTeam.mates().find(m => m.id === who).name}.`);
       return;
     }
@@ -11697,12 +11763,13 @@
     if (!date || !time) return alert("Bitte Datum und Uhrzeit angeben.");
     const holiday=holidayMap(new Date(date).getFullYear()).get(date);
     if (holiday) return alert(`Am ${fmtDate(date)} ist ${holiday}. Termine an Feiertagen sind standardmäßig gesperrt.`);
-    const clash = overlapWith(date, time, Number($("spAptDuration").value) || 15, moduleState.editingId, clampTravel($("spAptTravelB").value), clampTravel($("spAptTravelA").value));
+    const clash = moduleState.aptFor ? null : overlapWith(date, time, Number($("spAptDuration").value) || 15, moduleState.editingId, clampTravel($("spAptTravelB").value), clampTravel($("spAptTravelA").value));
     if (clash && !confirm(`Der Termin überschneidet sich mit dem Termin um ${clash.time} Uhr (${clash.customer || "ohne Namen"}). Trotzdem speichern?`)) return;
     { const w = formWish();
       if (w.wishFrom && w.wishTo && toMin(w.wishFrom) >= toMin(w.wishTo)) return alert("Bei der Wunschzeit muss „Frühestens ab“ vor „Spätestens fertig bis“ liegen.");
       if (!aptWishOk(w, time, Number($("spAptDuration").value) || 15) && !confirm(`Der Kunde möchte ${aptWishText(w)}, der Termin liegt um ${time} Uhr. Trotzdem speichern?`)) return; }
     const item={ id:moduleState.editingId || uuid(), date,time, customer:$("spAptCustomer").value.trim(), street:$("spAptStreet").value.trim(), house:$("spAptHouse").value.trim(), zip:$("spAptZip").value.trim(), city:$("spAptCity").value.trim(), duration:Number($("spAptDuration").value)||15, notes:$("spAptNotes").value.trim(), payDirect: $("spAptPay").checked ? true : undefined, payAmount: $("spAptPay").checked && parseAmount($("spAptPayAmount").value) > 0 ? parseAmount($("spAptPayAmount").value) : undefined, hint:$("spAptHint").value.trim(), bossNote:$("spAptBossNote").value.trim(), travelBefore:clampTravel($("spAptTravelB").value), travelAfter:clampTravel($("spAptTravelA").value), wishFrom:$("spAptWishFrom").value || "", wishTo:$("spAptWishTo").value || "", works:selectedWorks(), workOther:$("spWorkOtherText").value.trim(), noFuel: ($("spWorkMessung").checked || $("spWorkFeststoff").checked) && $("spAptNoFuel").checked ? true : undefined, kid:moduleState.aptCustomer?.id||"", knr:moduleState.aptCustomer?.nr||"", ...(moduleState.pendingRetry && !moduleState.editingId ? { attempt: moduleState.pendingRetry.attempt, prevId: moduleState.pendingRetry.prevId } : {}), updatedAt:new Date().toISOString() };
+    if (moduleState.aptFor && !moduleState.editingId) return saveForMate(item, !!(opts && opts.pool) || (poolAutoOn() && !(opts && opts.plain)));
     const list=appointments(); const idx=list.findIndex(x=>x.id===item.id); if(idx>=0) list[idx]={ ...list[idx], ...item }; else list.push(item);
     persist({appointments:list}); moduleState.selectedId=item.id; moduleState.date=fromIso(date); closeModal(); render();
     const wasNew = !moduleState.editingIdBeforeSave;
