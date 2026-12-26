@@ -498,7 +498,7 @@
   }
   /* Gleiches Heimnetz absuchen: zuerst rund um bekannte Adressen, dann die üblichen Router-Bereiche */
   function search(step) {
-    var nets = known().map(function (h) { var m = /^(\d+\.\d+\.\d+)\.\d+$/.exec(h); return m && m[1]; }).concat(["192.168.178", "192.168.2", "192.168.0", "192.168.1", "10.0.0"]).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    var nets = known().map(function (h) { var m = /^(\d+\.\d+\.\d+)\.\d+$/.exec(h); return m && m[1]; }).concat(["192.168.178", "192.168.2", "192.168.0", "192.168.1", "172.20.10", "192.168.43", "10.0.0"]).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
     var all = [], done = 0; nets.forEach(function (n) { for (var i = 1; i < 255; i++) all.push(n + "." + i); });
     return new Promise(function (ok, no) {
       var over = false;
