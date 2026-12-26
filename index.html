@@ -2656,6 +2656,7 @@
           <button class="btn btn-light sp-minor" type="button" id="spWaOpen" hidden>💬 WhatsApp<span class="sp-lbl-l">-Pool</span><span class="sp-pool-count" id="spWaCount" hidden>0</span></button>
           <button class="btn btn-light sp-minor" type="button" id="spMailOpen" hidden>📧 Mail-Pool<span class="sp-pool-count" id="spMailCount" hidden>0</span></button>
           <button class="btn btn-light sp-minor" type="button" id="spPoolOpen">🗂 Druckpool<span class="sp-pool-count" id="spPoolCount" hidden>0</span></button>
+          <button class="btn btn-light sp-minor" type="button" id="spTeamOpen" hidden>👥 Abgleich<span class="tm-dot" id="spTeamDot" title="Neue Änderungen noch nicht weitergegeben" hidden></span></button>
           <details class="sp-toolmore sp-minor" id="spToolMore">
             <summary class="btn btn-light sp-minor">⋯ Mehr</summary>
             <div class="sp-toolmore-menu">
@@ -3045,6 +3046,7 @@
         <h3>✨ Zusatzfunktionen</h3>
         <p class="sp-ang-use">Nur einschalten, was du brauchst – alles andere bleibt ausgeblendet.</p>
         <div id="spExtrasBox"></div>
+        <div id="spTeamBox"></div>
       </div>
       <div class="sp-ang-grp">
         <h3>🗓 Jahreswechsel</h3>
@@ -4670,6 +4672,7 @@
       <span id="spAutoCount" class="sp-muted" style="font-weight:700"></span>
     </div>
     <div class="sp-form-grid">
+      <div class="field" id="spAutoWhoBox" hidden><label for="spAutoWho">Für wen?</label><select id="spAutoWho"></select></div>
       <div class="field"><label for="spAutoFrom">Termine ab (Datum)</label><input id="spAutoFrom" type="date"></div>
       <div class="field"><label for="spAutoTo">Termine bis (Datum)</label><input id="spAutoTo" type="date"></div>
       <div class="field"><label for="spAutoStart">Täglich ab (Uhrzeit)</label><input id="spAutoStart" type="time" step="300"></div>
@@ -8310,6 +8313,10 @@
       const xd = e.target.closest("[data-sp-exp-del]"); if (xd) { deleteExp(xd.dataset.spExpDel); return; }
       const ms = e.target.closest("[data-sp-miss]"); if (ms) { openMissModal(ms.dataset.spMiss); return; }
       const mv = e.target.closest("[data-sp-move]"); if (mv) { openMoveModal(mv.dataset.spMove); return; }
+      const gv = e.target.closest("[data-sp-give]"); if (gv) { giveAppointment(gv.dataset.spGive); return; }
+      const tb = e.target.closest("[data-tm-back]"); if (tb) { moduleState.teamOpen = true; takeAppointmentBack(tb.dataset.tmBack); return; }
+      const td = e.target.closest(".tm-day > summary"); if (td) { moduleState.teamOpen = !td.parentElement.open; return; }
+      const tw = e.target.closest("[data-tm-day]"); if (tw) { moduleState.date = fromIso(tw.dataset.tmDay); moduleState.view = "day"; moduleState.teamOpen = true; render(); return; }
       const pr = e.target.closest("[data-sp-print]"); if (pr) { printAppointmentNow(pr.dataset.spPrint); return; }
       const mg = e.target.closest("[data-sp-msg]"); if (mg) { openMsgModal(mg.dataset.spMsg); return; }
       const pl = e.target.closest("[data-sp-pool]"); if (pl) { const id = pl.dataset.spPool; if (inPool(id)) poolRemove([id]); else poolAdd([id], true); render(); return; }
@@ -8505,7 +8512,7 @@
     const inv = a.done && a.invoice ? ` · ${INV_SHORT[a.invoice] || ""}${a.invoice === "bar" && a.amount > 0 ? " " + fmtEUR(a.amount) : ""}` : "";
     const fu = a.missed ? followUpOf(a) : null;
     const missLabel = a.missed ? (fu ? `🚪 Nicht angetroffen · ${esc(attemptLabel(attemptOf(fu)))} am ${esc(shortDate(fu.date))}` : (attemptOf(a) >= 3 ? "🚪 Nicht angetroffen – letzte Anmeldung" : "🚪 Nicht angetroffen – neu anmelden")) : "🚪 Nicht angetroffen";
-    return `<div class="sp-appt-wrap">${btn}<div class="sp-appt-actions"><button type="button" class="sp-act${a.done ? " done" : ""}" data-sp-done="${esc(a.id)}">${a.done ? "✔ Erledigt" + esc(inv) : "☐ Erledigt?"}</button><button type="button" class="sp-act" data-sp-print="${esc(a.id)}">🖨 Drucken</button>${(ph => ph ? `<a class="sp-act sp-call" href="tel:${esc(ph.dial)}" title="${esc(ph.raw)} anrufen" aria-label="Kunden anrufen: ${esc(ph.raw)}">📞<span class="sp-call-l"> Anrufen</span></a>` : "")(aptPhones(a)[0])}<details class="sp-more"><summary class="sp-act${a.missed ? " missed" : ""}">${a.missed ? "🚪 " : ""}⋯ Mehr</summary><div class="sp-more-menu"><button type="button" class="sp-act" data-sp-sweep="${esc(a.id)}">🧹 Kehr-Zettel</button><button type="button" class="sp-act" data-sp-meas="${esc(a.id)}">📏 Mess-Zettel</button><button type="button" class="sp-act" data-sp-msg="${esc(a.id)}">📲 Termin ansagen</button><button type="button" class="sp-act" data-sp-pool="${esc(a.id)}">🗂 ${pooled ? "Aus Druckpool nehmen" : "In Druckpool legen"}</button><button type="button" class="sp-act${a.missed ? " missed" : ""}" data-sp-miss="${esc(a.id)}">${missLabel}</button><button type="button" class="sp-act" data-sp-move="${esc(a.id)}">⇄ Verschieben</button></div></details></div></div>`;
+    return `<div class="sp-appt-wrap">${btn}<div class="sp-appt-actions"><button type="button" class="sp-act${a.done ? " done" : ""}" data-sp-done="${esc(a.id)}">${a.done ? "✔ Erledigt" + esc(inv) : "☐ Erledigt?"}</button><button type="button" class="sp-act" data-sp-print="${esc(a.id)}">🖨 Drucken</button>${(ph => ph ? `<a class="sp-act sp-call" href="tel:${esc(ph.dial)}" title="${esc(ph.raw)} anrufen" aria-label="Kunden anrufen: ${esc(ph.raw)}">📞<span class="sp-call-l"> Anrufen</span></a>` : "")(aptPhones(a)[0])}<details class="sp-more"><summary class="sp-act${a.missed ? " missed" : ""}">${a.missed ? "🚪 " : ""}⋯ Mehr</summary><div class="sp-more-menu"><button type="button" class="sp-act" data-sp-sweep="${esc(a.id)}">🧹 Kehr-Zettel</button><button type="button" class="sp-act" data-sp-meas="${esc(a.id)}">📏 Mess-Zettel</button><button type="button" class="sp-act" data-sp-msg="${esc(a.id)}">📲 Termin ansagen</button><button type="button" class="sp-act" data-sp-pool="${esc(a.id)}">🗂 ${pooled ? "Aus Druckpool nehmen" : "In Druckpool legen"}</button><button type="button" class="sp-act${a.missed ? " missed" : ""}" data-sp-miss="${esc(a.id)}">${missLabel}</button><button type="button" class="sp-act" data-sp-move="${esc(a.id)}">⇄ Verschieben</button>${teamOn() && !a.done && !a.missed ? `<button type="button" class="sp-act" data-sp-give="${esc(a.id)}">👥 An Kollegen übergeben</button>` : ""}</div></details></div></div>`;
   }
   function freeTimeIn(day, hour) {
     const used = appointments().filter(a => a.date === day && Number(a.time.slice(0, 2)) === hour).map(a => a.time);
@@ -8527,11 +8534,38 @@
     return `<button type="button" class="sp-add" data-sp-open="" data-date="${esc(day)}" data-time="${esc(time)}" aria-label="${esc(aria || "Termin anlegen")}">${label}</button>`;
   }
 
+  /* Team (team.js): Termine der Kollegen – nur zum Ansehen, eigener Kalender bleibt unberührt */
+  const teamOn = () => !!(window.SPTeam && window.SPTeam.active());
+  function giveAppointment(id) {
+    const a = appointments().find(x => x.id === id); if (!a) return;
+    const list = slipUnit(a).filter(m => !m.done);
+    window.SPTeam.choose(list.length > 1 ? `${list.length} Häuser übergeben` : "Termin übergeben", `${a.customer || "Ohne Namen"} · ${window.SPTeam.when(a)}`, (to, name) => {
+      const ids = new Set(list.map(m => m.id));
+      window.SPTeam.give(list, to, { pool: list.some(m => inPool(m.id)) });
+      persist({ appointments: appointments().filter(x => !ids.has(x.id)), printPool: poolIds().filter(x => !ids.has(x)) });
+      if (ids.has(moduleState.selectedId)) moduleState.selectedId = null;
+      render(); showNotice(`👥 Der Termin geht mit dem nächsten Abgleich an ${name}.`);
+    });
+  }
+  function takeAppointmentBack(id) {
+    const a = window.SPTeam.takeBack(id); if (!a) return;
+    persist({ appointments: appointments().concat([a]) });
+    render(); showNotice("↩ Der Termin steht wieder in deinem Kalender.");
+  }
+  function updateTeamHint() {
+    let el = $("spAptTeam");
+    if (!teamOn()) { if (el) el.hidden = true; return; }
+    if (!el) { el = document.createElement("div"); el.id = "spAptTeam"; el.className = "tm-hint"; const i = $("spAptCustomerInfo"); i.parentElement.insertAdjacentElement("afterend", el); }
+    const c = moduleState.aptCustomer, m = c ? window.SPTeam.openFor(c.id) : null;
+    el.hidden = !m;
+    if (m) el.textContent = `👥 ${m.mate} hat dort schon einen Termin: ${window.SPTeam.when(m)}`;
+  }
+
   function renderDay(d, holidayOf) {
     const key = iso(d), h = holidayOf(d);
     const list = appointments().filter(a => a.date === key).sort(byTime);
     const label = h ? `Feiertag: ${esc(h)} – keine Termine möglich` : (list.length ? `${list.length} ${list.length === 1 ? "Termin" : "Termine"}` : "Keine Termine");
-    let html = `<div class="sp-day-summary${h ? " holiday" : ""}">${label}</div>`;
+    let html = `<div class="sp-day-summary${h ? " holiday" : ""}">${label}</div>` + (teamOn() ? window.SPTeam.dayHtml(key, moduleState.teamOpen) : "");
     if (!list.length && !moduleState.showEmpty) {
       return html + `<div class="sp-empty-day">${h ? "An Feiertagen werden keine Termine angelegt." : "Für diesen Tag ist noch nichts eingetragen." + "<br>" + addBtn(key, firstFreeSlot(key), "+ Termin anlegen")}</div>`;
     }
@@ -8551,7 +8585,7 @@
       const key = iso(d), h = holidayOf(d), weekend = d.getDay() === 0 || d.getDay() === 6;
       const list = appointments().filter(a => a.date === key).sort(byTime);
       const wd = new Intl.DateTimeFormat("de-DE", { weekday: "short" }).format(d);
-      return `<div class="sp-week-day${key === today ? " today" : ""}${h ? " holiday" : ""}${weekend ? " weekend" : ""}"><button type="button" class="sp-week-head" data-sp-day="${key}" title="Tagesansicht öffnen"><span>${esc(wd)} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.</span><span class="sp-count">${list.length || ""}</span>${h ? `<small>${esc(h)}</small>` : ""}</button><div class="sp-week-list">${list.length ? list.map(a => apptCard(a, true)).join("") : `<div class="sp-week-none">–</div>`}</div>${h ? "" : addBtn(key, firstFreeSlot(key), "+", "Termin anlegen")}</div>`;
+      return `<div class="sp-week-day${key === today ? " today" : ""}${h ? " holiday" : ""}${weekend ? " weekend" : ""}"><button type="button" class="sp-week-head" data-sp-day="${key}" title="Tagesansicht öffnen"><span>${esc(wd)} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.</span><span class="sp-count">${list.length || ""}</span>${h ? `<small>${esc(h)}</small>` : ""}</button><div class="sp-week-list">${list.length ? list.map(a => apptCard(a, true)).join("") : `<div class="sp-week-none">–</div>`}</div>${teamOn() ? window.SPTeam.weekHtml(key) : ""}${h ? "" : addBtn(key, firstFreeSlot(key), "+", "Termin anlegen")}</div>`;
     }).join("")}</div>`;
   }
 
@@ -8827,6 +8861,7 @@
     }
     updateAptHintInfo();
     updateWishHint();
+    updateTeamHint();
   }
   /* Kundendaten aus dem geöffneten Termin heraus ändern; danach Name/Adresse (und geänderte Hinweise) im Termin übernehmen */
   function editCustomerFromAppointment() {
@@ -9021,6 +9056,9 @@
     $("spAutoSatTimes").hidden = p.sat !== true;
     autoState.kunden = []; autoState.groupNote = ""; autoState.offered = new Set();
     autoState.works = {};
+    $("spAutoWhoBox").hidden = !teamOn() || !window.SPTeam.mates().length;
+    $("spAutoWho").innerHTML = `<option value="">Mich</option>` + (teamOn() ? window.SPTeam.mates().map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("") : "");
+    $("spAutoWho").onchange = updateAuto;
     $("spAutoModal").hidden = false;
     updateAuto();
   }
@@ -9144,14 +9182,20 @@
     const isSat = key => fromIso(key).getDay() === 6;
     const S = key => (isSat(key) ? satStart : startMin), E = key => (isSat(key) ? satEnd : endMin);
 
-    const existing = appointments();
+    const who = teamOn() ? $("spAutoWho").value : "";                                  // Kollege, für den geplant wird ("" = ich)
+    const mateApts = teamOn() ? window.SPTeam.apts() : [];
+    const existing = who ? mateApts.filter(a => a.mateId === who) : appointments();    // belegte Zeiten
+    const taken = who ? existing.concat(appointments()) : existing;
+    res.mate = [];
     const sameKey = a => `${(a.customer || "").toLowerCase()}|${(a.street || "").toLowerCase()}|${(a.house || "").toLowerCase()}`;
     const cand = [];
     autoState.kunden.forEach(k => {
       const kk = `${k.name.toLowerCase()}|${k.street.toLowerCase()}|${k.house.toLowerCase()}`;
-      const has = existing.some(a => !a.missed && a.date >= from && a.date <= to && (a.kid === k.id || sameKey(a) === kk));
+      const has = taken.some(a => !a.missed && a.date >= from && a.date <= to && (a.kid === k.id || sameKey(a) === kk));
       const rt = retryInfo(k);
       if (rt && rt.exhausted) { res.exhausted.push(k); return; }
+      const mt = has ? null : mateApts.find(a => !a.missed && a.kid === k.id && a.date >= from && a.date <= to);
+      if (mt) { res.mate.push({ k, a: mt }); return; }
       (has ? res.skipped : cand).push(k);
     });
     res.candidates = cand.length;
@@ -9307,6 +9351,7 @@
     }
     if (plan.unplaced.length) html += `<div class="sp-auto-warn">Für ${plan.unplaced.length} Kunden ist im gewählten Zeitraum kein freier Platz mehr (${plan.unplaced.slice(0, 3).map(k => esc(k.name)).join(", ")}${plan.unplaced.length > 3 ? " …" : ""}). Verlängere den Zeitraum oder die tägliche Zeit.</div>`;
     if (plan.skipped.length) html += `<div class="sp-auto-warn">${plan.skipped.length} ${plan.skipped.length === 1 ? "Kunde hat" : "Kunden haben"} im Zeitraum schon einen Termin und ${plan.skipped.length === 1 ? "wird" : "werden"} übersprungen (${plan.skipped.slice(0, 3).map(k => esc(k.name)).join(", ")}${plan.skipped.length > 3 ? " …" : ""}).</div>`;
+    if (plan.mate.length) html += `<div class="sp-auto-warn">👥 ${plan.mate.length} ${plan.mate.length === 1 ? "Kunde hat" : "Kunden haben"} schon einen Termin bei einem Kollegen und ${plan.mate.length === 1 ? "wird" : "werden"} übersprungen (${plan.mate.slice(0, 3).map(x => `${esc(x.k.name)} – ${esc(x.a.mate)}, ${shortDate(x.a.date)}`).join("; ")}${plan.mate.length > 3 ? " …" : ""}).</div>`;
     if ((plan.wishFailed || []).length) html += `<div class="sp-auto-warn">Für ${plan.wishFailed.length} ${plan.wishFailed.length === 1 ? "Kunden passt" : "Kunden passt"} keine Wunschzeit in den gewählten Zeitraum (${plan.wishFailed.slice(0, 3).map(k => esc(k.name) + " – " + esc(window.SPKunden.wishText(k))).join("; ")}${plan.wishFailed.length > 3 ? " …" : ""}). Verlängere den Zeitraum oder schalte „Wunschzeiten beachten“ aus.</div>`;
     if (plan.exhausted.length) html += `<div class="sp-auto-warn">${plan.exhausted.length} ${plan.exhausted.length === 1 ? "Kunde wurde" : "Kunden wurden"} bei der 3. und letzten Anmeldung nicht angetroffen und ${plan.exhausted.length === 1 ? "wird" : "werden"} nicht erneut eingeplant (${plan.exhausted.slice(0, 3).map(k => esc(k.name)).join(", ")}${plan.exhausted.length > 3 ? " …" : ""}).</div>`;
     box.innerHTML = html;
@@ -9322,6 +9367,13 @@
       const w = autoWork(k.id);
       return { id: uuid(), date, time, customer: k.name, street: k.street, house: k.house, zip: k.zip, city: k.city, duration: p.dur || dur, notes: k.notes || "", ...(k.payDirect ? { payDirect: true, ...(k.payAmount > 0 ? { payAmount: k.payAmount } : {}) } : {}), works: autoWorkList(w), workOther: w.other ? w.text.trim() : "", kid: k.id, knr: k.nr, ...(k.bossNote ? { bossNote: k.bossNote } : {}), ...(p.tb ? { travelBefore: p.tb } : {}), ...(p.ta ? { travelAfter: p.ta } : {}), ...(p.retry ? { attempt: p.retry.attempt, prevId: p.retry.prevId } : {}), auto: batch, updatedAt: now };
     });
+    const who = teamOn() ? $("spAutoWho").value : "";
+    if (who) {                                                                          // für einen Kollegen geplant: geht mit dem nächsten Abgleich raus
+      window.SPTeam.give(items, who, { pool: $("spAutoPool").checked });
+      moduleState.date = fromIso(items[0].date); moduleState.view = "week"; closeAutoModal(); render();
+      alert(`${items.length} ${items.length === 1 ? "Termin geht" : "Termine gehen"} mit dem nächsten Abgleich an ${window.SPTeam.mates().find(m => m.id === who).name}.`);
+      return;
+    }
     persist({ appointments: appointments().concat(items) });
     if ($("spAutoPool").checked) poolAdd(items.map(a => a.id));
     autoSavePrefs({ lastBatch: batch, sat: $("spAutoSat").checked, satStart: $("spAutoSatStart").value || "08:00", satEnd: $("spAutoSatEnd").value || "12:00", start: $("spAutoStart").value, end: $("spAutoEnd").value, duration: String(dur), pause: $("spAutoBreak").checked, max: plan.maxDay || "", wish: $("spAutoWish").checked, route: $("spAutoRoute").checked, drive: $("spAutoDrive").checked, speed: Number($("spAutoSpeed").value) || 40 });
@@ -9355,7 +9407,7 @@
       return { id: a.id, kid: a.kid || "", knr: a.kid ? "" : String(a.knr || ""), date: a.date, dateText: new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }).format(fromIso(a.date)), dateShort: new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit" }).format(fromIso(a.date)).replace(/\.?$/, "."), time: a.time || "",
         label: att > 1 ? attemptLabel(att) : "", works: worksText(a), notes: a.notes || "", hint,
         status: annState(a) === "ok" ? "✔ Termin ist dem Kunden angesagt" : annState(a) === "stale" ? "⚠ Termin geändert – neu ansagen" : "" };
-    });
+    }).concat(teamOn() ? window.SPTeam.apts().filter(a => !a.done && !a.missed && a.kid && a.date >= iso(new Date())).map(a => ({ id: a.id, kid: a.kid, knr: "", date: a.date, dateText: new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }).format(fromIso(a.date)), dateShort: new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit" }).format(fromIso(a.date)).replace(/\.?$/, "."), time: a.time, label: "👥 " + a.mate, works: worksText(a), notes: "", hint: "", status: "" })) : []);
   }
   /* ================= Zähler: erledigte Häuser (x/y) und Kasse (Bargeld) ================= */
   function cashStart() { const v = data().cashStart; return typeof v === "string" ? v : ""; }
@@ -12460,6 +12512,7 @@
   <script src="sicherung.js"></script>
   <script src="qrcode.js"></script>
   <script src="extras.js"></script>
+  <script src="team.js"></script>
   <script src="start-hub.js"></script>
 </body>
 

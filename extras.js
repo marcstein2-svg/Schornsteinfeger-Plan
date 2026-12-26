@@ -34,7 +34,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { alert("Die Einstellung konnte nicht gespeichert werden (Speicher voll)."); }
     try { window.dispatchEvent(new CustomEvent("sp-extras-changed", { detail: { key: k } })); } catch (e) {}
   }
-  window.SPExtras = { get: read, on: function (k) { return !!read()[k]; }, set: set };
+  window.SPExtras = { sheet: sheet, deliver: deliver, get: read, on: function (k) { return !!read()[k]; }, set: set };
 
   var css = document.createElement("style");
   css.textContent =

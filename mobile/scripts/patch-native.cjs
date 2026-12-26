@@ -55,6 +55,8 @@ if (target === "android") {
     for (const perm of ["android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"]) {
       if (!s.includes(perm)) s = s.replace(/<\/manifest>\s*$/, `    <uses-permission android:name="${perm}" />\n</manifest>\n`);
     }
+    // Team-Abgleich: Die Sammelstelle im WLAN des Betriebs hat kein HTTPS-Zertifikat. Der Inhalt ist schon verschlüsselt (AES-256-GCM).
+    if (!s.includes("usesCleartextTraffic")) s = s.replace(/<application\b/, '<application\n        android:usesCleartextTraffic="true"');
     return s;
   });
 
@@ -95,6 +97,9 @@ if (target === "android") {
     ["NSCalendarsWriteOnlyAccessUsageDescription", "<string>" + CAL_WRITE + "</string>"],
     ["NSCalendarsFullAccessUsageDescription", "<string>" + CAL_FULL + "</string>"],
     ["NSCalendarsUsageDescription", "<string>" + CAL_FULL + "</string>"],
+    // Team-Abgleich mit der Sammelstelle im WLAN des Betriebs (nur lokale Adressen dürfen ohne HTTPS angesprochen werden)
+    ["NSLocalNetworkUsageDescription", "<string>Damit sich die Geräte eures Betriebs im eigenen WLAN abgleichen können. Die Daten sind verschlüsselt und gehen nicht ins Internet.</string>"],
+    ["NSAppTransportSecurity", "<dict>\n\t\t<key>NSAllowsLocalNetworking</key>\n\t\t<true/>\n\t</dict>"],
     // Nur übliche HTTPS-Verschlüsselung → Apple fragt beim Hochladen nicht jedes Mal nach dem Export.
     ["ITSAppUsesNonExemptEncryption", "<false/>"],
   ];
