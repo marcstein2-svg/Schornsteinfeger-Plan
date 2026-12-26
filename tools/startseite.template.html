@@ -59,7 +59,11 @@
         linear-gradient(180deg, #13161A 0%, #1B1F24 60%, #20252B 100%);
       padding-bottom: clamp(150px, 19vw, 250px);
     }
-    .roofs { position: absolute; left: 0; right: 0; bottom: 0; height: clamp(110px, 15vw, 210px); background: url("img/roofs.png") center bottom / cover no-repeat; pointer-events: none; }
+    .roofs { position: absolute; left: 0; right: 0; bottom: 0; height: clamp(110px, 15vw, 210px); pointer-events: none; }
+    .roof { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; overflow: visible; stroke-linejoin: round; }
+    .roof.far { fill: #1A1E23; stroke: rgba(233,199,127,.2); stroke-width: 3.5; }
+    .roof.near { fill: #1D2227; stroke: #C79A42; stroke-width: 4.5; }
+    .roof .win { fill: #E9C77F; stroke: none; }
     .hero .wrap { position: relative; z-index: 1; }
     .top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
     .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 1.15rem; text-decoration: none; letter-spacing: -.01em; }
@@ -78,6 +82,7 @@
       font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
     }
     h1 { font-size: clamp(2.3rem, 5.4vw, 4rem); line-height: 1.04; letter-spacing: -.035em; margin: 18px 0 16px; font-weight: 850; }
+    h1 .ln { display: block; }
     h1 em { font-style: normal; color: var(--lgold); }
     .lead { font-size: clamp(1.02rem, 1.6vw, 1.2rem); color: #C9CDD2; max-width: 34em; margin: 0 0 30px; }
 
@@ -123,6 +128,59 @@
       mask-composite: intersect;
     }
 
+    /* ---------- Ein Arbeitstag: Handy bleibt stehen, die Bilder wechseln beim Scrollen ---------- */
+    .day { position: relative; padding: 64px 0 8px; }
+    .day h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.02em; margin: 0 0 28px; line-height: 1.15; }
+    .day .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; }
+    .day .step { margin: 0 0 26px; max-width: 27em; }
+    .day time { display: block; color: #9A7428; font-weight: 850; font-size: 1.5rem; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .day h3 { margin: 2px 0 4px; font-size: 1.25rem; letter-spacing: -.015em; line-height: 1.2; }
+    .day p { margin: 0; color: var(--mute); }
+    .day .phone { display: block; transform: none; position: relative; z-index: 1; }
+    .day .scr { aspect-ratio: 660 / 1434; }
+    .day .scr img { position: absolute; inset: 0; height: 100%; }
+    .day .scr img + img { visibility: hidden; }
+    .sun { display: none; }
+
+    /* ---------- Bewegung (nur mit Klasse .mo, also nie bei „Bewegung reduzieren“) ---------- */
+    .brush { display: none; }
+    .mo .brush { display: block; position: fixed; z-index: 5; right: 16px; top: 0; width: 30px; height: 100%; color: var(--gold); pointer-events: none; }
+    .mo .brush i { position: absolute; left: 14px; top: 0; width: 2px; height: 100%; background: currentColor; transform-origin: 50% 0; transform: scaleY(0); }
+    .mo .brush svg { position: absolute; left: 0; top: -15px; width: 30px; height: 30px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; fill: none; }
+    .legal-open .brush { display: none; }
+
+    .mo h1 .ln { display: block; overflow: hidden; padding: .04em 0 .16em; margin-bottom: -.2em; }
+    .mo h1 .ln > * { display: block; animation: rise .9s cubic-bezier(.2,.8,.2,1) both; }
+    .mo h1 .ln:nth-child(2) > * { animation-delay: .12s; }
+    .mo h1 .ln:nth-child(3) > * { animation-delay: .24s; }
+    @keyframes rise { from { transform: translateY(115%); } }
+    .mo .hpic img, .mo .roof, .mo .hero .phone { will-change: transform; }
+    .mo .roof .win { opacity: .07 !important; transition: opacity .5s ease; }
+    .mo .roof .win.lit { opacity: .92 !important; }
+
+    .mo .f, .mo .scard { opacity: 0; transform: translateY(38px); transition: opacity .6s ease, transform .8s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0s); }
+    .mo .f .ic svg { stroke-dasharray: 80; stroke-dashoffset: 80; transition: stroke-dashoffset 1.3s ease; transition-delay: calc(var(--d, 0s) + .25s); }
+    .mo .f.in, .mo .scard.in { opacity: 1; transform: none; }
+    .mo .f.in .ic svg { stroke-dashoffset: 0; }
+
+    .mo.story .day { height: 420vh; height: 420svh; padding: 0; }
+    .mo.story .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; align-items: center; }
+    .mo.story .day .grid { grid-template-columns: 1.1fr .9fr; }
+    .mo.story .day h2 { margin: 0 0 clamp(20px, 5vh, 48px); }
+    .mo.story .steps { position: relative; height: 300px; }
+    .mo.story .step { position: absolute; inset: 0; margin: 0; opacity: 0; transform: translateY(44px); transition: opacity .3s ease, transform .6s cubic-bezier(.2,.8,.2,1); }
+    .mo.story .step.past { transform: translateY(-44px); }
+    .mo.story .step.on { opacity: 1; transform: none; transition-delay: .12s; }
+    .mo.story .day time { font-size: clamp(3.4rem, 8vw, 6.4rem); line-height: 1; }
+    .mo.story .day h3 { font-size: clamp(1.4rem, 2.6vw, 2rem); margin: 12px 0 8px; }
+    .mo.story .day p { font-size: clamp(1rem, 1.4vw, 1.15rem); }
+    .mo.story .day .phone { width: min(330px, 38vh); width: min(330px, 38svh); }
+    .mo.story .day .scr img { visibility: visible; clip-path: inset(0); transition: clip-path .7s cubic-bezier(.6,0,.2,1); }
+    .mo.story .day .scr img.wait { clip-path: inset(100% 0 0 0); }
+    .mo.story .sun { display: block; position: absolute; left: 50%; top: 50%; width: 62vmin; height: 62vmin; margin: -31vmin; border-radius: 50%; background: #EBCB87; will-change: transform; }
+    .mo.story .grid > div:first-child { position: relative; z-index: 1; }
+    .mo.story .show { position: relative; display: flex; justify-content: center; }
+
     /* ---------- Funktionen ---------- */
     .features { padding: 64px 0 24px; }
     .features h2, .support h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.02em; margin: 0 0 8px; line-height: 1.15; }
@@ -165,9 +223,14 @@
     .legal .legalhead { display: flex; align-items: center; gap: 12px; padding: 18px 0 4px; font-weight: 800; text-decoration: none; }
     .legal .legalhead img { width: 36px; height: 36px; border-radius: 9px; }
 
+    @media (max-width: 1220px) {
+      .mo .brush { right: auto; left: 2px; width: 16px; }
+      .mo .brush i { left: 7px; width: 1.5px; }
+      .mo .brush svg { width: 16px; height: 16px; top: -8px; stroke-width: 2.4; }
+    }
     @media (max-width: 900px) {
       .hero-grid { grid-template-columns: 1fr; }
-      .phone { display: none; }
+      .hero .phone { display: none; }
       .fgrid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 640px) {
@@ -187,6 +250,15 @@
       .f .ic { margin: 0; width: 42px; height: 42px; font-size: 20px; flex: none; }
       .btn { font-size: .9rem; }
       .top-link .long { display: none; }
+      .day .grid, .mo.story .day .grid { grid-template-columns: 1fr; gap: 0; }
+      .mo.story .stage { align-items: flex-start; padding-top: clamp(28px, 6vh, 56px); }
+      .mo.story .day h2 { margin-bottom: 14px; font-size: 1.15rem; color: var(--mute); }
+      .mo.story .steps { height: 204px; }
+      .mo.story .day time { font-size: 3.3rem; }
+      .mo.story .day h3 { margin: 6px 0 4px; }
+      .mo.story .day .phone { width: min(300px, 78vw); }
+      .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 70px; background: linear-gradient(rgba(246,241,231,0), var(--cream)); }
+      .mo.story .sun { width: 96vw; height: 96vw; margin: -48vw; top: 36%; }
     }
   </style>
 </head>
@@ -209,6 +281,8 @@
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
 </svg>
 
+<div class="brush" aria-hidden="true"><i></i><svg viewBox="0 0 30 30"><path d="M18.0 15.0L28.0 15.0"/><path d="M17.8 16.1L27.0 20.0"/><path d="M17.1 17.1L24.2 24.2"/><path d="M16.1 17.8L20.0 27.0"/><path d="M15.0 18.0L15.0 28.0"/><path d="M13.9 17.8L10.0 27.0"/><path d="M12.9 17.1L5.8 24.2"/><path d="M12.2 16.1L3.0 20.0"/><path d="M12.0 15.0L2.0 15.0"/><path d="M12.2 13.9L3.0 10.0"/><path d="M12.9 12.9L5.8 5.8"/><path d="M13.9 12.2L10.0 3.0"/><path d="M15.0 12.0L15.0 2.0"/><path d="M16.1 12.2L20.0 3.0"/><path d="M17.1 12.9L24.2 5.8"/><path d="M17.8 13.9L27.0 10.0"/><circle cx="15" cy="15" r="3" fill="currentColor"/></svg></div>
+
 <div class="site">
   <header class="hero">
     <div class="wrap">
@@ -220,7 +294,7 @@
       <div class="hero-grid">
         <div>
           <span class="chip">Für Schornsteinfeger</span>
-          <h1>Dein Bezirk.<br>Dein Tag.<br><em>Alles im Blick.</em></h1>
+          <h1><span class="ln"><span>Dein Bezirk.</span></span> <span class="ln"><span>Dein Tag.</span></span> <span class="ln"><em>Alles im Blick.</em></span></h1>
           <p class="lead">Termine, Kunden, Anmeldungen, Restelisten, Kasse und Arbeitszeit – die Arbeitsplanung für das Schornsteinfeger-Handwerk.</p>
 
           <div class="choices">
@@ -256,10 +330,39 @@
         <img src="img/foto-schornsteinfeger.jpg" width="1800" height="1200" alt="Schornsteinfeger kehrt einen Schornstein mit Schieferverkleidung" loading="lazy">
       </picture>
     </figure>
-    <div class="roofs" aria-hidden="true"></div>
+    <div class="roofs" aria-hidden="true">
+      <svg class="roof far" viewBox="0 0 2400 420" preserveAspectRatio="xMidYMax slice"><path d="M-28.8 560 L-28.8 221.2 L70.0 178.1 L168.8 221.2 L168.8 560"/><rect x="252.5" y="141.0" width="25.2" height="140.1"/><rect x="246.5" y="129.0" width="37.2" height="14" rx="3"/><path d="M145.1 560 L145.1 246.9 L234.3 207.4 L323.6 246.9 L323.6 560"/><rect x="441.9" y="143.8" width="28.9" height="139.4"/><rect x="435.9" y="131.8" width="40.9" height="14" rx="3"/><path d="M302.2 560 L302.2 257.5 L413.1 201.3 L524.0 257.5 L524.0 560"/><rect x="638.6" y="75.1" width="31.0" height="153.9"/><rect x="632.6" y="63.1" width="43.0" height="14" rx="3"/><path d="M497.4 560 L497.4 213.1 L621.0 152.9 L744.7 213.1 L744.7 560"/><rect x="759.3" y="168.2" width="31.3" height="141.4"/><rect x="753.3" y="156.2" width="43.3" height="14" rx="3"/><path d="M715.0 560 L715.0 287.6 L840.3 208.3 L965.7 287.6 L965.7 560"/><path d="M1037.2 560 L1037.2 230.0 L1131.1 172.6 L1224.9 230.0 L1224.9 560"/><path d="M1202.4 560 L1202.4 225.6 L1323.7 162.4 L1444.9 225.6 L1444.9 560"/><rect x="1453.0" y="122.8" width="28.0" height="137.7"/><rect x="1447.0" y="110.8" width="40.0" height="14" rx="3"/><path d="M1415.8 560 L1415.8 229.0 L1521.5 170.3 L1627.1 229.0 L1627.1 560"/><path d="M1688.6 560 L1688.6 247.2 L1793.6 196.6 L1898.7 247.2 L1898.7 560"/><rect x="2040.5" y="136.3" width="24.8" height="132.9"/><rect x="2034.5" y="124.3" width="36.8" height="14" rx="3"/><path d="M1928.5 560 L1928.5 233.1 L2015.6 191.3 L2102.6 233.1 L2102.6 560"/><rect x="2116.5" y="116.0" width="26.1" height="167.2"/><rect x="2110.5" y="104.0" width="38.1" height="14" rx="3"/><path d="M2081.7 560 L2081.7 247.3 L2176.4 199.5 L2271.2 247.3 L2271.2 560"/><rect x="2442.0" y="137.0" width="27.6" height="159.5"/><rect x="2436.0" y="125.0" width="39.6" height="14" rx="3"/><path d="M2306.6 560 L2306.6 265.0 L2410.0 213.8 L2513.4 265.0 L2513.4 560"/></svg>
+      <svg class="roof near" viewBox="0 0 2400 420" preserveAspectRatio="xMidYMax slice"><rect x="190.4" y="234.3" width="39.5" height="161.5"/><rect x="184.4" y="222.3" width="51.5" height="14" rx="3"/><path d="M-28.7 560 L-28.7 403.4 L144.9 295.1 L318.4 403.4 L318.4 560"/><rect x="482.7" y="227.1" width="37.8" height="174.6"/><rect x="476.7" y="215.1" width="49.8" height="14" rx="3"/><path d="M276.7 560 L276.7 393.8 L440.0 310.2 L603.3 393.8 L603.3 560"/><rect x="610.2" y="202.1" width="29.4" height="166.6"/><rect x="604.2" y="190.1" width="41.4" height="14" rx="3"/><path d="M564.1 560 L564.1 340.3 L678.3 280.9 L792.5 340.3 L792.5 560"/><rect class="win" x="667.3" y="380.3" width="22" height="28.6" rx="4" opacity="0.58"/><rect x="840.2" y="172.0" width="32.3" height="177.5"/><rect x="834.2" y="160.0" width="44.3" height="14" rx="3"/><path d="M765.1 560 L765.1 338.2 L896.5 268.1 L1028.0 338.2 L1028.0 560"/><rect class="win" x="799.7" y="378.2" width="22" height="28.6" rx="4" opacity="0.31"/><rect class="win" x="856.9" y="378.2" width="22" height="28.6" rx="4" opacity="0.36"/><rect x="1090.5" y="184.2" width="35.3" height="177.3"/><rect x="1084.5" y="172.2" width="47.3" height="14" rx="3"/><path d="M996.4 560 L996.4 352.7 L1145.5 284.3 L1294.6 352.7 L1294.6 560"/><rect x="1306.7" y="217.8" width="33.0" height="182.5"/><rect x="1300.7" y="205.8" width="45.0" height="14" rx="3"/><path d="M1258.8 560 L1258.8 379.1 L1394.3 297.5 L1529.8 379.1 L1529.8 560"/><rect x="1719.3" y="192.2" width="37.0" height="161.9"/><rect x="1713.3" y="180.2" width="49.0" height="14" rx="3"/><path d="M1497.3 560 L1497.3 327.2 L1655.9 258.8 L1814.5 327.2 L1814.5 560"/><rect class="win" x="1530.5" y="367.2" width="22" height="28.6" rx="4" opacity="0.50"/><rect x="1829.4" y="239.4" width="30.5" height="151.6"/><rect x="1823.4" y="227.4" width="42.5" height="14" rx="3"/><path d="M1776.5 560 L1776.5 370.2 L1896.8 301.1 L2017.1 370.2 L2017.1 560"/><rect x="2049.3" y="180.2" width="37.7" height="188.1"/><rect x="2043.3" y="168.2" width="49.7" height="14" rx="3"/><path d="M1988.3 560 L1988.3 353.9 L2151.3 260.8 L2314.3 353.9 L2314.3 560"/><path d="M2275.2 560 L2275.2 341.2 L2448.5 257.7 L2621.9 341.2 L2621.9 560"/><rect class="win" x="2294.5" y="381.2" width="22" height="28.6" rx="4" opacity="0.61"/><rect class="win" x="2351.7" y="381.2" width="22" height="28.6" rx="4" opacity="0.13"/><rect class="win" x="2408.9" y="381.2" width="22" height="28.6" rx="4" opacity="0.24"/><rect class="win" x="2466.1" y="381.2" width="22" height="28.6" rx="4" opacity="0.24"/><rect class="win" x="2523.3" y="381.2" width="22" height="28.6" rx="4" opacity="0.54"/><rect class="win" x="2580.5" y="381.2" width="22" height="28.6" rx="4" opacity="0.40"/></svg>
+    </div>
   </header>
 
   <main>
+    <section class="day" id="tag">
+      <div class="stage">
+        <div class="wrap grid">
+          <div>
+            <h2>Ein Arbeitstag mit der App</h2>
+            <div class="steps">
+              <div class="step"><time>06:45</time><h3>Vor dem Losfahren</h3><p>Du siehst, welche Häuser fällig sind, und lässt sie automatisch auf deine Tage verteilen.</p></div>
+              <div class="step"><time>08:35</time><h3>Unterwegs</h3><p>Der Tagesplan zeigt Uhrzeit, Adresse und Tätigkeit. Was fertig ist, hakst du ab.</p></div>
+              <div class="step"><time>10:05</time><h3>Beim Kunden</h3><p>Der Kunde unterschreibt auf dem Display. Quittung und Zahlungsart hältst du gleich mit fest.</p></div>
+              <div class="step"><time>16:00</time><h3>Feierabend</h3><p>Die Tagesabrechnung für den Betrieb ist mit wenigen Tipps fertig, auf Wunsch mit allen Unterschriften.</p></div>
+            </div>
+          </div>
+          <div class="show" aria-hidden="true">
+            <div class="sun"></div>
+            <div class="phone"><div class="scr">
+              <img src="img/app-planen.jpg" alt="" width="660" height="1434" loading="lazy">
+              <img src="img/app-tagesplan.jpg" alt="" width="660" height="1434" loading="lazy">
+              <img src="img/app-unterschrift.jpg" alt="" width="660" height="1434" loading="lazy">
+              <img src="img/app-abrechnung.jpg" alt="" width="660" height="1434" loading="lazy">
+              <div class="island"></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="features">
       <div class="wrap">
         <h2>Alles für den Kehrbezirk</h2>
@@ -358,6 +461,63 @@
     }
     window.addEventListener("hashchange", show);
     show();
+  })();
+</script>
+<script>
+  /* Bewegung beim Scrollen: Dächer, Fensterlichter, Foto, Arbeitstag, Kehrbesen.
+     Ohne JavaScript oder bei „Bewegung reduzieren“ bleibt die Seite ganz ruhig. */
+  (function () {
+    var root = document.documentElement, calm = matchMedia("(prefers-reduced-motion: reduce)");
+    if (!("IntersectionObserver" in window) || calm.matches) return;
+    var $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+    var hero = $(".hero"), near = $(".roof.near"), far = $(".roof.far"), wins = $$(".roof .win"), foto = $(".hpic img"), hp = $(".hero .phone");
+    var rope = $(".brush i"), brush = $(".brush svg"), day = $(".day"), sun = $(".sun"), steps = $$(".step"), shots = $$(".day .scr img");
+    var cl = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; }, tick = false, now = -1;
+    root.classList.add("mo");
+
+    function draw() {
+      tick = false;
+      if (root.classList.contains("legal-open")) return;
+      var y = window.scrollY, vh = window.innerHeight, max = root.scrollHeight - vh, p = max > 0 ? cl(y / max) : 0;
+      rope.style.transform = "scaleY(" + p + ")";
+      brush.style.transform = "translateY(" + p * (vh - 14) + "px) rotate(" + p * 540 + "deg)";
+
+      var b = hero.getBoundingClientRect().bottom;
+      if (b > -80) {
+        var q = cl((vh * 1.12 - b) / (vh * .62)), rest = 1 - q, amp = Math.min(1, window.innerWidth / 1100 + .35);
+        far.style.transform = "translateY(" + rest * 46 * amp + "px)";
+        near.style.transform = "translateY(" + rest * 120 * amp + "px)";
+        foto.style.transform = "translateY(" + (rest * 34 - 10) + "px) scale(" + (1.02 + rest * .13) + ")";
+        wins.forEach(function (w, i) { w.classList.toggle("lit", q > .42 + ((i * 7) % wins.length) * .055); });
+        hp.style.transform = "translateY(" + y * -.07 + "px) rotate(" + (3 - cl(y / vh) * 7) + "deg)";
+      }
+
+      if (root.classList.contains("story")) {
+        var r = day.getBoundingClientRect(), t = cl(-r.top / (r.height - vh)), n = Math.min(steps.length - 1, Math.floor(t * steps.length));
+        var a = Math.PI * (1.06 - t * 1.12), w = sun.parentNode.offsetWidth;
+        sun.style.transform = "translate(" + Math.cos(a) * w * .4 + "px," + (vh * .2 - Math.sin(a) * vh * .34) + "px)";
+        sun.style.opacity = .85 * cl(Math.sin(a) * 2.2);
+        if (n !== now) {
+          now = n;
+          steps.forEach(function (e, i) { e.classList.toggle("on", i === n); e.classList.toggle("past", i < n); });
+          shots.forEach(function (e, i) { e.classList.toggle("wait", i > n); });
+        }
+      }
+    }
+    function ask() { if (!tick) { tick = true; requestAnimationFrame(draw); } }
+    function size() { root.classList.toggle("story", window.innerHeight >= 520); now = -1; ask(); }
+
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: .12 });
+    $$(".f").forEach(function (f, i) { if (window.innerWidth > 640) f.style.setProperty("--d", (i % 3) * .09 + "s"); io.observe(f); });
+    io.observe($(".scard"));
+
+    addEventListener("scroll", ask, { passive: true });
+    addEventListener("resize", size);
+    addEventListener("hashchange", function () { setTimeout(ask, 60); });
+    if (calm.addEventListener) calm.addEventListener("change", function () { location.reload(); });
+    size();
   })();
 </script>
 </body>
