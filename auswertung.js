@@ -63,6 +63,8 @@
 
   function appState() { return readJson(STATE_KEY, {}); }
   function appointments() { var a = appState().appointments; return Array.isArray(a) ? a : []; }
+  /* Im Team zählen für „Fällig“ und Restelisten auch die Termine der Kollegen (nicht für Kasse und Statistik) */
+  function allApts() { var T = window.SPTeam; return T && T.active() ? appointments().concat(T.apts()) : appointments(); }
   function customers() { return K ? K.list() : []; }
   function custById(id) { return K ? K.get(id) : null; }
 
@@ -340,7 +342,7 @@
   }
 
   function dueRows(opt) {
-    var apts = appointments(), today = todayIso(), limit = limitFor(opt, today), rows = [];
+    var apts = allApts(), today = todayIso(), limit = limitFor(opt, today), rows = [];
     customers().forEach(function (k) {
       var items = dueItems(k, apts, today, limit);
       if (items.length) rows.push({ k: k, items: items });
@@ -816,7 +818,7 @@
 
   /* Stand jedes Hauses der Liste – live aus dem Terminkalender (über Kundennummer, Kunde oder Adresse) */
   function listProgress(l) {
-    var apts = appointments(), today = todayIso(), byNr = {}, unk = unkMap(), ext = extMap(), wks = wkMap();
+    var apts = allApts(), today = todayIso(), byNr = {}, unk = unkMap(), ext = extMap(), wks = wkMap();
     customers().forEach(function (c) { if (c.nr) byNr[c.nr] = c; });
     var res = { total: 0, done: 0, ext: 0, plan: 0, stale: 0, miss: 0, free: 0, unk: 0, open: [], rows: [], unkRows: [] };
     (l.nrs || []).forEach(function (nr) {
@@ -837,7 +839,7 @@
       });
       var row = { k: k, nr: nr, st: "free", date: "", time: "", apt: "", last: last, plan: planA ? planA.date : "", miss: !!missA };
       var use = doneA || planA || staleA || missA;
-      if (use) { row.date = use.date; row.time = use.time || ""; row.apt = use.id; }
+      if (use) { row.date = use.date; row.time = use.time || ""; row.apt = use.mate ? "" : use.id; row.mate = use.mate || ""; }
       row.wk = wks[nr] || null;                              // von Hand gewählt
       row.aptWorks = (planA || staleA || missA || {}).works || null;
       row.works = row.wk || (Array.isArray(row.aptWorks) ? row.aptWorks : []);
@@ -1109,11 +1111,12 @@
   /* ---------- Tab: Restelisten ---------- */
   var WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
   function rlChip(r) {
-    if (r.st === "done") return '<span class="au-chip ok">✓ erledigt ' + esc(fmtShort(r.date)) + "</span>";
+    var by = r.mate ? " · " + esc(r.mate) : "";
+    if (r.st === "done") return '<span class="au-chip ok">✓ erledigt ' + esc(fmtShort(r.date)) + by + "</span>";
     if (r.st === "ext") return '<span class="au-chip ok">✓ ' + esc(r.ext.by) + "</span>";
-    if (r.st === "plan") return '<span class="au-chip plan">📅 ' + esc(WD[parseIso(r.date).getDay()] + " " + fmtShort(r.date) + (r.time ? " · " + r.time : "")) + "</span>";
-    if (r.st === "stale") return '<span class="au-chip late">Termin ' + esc(fmtShort(r.date)) + " – nicht abgehakt</span>";
-    if (r.st === "miss") return '<span class="au-chip late">nicht angetroffen ' + esc(fmtShort(r.date)) + "</span>";
+    if (r.st === "plan") return '<span class="au-chip plan">📅 ' + esc(WD[parseIso(r.date).getDay()] + " " + fmtShort(r.date) + (r.time ? " · " + r.time : "")) + by + "</span>";
+    if (r.st === "stale") return '<span class="au-chip late">Termin ' + esc(fmtShort(r.date)) + by + " – nicht abgehakt</span>";
+    if (r.st === "miss") return '<span class="au-chip late">nicht angetroffen ' + esc(fmtShort(r.date)) + by + "</span>";
     return '<span class="au-chip none">kein Termin</span>';
   }
   function renderListen() {
@@ -1311,7 +1314,7 @@
     } else if (a === "rlplan") {
       var l = restelisten().filter(function (x) { return x.id === b.closest("[data-rl]").getAttribute("data-rl"); })[0];
       if (l) {
-        var pr = listProgress(l), apts = appointments(), map2 = {};
+        var pr = listProgress(l), apts = allApts(), map2 = {};
         var todo = pr.open.filter(function (o) { return o.st === "free" || o.st === "miss"; }), ids2 = todo.map(function (o) { return o.k.id; });   // nur Häuser ohne Termin
         todo.forEach(function (o) {
           var w = {};

@@ -34,7 +34,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { alert("Die Einstellung konnte nicht gespeichert werden (Speicher voll)."); }
     try { window.dispatchEvent(new CustomEvent("sp-extras-changed", { detail: { key: k } })); } catch (e) {}
   }
-  window.SPExtras = { get: read, on: function (k) { return !!read()[k]; }, set: set };
+  window.SPExtras = { sheet: sheet, deliver: deliver, get: read, on: function (k) { return !!read()[k]; }, set: set };
 
   var css = document.createElement("style");
   css.textContent =
@@ -156,6 +156,11 @@
     on: function () { return read().qr; },
     text: qrText,
     caption: qrCap,
+    plain: function (t) {
+      var q = matrix(t), p = ""; if (!q) return "";
+      var n = q.getModuleCount(); qrRows(q, function (r, c, w) { p += "M" + (c + 4) + " " + (r + 4) + "h" + w + "v1h-" + w + "z"; });
+      return '<svg viewBox="0 0 ' + (n + 8) + " " + (n + 8) + '" shape-rendering="crispEdges" role="img" aria-label="QR-Code"><path fill="#fff" d="M0 0h' + (n + 8) + "v" + (n + 8) + 'H0z"/><path d="' + p + '"/></svg>';
+    },
     svg: function (d, size) {
       var q = read().qr ? matrix(qrText(d)) : null; if (!q) return "";
       var p = ""; qrRows(q, function (r, c, w) { p += "M" + c + " " + r + "h" + w + "v1h-" + w + "z"; });
@@ -597,6 +602,24 @@
   }
 
   /* Vor dem Entsperren keine Daten anfassen */
-  function start() { if (document.documentElement.classList.contains("sp-locked")) return; mount(); recount(); }
+  /* Fotos, die noch am Startkennwort hängen, nach und nach mit dem Schlüssel des eigenen Kennworts neu ablegen */
+  function resealAll() {
+    if (!window.spSec || !window.spSec.reseal) return Promise.resolve();
+    return tx("readonly", function (s) { return s.getAllKeys(); }).then(function (keys) {
+      return (keys || []).reduce(function (p, k) {
+        return p.then(function () { return tx("readonly", function (s) { return s.get(k); }); }).then(function (r) {
+          if (!r) return;
+          var m = window.spSec.reseal(r.meta), d = window.spSec.reseal(r.data);
+          if (!m && !d) return;
+          if (m) r.meta = m; if (d) r.data = d;
+          return tx("readwrite", function (s) { return s.put(r); });
+        });
+      }, Promise.resolve());
+    }).catch(function (e) { console.warn("Fotos neu verschlüsseln:", e); });
+  }
+  /* App zurückgesetzt: auch die Nummern der Anrufer-Erkennung entfernen */
+  window.addEventListener("sp-reset", function () { try { if (native()) nat("setEntries", { entries: [] }).catch(function () {}); } catch (e) {} });
+
+  function start() { if (document.documentElement.classList.contains("sp-locked")) return; mount(); recount(); setTimeout(resealAll, 1500); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
