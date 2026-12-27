@@ -602,6 +602,24 @@
   }
 
   /* Vor dem Entsperren keine Daten anfassen */
-  function start() { if (document.documentElement.classList.contains("sp-locked")) return; mount(); recount(); }
+  /* Fotos, die noch am Startkennwort hängen, nach und nach mit dem Schlüssel des eigenen Kennworts neu ablegen */
+  function resealAll() {
+    if (!window.spSec || !window.spSec.reseal) return Promise.resolve();
+    return tx("readonly", function (s) { return s.getAllKeys(); }).then(function (keys) {
+      return (keys || []).reduce(function (p, k) {
+        return p.then(function () { return tx("readonly", function (s) { return s.get(k); }); }).then(function (r) {
+          if (!r) return;
+          var m = window.spSec.reseal(r.meta), d = window.spSec.reseal(r.data);
+          if (!m && !d) return;
+          if (m) r.meta = m; if (d) r.data = d;
+          return tx("readwrite", function (s) { return s.put(r); });
+        });
+      }, Promise.resolve());
+    }).catch(function (e) { console.warn("Fotos neu verschlüsseln:", e); });
+  }
+  /* App zurückgesetzt: auch die Nummern der Anrufer-Erkennung entfernen */
+  window.addEventListener("sp-reset", function () { try { if (native()) nat("setEntries", { entries: [] }).catch(function () {}); } catch (e) {} });
+
+  function start() { if (document.documentElement.classList.contains("sp-locked")) return; mount(); recount(); setTimeout(resealAll, 1500); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

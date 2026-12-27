@@ -27,7 +27,7 @@
     #spLock h1 { margin: 0 0 4px; font-size: 1.35rem; color: #22272d; }
     #spLock p { margin: 0 0 18px; color: #6c757d; font-size: .92rem; }
     #spLock .sp-lock-row { position: relative; }
-    #spLock .sp-lock-pw { width: 100%; min-height: 50px; padding: 10px 52px 10px 14px; border: 1.5px solid #cfd4d9; border-radius: 12px; font: inherit; font-size: 1.05rem; box-sizing: border-box; }
+    #spLock .sp-lock-pw { width: 100%; min-height: 50px; background: #fff; color: #22272d; padding: 10px 52px 10px 14px; border: 1.5px solid #cfd4d9; border-radius: 12px; font: inherit; font-size: 1.05rem; box-sizing: border-box; }
     #spLock .sp-lock-pw:focus { outline: none; border-color: #c79a42; box-shadow: 0 0 0 3px rgba(199,154,66,.25); }
     #spLock .sp-lock-eye { position: absolute; right: 4px; top: 4px; width: 42px; height: 42px; border: 0; background: transparent; font-size: 1.15rem; cursor: pointer; border-radius: 10px; }
     #spLock .sp-lock-rem { display: flex; align-items: center; gap: 8px; margin: 12px 2px 0; font-size: .88rem; color: #4a525a; text-align: left; }
@@ -38,6 +38,18 @@
     #spLock .sp-lock-ask { display: block; margin-top: 14px; padding: 10px; border-radius: 10px; color: #7a6a45; font-size: .9rem; font-weight: 700; text-decoration: none; }
     #spLock .sp-lock-ask:hover, #spLock .sp-lock-ask:focus-visible { background: #fbf5e7; color: #4d3d17; outline: none; }
     #spLock .shake { animation: spShake .35s; }
+    html.sp-pwchange { overflow: hidden; }
+    html.sp-pwchange #spLock .sp-lock-legal { display: none; }
+    html.sp-pwchange #spLock { display: flex; background: rgba(20,24,28,.72); }
+    #spLock { overflow: auto; }
+    #spLock .sp-lock-card { margin: auto; }
+    #spLock [hidden] { display: none !important; }
+    #spLock .sp-lock-row + .sp-lock-row { margin-top: 10px; }
+    #spLock .sp-lock-code { margin: 0 0 12px; padding: 14px 10px; border: 2px dashed #c79a42; border-radius: 12px; background: #fdf8ec; color: #22272d; font: 800 1.12rem/1.6 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
+    #spLock .sp-lock-2 { width: 100%; min-height: 44px; border: 1.5px solid #cfd4d9; border-radius: 12px; background: #fff; color: #22272d; font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer; }
+    #spLock .sp-lock-link { display: block; width: 100%; margin-top: 12px; padding: 10px; border: 0; border-radius: 10px; background: none; color: #7a6a45; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
+    #spLock .sp-lock-link:hover, #spLock .sp-lock-link:focus-visible { background: #fbf5e7; color: #4d3d17; outline: none; }
+    #spLock .sp-lock-btn.del { background: #b33a3a; }
     @keyframes spShake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
     .sp-lockbtn { margin-left: 10px; min-height: 36px; padding: 6px 14px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
     .sp-lockbtn:hover { background: rgba(255,255,255,.18); }
@@ -48,6 +60,11 @@
        - Alle App-Daten (Schlüssel "schornstein…") liegen im Browser nur noch
          verschlüsselt (AES-256-GCM). Der Schlüssel entsteht aus dem Kennwort
          (PBKDF2-SHA256) und steht nie im Klartext im Code.
+       - Beim ersten Öffnen gilt das Startkennwort. Danach legt der Nutzer ein
+         eigenes Kennwort an (Eintrag "sp-pw"): Die Daten hängen dann an einem
+         zufälligen Schlüssel dieses Geräts, der nur mit dem eigenen Kennwort
+         oder dem Ersatzschlüssel zu öffnen ist. Das Startkennwort öffnet nichts mehr.
+         Ältere Einträge (Startkennwort) werden beim Laden erkannt und neu verschlüsselt.
        - Gesperrt: die App sieht keine Daten und kann nichts überschreiben.
        - Entsperrt: Daten werden beim Start einmal entschlüsselt, der Rest der
          App arbeitet unverändert; Änderungen werden kurz danach wieder
@@ -193,10 +210,20 @@
       function prot(k) { return typeof k === "string" && (k.indexOf("schornstein") === 0 || k === "sp-vor-wiederherstellung"); }
       function keyOk(kb) { try { return kb.length === 32 && decStr(kb, CHECK) === "sp-ok"; } catch (e) { return false; } }
       function getStored() { try { return sessionStorage.getItem("sp-enc-key") || origGet.call(LS, "sp-enc-key"); } catch (e) { return null; } }
+      function readOwn() { try { var o = JSON.parse(origGet.call(LS, "sp-pw") || "null"); return o && o.v === 1 && o.w && o.c ? o : null; } catch (e) { return null; } }
+      function dataKeyOk(key, o) { try { return key.length === 32 && decStr(key, o.c) === "sp-ok"; } catch (e) { return false; } }
 
-      /* ---------- Schlüssel prüfen ---------- */
-      var kb = null;
-      try { var sk = getStored(); if (sk) { var cand = unb64(sk); if (keyOk(cand)) kb = cand; } } catch (e) {}
+      /* ---------- Schlüssel prüfen ----------
+         own  = Eintrag des eigenen Kennworts (oder null)
+         kb   = Schlüssel der Daten (nur wenn entsperrt)
+         kb0  = Schlüssel des Startkennworts, nur zum Umstellen älterer Einträge
+         pend = Startkennwort war richtig, das eigene Kennwort fehlt noch */
+      var kb = null, kb0 = null, own = readOwn(), pend = null, pendRem = false;
+      try {
+        var sk = getStored(), cand = sk ? unb64(sk) : null;
+        if (cand && own && dataKeyOk(cand, own)) { kb = cand; try { kb0 = unb64(decStr(kb, own.o)); } catch (e) { kb0 = null; } }
+        else if (cand && !own && keyOk(cand)) { pend = cand; pendRem = !!origGet.call(LS, "sp-enc-key"); }
+      } catch (e) {}
 
       if (!kb) {
         /* GESPERRT: geschützte Daten sind unsichtbar und nicht beschreibbar */
@@ -214,6 +241,7 @@
             var body = v.slice(PFX.length);
             if (!body) return;
             var pt = null; try { pt = decStr(kb, body); } catch (e) {}
+            if (pt === null && kb0) { try { pt = decStr(kb0, body); } catch (e) {} if (pt !== null) dirty.add(k); }   /* noch vom Startkennwort: gleich neu verschlüsseln */
             if (pt === null) bad[k] = v; else mem.set(k, pt);
           } else { mem.set(k, v); dirty.add(k); }   /* alter Klartext-Stand: wird gleich verschlüsselt */
         }
@@ -249,10 +277,17 @@
           if (this === LS && prot(k)) { mem.delete(k); dirty.delete(k); return origRem.call(LS, k); }
           return origRem.call(this, k);
         };
-        Storage.prototype.clear = function () { if (this === LS) { mem.clear(); dirty.clear(); } return origClear.call(this); };
+        Storage.prototype.clear = function () {
+          if (this !== LS) return origClear.call(this);
+          mem.clear(); dirty.clear();
+          var keep = ["sp-pw", "sp-enc-key"].map(function (k) { return [k, origGet.call(LS, k)]; });   /* Kennwort bleibt */
+          origClear.call(this);
+          keep.forEach(function (x) { if (x[1] !== null) origSet.call(LS, x[0], x[1]); });
+        };
 
         /* Änderungen aus einem anderen Tab übernehmen */
         window.addEventListener("storage", function (e) {
+          if (e.storageArea === LS && e.key === "sp-pw") { own = readOwn(); if (!own || !dataKeyOk(kb, own)) location.reload(); return; }
           if (e.storageArea !== LS || !prot(e.key)) return;
           if (e.newValue === null) { mem.delete(e.key); return; }
           dirty.delete(e.key); delete bad[e.key]; loadKey(e.key, e.newValue); dirty.delete(e.key);
@@ -265,20 +300,78 @@
         window.__spFlush = flush;
       }
 
+      /* Kennwort in einem anderen Tab angelegt oder zurückgesetzt: neu laden */
+      if (!kb) window.addEventListener("storage", function (e) { if (e.storageArea === LS && e.key === "sp-pw") location.reload(); });
+
       /* ---------- Schnittstelle für den Sperrbildschirm ---------- */
+      var ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      function derive(text, salt, iter) {
+        if (!(window.crypto && crypto.subtle && crypto.subtle.importKey)) return Promise.reject(new Error("nosubtle"));
+        return crypto.subtle.importKey("raw", new TextEncoder().encode(text), "PBKDF2", false, ["deriveBits"]).then(function (ck) {
+          return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: salt, iterations: iter }, ck, 256);
+        }).then(function (bits) { return new Uint8Array(bits); });
+      }
+      function startKey(pw) { return derive(norm(pw), unb64(SALT), ITER).then(function (k) { return keyOk(k) ? k : null; }); }
+      function codeNorm(c) { return String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+      function newCode() { var u = rnd(20), t = "", i; for (i = 0; i < 20; i++) t += ABC[u[i] & 31]; return t; }
+      function remember(key, stay) {
+        sessionStorage.removeItem("sp-enc-key"); origRem.call(LS, "sp-enc-key");
+        if (stay) origSet.call(LS, "sp-enc-key", b64(key)); else sessionStorage.setItem("sp-enc-key", b64(key));
+      }
+      function openWith(text, salt, wrap) {
+        return derive(text, unb64(salt), own.i).then(function (k) {
+          var d = null; try { d = unb64(decStr(k, wrap)); } catch (e) {}
+          return d && dataKeyOk(d, own) ? d : null;
+        });
+      }
       window.spSec = {
-        /* Kennwort prüfen; bei Erfolg: Schlüssel merken (nur Sitzung, oder dauerhaft auf diesem Gerät) */
-        unlock: function (pw, remember) {
-          if (!(window.crypto && crypto.subtle && crypto.subtle.importKey)) return Promise.reject(new Error("nosubtle"));
-          return crypto.subtle.importKey("raw", new TextEncoder().encode(norm(pw)), "PBKDF2", false, ["deriveBits"]).then(function (ck) {
-            return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: unb64(SALT), iterations: ITER }, ck, 256);
-          }).then(function (bits) {
-            var key = new Uint8Array(bits);
-            if (!keyOk(key)) return false;
-            try {
-              if (remember) origSet.call(LS, "sp-enc-key", b64(key)); else sessionStorage.setItem("sp-enc-key", b64(key));
-            } catch (e) { return false; }
-            return true;
+        MIN: 8,
+        /* "start" = Startkennwort nötig, "new" = eigenes Kennwort anlegen, "own" = eigenes Kennwort eingeben, "open" = entsperrt */
+        state: function () { return kb ? "open" : own ? (pend ? "new" : "own") : pend ? "new" : "start"; },
+        hasData: function () { try { for (var i = 0; i < LS.length; i++) if (prot(origKey.call(LS, i))) return true; } catch (e) {} return false; },
+        stays: function () { try { return kb ? !!origGet.call(LS, "sp-enc-key") : pendRem; } catch (e) { return false; } },
+        /* Kennwort prüfen; Ergebnis: false, "new" (jetzt eigenes Kennwort anlegen) oder "open" (neu laden) */
+        unlock: function (pw, stay) {
+          if (!own) return startKey(pw).then(function (k) {
+            if (!k) return false;
+            pend = k; pendRem = !!stay; remember(k, stay);
+            return "new";
+          });
+          return openWith(norm(pw), own.s, own.w).then(function (d) { if (!d) return false; remember(d, stay); return "open"; });
+        },
+        /* Ersatzschlüssel: danach wird ein neues Kennwort angelegt */
+        unlockCode: function (code) {
+          if (!own) return Promise.resolve(false);
+          return openWith(codeNorm(code), own.rs, own.r).then(function (d) { if (!d) return false; pend = d; return "new"; });
+        },
+        isStart: function (pw) { return startKey(pw).then(function (k) { return !!k; }); },
+        check: function (pw) { return own ? openWith(norm(pw), own.s, own.w).then(function (d) { return !!d; }) : Promise.resolve(false); },
+        /* Eigenes Kennwort vorbereiten. Erst commit() speichert; bis dahin ändert sich nichts. */
+        prepare: function (pw) {
+          var fresh = !own, data = kb || (own ? pend : rnd(32)), base = fresh ? pend : null, old = own;
+          if (!data || (fresh && !base)) return Promise.reject(new Error("gesperrt"));
+          var code = newCode(), s1 = rnd(16), s2 = rnd(16), k1;
+          return derive(norm(pw), s1, ITER).then(function (k) { k1 = k; return derive(codeNorm(code), s2, ITER); }).then(function (k2) {
+            var o = { v: 1, i: ITER, s: b64(s1), w: encStr(k1, b64(data)), rs: b64(s2), r: encStr(k2, b64(data)), c: encStr(data, "sp-ok"), o: fresh ? encStr(data, b64(base)) : old.o };
+            return {
+              code: code.replace(/(.{4})(?=.)/g, "$1-"),
+              commit: function (stay) {
+                var txt = JSON.stringify(o);
+                origSet.call(LS, "sp-pw", txt);
+                if (origGet.call(LS, "sp-pw") !== txt) throw new Error("Speichern fehlgeschlagen");
+                own = o; remember(data, stay);
+              }
+            };
+          });
+        },
+        /* Alles auf diesem Gerät löschen (Kennwort und Ersatzschlüssel verloren) */
+        reset: function () {
+          var del = [], i, k;
+          for (i = 0; i < LS.length; i++) { k = origKey.call(LS, i); if (prot(k) || k.indexOf("sp-") === 0) del.push(k); }
+          try { window.dispatchEvent(new Event("sp-reset")); } catch (e) {}
+          return new Promise(function (ok) {
+            var done = function () { del.forEach(function (x) { origRem.call(LS, x); }); try { sessionStorage.removeItem("sp-enc-key"); } catch (e) {} setTimeout(ok, 400); };
+            try { var q = indexedDB.deleteDatabase("schornstein-planer-fotos"); q.onsuccess = q.onerror = q.onblocked = done; } catch (e) { done(); }
           });
         },
         lock: function () {
@@ -288,7 +381,17 @@
         },
         /* Fotos (IndexedDB) mit demselben Schlüssel ver- und entschlüsseln – nur entsperrt möglich */
         seal: function (str) { if (!kb) throw new Error("gesperrt"); var iv = rnd(12), ct = gcm(kb, iv, new TextEncoder().encode(String(str)), false), o = new Uint8Array(12 + ct.length); o.set(iv); o.set(ct, 12); return o; },
-        open: function (u) { if (!kb || !u || u.length < 28) return null; var pt = gcm(kb, u.subarray(0, 12), u.subarray(12), true); return pt ? new TextDecoder().decode(pt) : null; },
+        open: function (u) {
+          if (!kb || !u || u.length < 28) return null;
+          var pt = gcm(kb, u.subarray(0, 12), u.subarray(12), true) || (kb0 ? gcm(kb0, u.subarray(0, 12), u.subarray(12), true) : null);
+          return pt ? new TextDecoder().decode(pt) : null;
+        },
+        /* Noch mit dem Startkennwort verschlüsselt? Dann neu verschlüsselt zurückgeben, sonst null */
+        reseal: function (u) {
+          if (!kb || !kb0 || !u || u.length < 28 || gcm(kb, u.subarray(0, 12), u.subarray(12), true)) return null;
+          var pt = gcm(kb0, u.subarray(0, 12), u.subarray(12), true);
+          return pt ? window.spSec.seal(new TextDecoder().decode(pt)) : null;
+        },
         /* nur für Tests */
         _gcm: gcm
       };
@@ -2174,15 +2277,24 @@
   <form class="sp-lock-card" id="spLockForm" autocomplete="off">
     <div class="sp-lock-ic" aria-hidden="true">🔒</div>
     <h1 id="spLockTitle">Schornstein Planer</h1>
-    <p>Bitte Kennwort eingeben</p>
-    <div class="sp-lock-row">
+    <p id="spLockTxt">Bitte Kennwort eingeben</p>
+    <div class="sp-lock-code" id="spLockCode" hidden></div>
+    <button type="button" class="sp-lock-2" id="spLockCopy" hidden>Kopieren</button>
+    <div class="sp-lock-row" id="spLockRowOld" hidden>
+      <input type="password" class="sp-lock-pw" id="spLockOld" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Bisheriges Kennwort" aria-label="Bisheriges Kennwort">
+    </div>
+    <div class="sp-lock-row" id="spLockRow1">
       <input type="password" class="sp-lock-pw" id="spLockPw" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Kennwort">
       <button type="button" class="sp-lock-eye" id="spLockEye" aria-label="Kennwort anzeigen" title="Anzeigen">👁</button>
     </div>
-    <label class="sp-lock-rem"><input type="checkbox" id="spLockRem"> Auf diesem Gerät merken (weniger sicher)</label>
+    <div class="sp-lock-row" id="spLockRow2" hidden>
+      <input type="password" class="sp-lock-pw" id="spLockPw2" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Kennwort wiederholen" aria-label="Kennwort wiederholen">
+    </div>
+    <label class="sp-lock-rem" id="spLockRemL"><input type="checkbox" id="spLockRem"> <span id="spLockRemT">Auf diesem Gerät merken (weniger sicher)</span></label>
     <div class="sp-lock-err" id="spLockErr" role="alert"></div>
     <button type="submit" class="sp-lock-btn" id="spLockGo">Entsperren</button>
-    <a class="sp-lock-ask" id="spLockAsk" href="mailto:kontakt@schornstein-planer.de?subject=Kennwort%20anfragen%20-%20Schornstein%20Planer&amp;body=Guten%20Tag%2C%0D%0A%0D%0Aich%20m%C3%B6chte%20das%20Kennwort%20f%C3%BCr%20den%20Schornstein%20Planer%20anfragen.%0D%0A%0D%0AName%3A%20%0D%0ABetrieb%3A%20%0D%0APosition%20%28Chef%20oder%20Mitarbeiter%29%3A%20%0D%0A%0D%0AVielen%20Dank%21">Kennwort anfragen</a>
+    <button type="button" class="sp-lock-link" id="spLockAlt" hidden></button>
+    <a class="sp-lock-ask" id="spLockAsk" href="mailto:kontakt@schornstein-planer.de?subject=Kennwort%20anfragen%20-%20Schornstein%20Planer&amp;body=Guten%20Tag%2C%0D%0A%0D%0Aich%20m%C3%B6chte%20das%20Kennwort%20f%C3%BCr%20den%20Schornstein%20Planer%20anfragen.%0D%0A%0D%0AName%3A%20%0D%0ABetrieb%3A%20%0D%0APosition%20%28Chef%20oder%20Mitarbeiter%29%3A%20%0D%0A%0D%0AVielen%20Dank%21">Startkennwort anfragen</a>
   </form>
 </div>
 <script>
@@ -2313,47 +2425,119 @@
 })();
 </script>
 <script>
+/* Sperrbildschirm: Startkennwort → eigenes Kennwort → Ersatzschlüssel; danach nur noch das eigene Kennwort */
 (function () {
-  var form = document.getElementById("spLockForm"), pw = document.getElementById("spLockPw"), err = document.getElementById("spLockErr"),
-      go = document.getElementById("spLockGo"), rem = document.getElementById("spLockRem"), eye = document.getElementById("spLockEye");
+  var $ = function (id) { return document.getElementById(id); }, root = document.documentElement, S = window.spSec;
+  var form = $("spLockForm"), pw = $("spLockPw"), pw2 = $("spLockPw2"), old = $("spLockOld"), err = $("spLockErr"), go = $("spLockGo"), rem = $("spLockRem"),
+      eye = $("spLockEye"), alt = $("spLockAlt"), mode = "", prep = null, change = false;
+  if (!S) return;
 
-  function focusPw() { try { pw.focus(); } catch (e) {} }
-  if (document.documentElement.classList.contains("sp-locked")) setTimeout(focusPw, 60);
+  /* Titel, Text, Knopf, Feld-Hinweis, sichtbare Teile, zweiter Knopf */
+  var V = {
+    start: { t: "Schornstein Planer", x: "Willkommen! Gib zum ersten Öffnen das Startkennwort ein. Danach legst du dein eigenes an.", b: "Weiter", p: "Startkennwort", ac: "off", show: ["r1", "ask"] },
+    "new": { t: "Eigenes Kennwort", x: "", b: "Weiter", p: "Neues Kennwort", ac: "new-password", show: ["r1", "r2", "rem"] },
+    change: { t: "Kennwort ändern", x: "Mindestens " + S.MIN + " Zeichen.", b: "Weiter", p: "Neues Kennwort", ac: "new-password", show: ["old", "r1", "r2", "alt"], a: "Abbrechen" },
+    code: { t: "Dein Ersatzschlüssel", x: "Falls du dein Kennwort vergisst, kommst du nur hiermit wieder an deine Daten. Schreib ihn auf und bewahre ihn getrennt vom Gerät auf.", b: "Fertig", show: ["code", "copy", "rem"] },
+    own: { t: "Schornstein Planer", x: "Bitte dein Kennwort eingeben", b: "Entsperren", p: "", ac: "current-password", show: ["r1", "rem", "alt"], a: "Kennwort vergessen?" },
+    forgot: { t: "Kennwort vergessen", x: "Gib deinen Ersatzschlüssel ein. Den hast du beim Anlegen des Kennworts aufgeschrieben. Danach legst du ein neues Kennwort an, deine Daten bleiben erhalten.", b: "Weiter", p: "XXXX-XXXX-XXXX-…", ac: "off", show: ["r1", "alt"], a: "Ersatzschlüssel auch weg?" },
+    reset: { t: "App zurücksetzen", x: "Ohne Kennwort und Ersatzschlüssel kann niemand die Daten öffnen, auch wir nicht. Beim Zurücksetzen werden alle Termine, Kunden und Fotos auf diesem Gerät gelöscht. Mit einer Gesamtsicherung holst du sie danach zurück. Zum Löschen bitte LÖSCHEN eintippen.", b: "Alles löschen", p: "LÖSCHEN", ac: "off", show: ["r1", "alt"], a: "Zurück" }
+  };
+  var PART = { r1: "spLockRow1", r2: "spLockRow2", old: "spLockRowOld", rem: "spLockRemL", code: "spLockCode", copy: "spLockCopy", alt: "spLockAlt", ask: "spLockAsk" };
 
-  eye.addEventListener("click", function () {
-    var show = pw.type === "password";
-    pw.type = show ? "text" : "password";
+  function focusFirst() { try { (mode === "change" ? old : pw).focus(); } catch (e) {} }
+  function setType(show) {
+    [pw, pw2, old].forEach(function (f) { f.type = show ? "text" : "password"; });
     eye.setAttribute("aria-label", show ? "Kennwort verbergen" : "Kennwort anzeigen");
-    focusPw();
+  }
+  function view(m, first) {
+    var v = V[m]; mode = m;
+    $("spLockTitle").textContent = v.t; go.textContent = v.b; go.disabled = false; go.classList.toggle("del", m === "reset");
+    $("spLockTxt").textContent = m === "new" ? (S.hasData() ? "Neu: Ab jetzt öffnest du die App mit deinem eigenen Kennwort. Deine Daten bleiben erhalten. " : "Damit öffnest du die App ab jetzt auf diesem Gerät. ") + "Mindestens " + S.MIN + " Zeichen." : v.x;
+    Object.keys(PART).forEach(function (k) { $(PART[k]).hidden = v.show.indexOf(k) < 0; });
+    err.textContent = ""; err.style.color = ""; pw.value = pw2.value = old.value = "";
+    pw.placeholder = v.p || ""; pw.setAttribute("aria-label", v.p || "Kennwort"); pw.setAttribute("autocomplete", v.ac || "off");
+    alt.textContent = v.a || ""; setType(m === "forgot" || m === "reset"); eye.hidden = m === "forgot" || m === "reset";
+    $("spLockRemT").textContent = m === "code" ? "Ich habe den Ersatzschlüssel aufgeschrieben" : "Auf diesem Gerät merken (weniger sicher)";
+    if (m === "new") rem.checked = S.stays(); else if (m === "code") { keep = rem.checked; rem.checked = false; go.disabled = true; } else rem.checked = false;
+    if (!first || root.classList.contains("sp-locked")) setTimeout(focusFirst, 60);
+  }
+  var keep = false;
+
+  function info(t) { err.style.color = "#6c757d"; err.textContent = t; }
+  function fail(msg, field) {
+    err.style.color = ""; err.textContent = msg;
+    form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
+    setTimeout(function () { go.disabled = false; try { (field || pw).focus(); } catch (e) {} }, 1200);
+  }
+  function nosub() { fail("Die Verschlüsselung geht in diesem Browser nur über eine sichere Adresse (https)."); }
+  function later(f) { go.disabled = true; info("Wird geprüft …"); setTimeout(f, 30); }   /* erst „Wird geprüft“ zeigen, dann rechnen */
+
+  eye.addEventListener("click", function () { setType(pw.type === "password"); try { pw.focus(); } catch (e) {} });
+
+  alt.addEventListener("click", function () {
+    if (mode === "change") return close();
+    view(mode === "own" ? "forgot" : mode === "forgot" ? "reset" : "own");
+  });
+  rem.addEventListener("change", function () { if (mode === "code") go.disabled = !rem.checked; });
+
+  $("spLockCopy").addEventListener("click", function () {
+    var t = $("spLockCode").textContent, b = $("spLockCopy"), ok = function () { b.textContent = "✓ Kopiert"; setTimeout(function () { b.textContent = "Kopieren"; }, 2000); };
+    function byHand() { try { var r = document.createRange(); r.selectNodeContents($("spLockCode")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); if (document.execCommand("copy")) ok(); } catch (e) {} }
+    try { navigator.clipboard.writeText(t).then(ok, byHand); } catch (e) { byHand(); }
   });
 
-  function fail(msg) {
-    err.style.color = "";
-    err.textContent = msg;
-    pw.value = "";
-    form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
-    setTimeout(function () { go.disabled = false; focusPw(); }, 1200);
+  function choose() {
+    var a = pw.value.trim();
+    if (a.length < S.MIN) { fail("Bitte mindestens " + S.MIN + " Zeichen.", pw); return; }
+    if (a !== pw2.value.trim()) { pw2.value = ""; fail("Die beiden Kennwörter sind nicht gleich.", pw2); return; }
+    later(function () {
+      (change ? S.check(old.value) : Promise.resolve(true)).then(function (ok) {
+        if (!ok) { old.value = ""; fail("Das bisherige Kennwort stimmt nicht.", old); return; }
+        return S.isStart(a).then(function (st) {
+          if (st) { pw.value = pw2.value = ""; fail("Bitte ein eigenes Kennwort wählen, nicht das Startkennwort."); return; }
+          return S.prepare(a).then(function (p) { prep = p; if (change) rem.checked = S.stays(); $("spLockCode").textContent = p.code; view("code"); });
+        });
+      }).catch(nosub);
+    });
   }
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     if (go.disabled) return;
-    go.disabled = true;
-    err.style.color = "#6c757d";
-    err.textContent = "Wird geprüft …";
-    /* kurz warten, damit „Wird geprüft“ erscheint, bevor die Schlüsselberechnung beginnt */
-    setTimeout(function () {
-      window.spSec.unlock(pw.value, rem.checked).then(function (ok) {
-        if (ok) { err.textContent = ""; location.reload(); }
-        else fail("Falsches Kennwort.");
-      }).catch(function () {
-        fail("Die Verschlüsselung geht in diesem Browser nur über eine sichere Adresse (https).");
-      });
-    }, 30);
+    if (mode === "new" || mode === "change") return choose();
+    if (mode === "code") {
+      go.disabled = true;
+      try { prep.commit(keep); } catch (x) { fail("Das Kennwort konnte nicht gespeichert werden. Ist der Speicher voll?"); return; }
+      prep = null; $("spLockCode").textContent = "";
+      if (change) close(); else location.reload();
+      return;
+    }
+    if (mode === "reset") {
+      if (pw.value.trim().toUpperCase() !== "LÖSCHEN") { fail("Zum Löschen bitte LÖSCHEN eintippen."); return; }
+      go.disabled = true; info("Wird gelöscht …"); S.reset().then(function () { location.reload(); });
+      return;
+    }
+    later(function () {
+      var val = pw.value;
+      (mode === "forgot" ? S.unlockCode(val) : S.unlock(val, rem.checked)).then(function (r) {
+        if (r === "open") { err.textContent = ""; location.reload(); return; }
+        if (r === "new") { view("new"); return; }
+        if (mode !== "own") { fail(mode === "forgot" ? "Der Ersatzschlüssel stimmt nicht." : "Falsches Kennwort."); if (mode === "start") pw.value = ""; return; }
+        pw.value = "";
+        return S.isStart(val).then(function (st) { fail(st ? "Das Startkennwort gilt nur beim ersten Öffnen. Bitte dein eigenes Kennwort eingeben." : "Falsches Kennwort."); });
+      }).catch(nosub);
+    });
   });
 
+  function close() { change = false; prep = null; $("spLockCode").textContent = ""; root.classList.remove("sp-pwchange"); view("own", true); }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && change && mode === "change") close(); });
+
+  /* 👤 Meine Angaben → Kennwort ändern */
+  window.spPwChange = function () { change = true; root.classList.add("sp-pwchange"); view("change"); };
   /* „Sperren“-Knopf im Kopf der Seite */
-  window.spLockNow = function () { window.spSec.lock(); };
+  window.spLockNow = function () { S.lock(); };
+
+  view(S.state() === "open" ? "own" : S.state(), true);
 })();
 </script>
 
@@ -3048,6 +3232,13 @@
         <div id="spExtrasBox"></div>
         <div id="spTeamBox"></div>
       </div>
+      <div class="sp-ang-grp" id="spAngKennwort">
+        <h3>🔒 Kennwort</h3>
+        <p class="sp-ang-use">Damit öffnest du die App auf diesem Gerät. Es gilt nur hier, andere Geräte haben ihr eigenes Kennwort.</p>
+        <div class="sp-ang-btns"><button type="button" class="btn btn-light" onclick="spPwChange()">Kennwort ändern</button></div>
+        <p class="sp-ang-use">Beim Ändern bekommst du auch einen neuen Ersatzschlüssel. Der alte gilt dann nicht mehr.</p>
+      </div>
+
       <div class="sp-ang-grp">
         <h3>🗓 Jahreswechsel</h3>
         <p class="sp-ang-use">Zum Jahresende: alte Termine, Ausgaben und Restelisten entfernen, damit die App schlank bleibt. Kunden, Arbeitszeit und Urlaub bleiben erhalten; vorher wird eine Sicherung gespeichert.</p>
@@ -3902,9 +4093,13 @@
         deren Weitergabe ist der Nutzer verantwortlich.</p>
 
       <p>
-        Die lokal gespeicherten Daten sind nicht gesondert verschlüsselt. Der
-        Nutzer sollte sein Endgerät daher durch Sperrbildschirm bzw. Passwort
-        schützen und Datensicherungen sicher aufbewahren.
+        Die Termin-, Kunden- und Betriebsdaten werden auf dem Gerät verschlüsselt
+        gespeichert. Geöffnet werden sie mit dem Kennwort, das der Nutzer selbst
+        festlegt, oder mit seinem Ersatzschlüssel. Beides wird nicht an den
+        Betreiber übertragen; der Betreiber kann ein vergessenes Kennwort daher
+        nicht wiederherstellen. Exportierte Dateien und Datensicherungen sind
+        nicht verschlüsselt. Der Nutzer sollte sie sicher aufbewahren und sein
+        Endgerät zusätzlich durch einen Sperrbildschirm schützen.
       </p>
 
       <h2>
