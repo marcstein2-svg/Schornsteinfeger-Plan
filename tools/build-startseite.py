@@ -38,3 +38,15 @@ for key in ("impressum", "datenschutz", "hinweise", "nutzung"):
 
 (ROOT / "index.html").write_text(out, encoding="utf-8")
 print("index.html geschrieben:", len(out), "Zeichen")
+
+# Seite „Tester werden“: Aussehen, Symbole und Dächer kommen aus der Startseite
+tester = (ROOT / "tools" / "tester.template.html").read_text(encoding="utf-8")
+teile = {
+    "STYLE": re.search(r"<style>(.*?)</style>", TEMPLATE, re.S).group(1),
+    "SYMBOLE": re.search(r"<svg[^>]*>\s*(?:<defs>\s*)?<symbol.*?</svg>\n", TEMPLATE, re.S).group(0),
+    "DAECHER": re.search(r'<div class="roofs".*?</div>', TEMPLATE, re.S).group(0),
+}
+for name, text in teile.items():
+    tester = tester.replace("{{" + name + "}}", text)
+(ROOT / "tester.html").write_text(tester, encoding="utf-8")
+print("tester.html geschrieben:", len(tester), "Zeichen")

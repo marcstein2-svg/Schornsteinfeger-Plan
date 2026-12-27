@@ -103,6 +103,10 @@
     .choice[aria-disabled="true"] { cursor: default; }
     /* Vorab-Download als Karton: Deckel klappt auf, der Pfeil springt heraus */
     .vorab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 26px 6px; margin-top: 8px; }
+    #storeAndroid .vorab { align-items: center; gap: 8px; }
+    .choice .vorab .soon, .choice .vorab .get { align-self: auto; margin: 0; }
+    .vorab .get { margin: 0; text-decoration: none; transition: transform .15s ease, filter .15s ease; }
+    .vorab .get:hover { transform: translateY(-2px); filter: brightness(1.08); }
     .vorab .soon { margin: 0; padding: 4px 9px; font-size: .64rem; letter-spacing: .02em; white-space: nowrap; }
     .karton { position: relative; isolation: isolate; flex: none; display: block; text-decoration: none; -webkit-tap-highlight-color: transparent; }
     .karton .vorne { position: relative; z-index: 1; display: block; padding: 4px 10px 5px; border: 2px solid #C79A42; border-top: 0; border-radius: 0 0 7px 7px; background: #2B2A26; color: var(--lgold); font-size: .7rem; font-weight: 800; white-space: nowrap; transition: background .25s ease, color .25s ease; }
@@ -266,6 +270,7 @@
       .choice .txt { flex: 1; min-width: 0; }
       .choice .soon, .choice .get, a.choice.web .go { margin-top: 0; }
       .vorab { flex-direction: column; flex-wrap: nowrap; gap: 28px; margin: 0; }
+      #storeAndroid .vorab { align-items: flex-end; gap: 9px; }
       .vorab .karton { margin-right: 8px; }
       .hpic { margin-top: 44px; }
       .hpic img {
@@ -302,6 +307,8 @@
 
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-leute" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-3.8 2.9-6 6.5-6s6.5 2.2 6.5 6"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.6c2.2.8 3.5 2.7 3.5 5.4"/></symbol>
+  <symbol id="i-haken" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="m8.8 13 2.4 2.4 4.2-4.8"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m6.5 11 5.5 5.5 5.5-5.5"/><path d="M5 20.5h14"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><line x1="11" y1="18.5" x2="13" y2="18.5"/></symbol>
   <symbol id="i-android" viewBox="0 0 24 24"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><circle cx="12" cy="5" r=".6"/><line x1="10" y1="19" x2="14" y2="19"/></symbol>
@@ -353,10 +360,11 @@
               <span class="get">Laden <svg class="i"><use href="#i-arrow"/></svg></span>
             </a>
             <!-- Google Play: sobald die App freigegeben ist, hier den Link eintragen -->
-            <div class="choice" id="storeAndroid" aria-disabled="true">
+            <div class="choice" id="storeAndroid">
               <span class="ic"><svg class="i"><use href="#i-android"/></svg></span>
               <span class="txt"><b>Android</b><br><span>Google Play</span></span>
-              <span class="soon">Demnächst</span>
+              <div class="vorab"><span class="soon">Demnächst</span>
+              <a class="get" href="tester.html">Tester werden <svg class="i"><use href="#i-arrow"/></svg></a></div>
             </div>
             <div class="choice" id="storeWindows">
               <span class="ic"><svg class="i"><use href="#i-pc"/></svg></span>
