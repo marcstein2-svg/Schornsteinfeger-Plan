@@ -159,7 +159,7 @@
     .day .scr { aspect-ratio: 660 / 1434; }
     .day .scr img { position: absolute; inset: 0; height: 100%; }
     .day .scr img + img { visibility: hidden; }
-    .sun, .strasse, .fahrbahn { display: none; }
+    .strasse, .fahrbahn { display: none; }
 
     /* ---------- Bewegung (nur mit Klasse .mo, also nie bei „Bewegung reduzieren“) ---------- */
     .leine, .kopf { display: none; }
@@ -205,11 +205,18 @@
     .mo.story .day .phone { width: min(330px, 38vh); width: min(330px, 38svh); }
     .mo.story .day .scr img { visibility: visible; clip-path: inset(0); transition: clip-path .7s cubic-bezier(.6,0,.2,1); }
     .mo.story .day .scr img.wait { clip-path: inset(100% 0 0 0); }
-    .mo.story .sun { display: block; position: absolute; left: 50%; top: 50%; width: 62vmin; height: 62vmin; margin: -31vmin; border-radius: 50%; background: #EBCB87; will-change: transform; }
     .mo.story .strasse { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
     .mo.story .fahrbahn { display: block; position: absolute; z-index: 2; left: 0; bottom: 0; width: 100%; height: 220px; pointer-events: none; }
     .mo.story .stage > .wrap { position: relative; z-index: 1; }
-    .mo.story .day p { color: #4C4538; }
+    /* Text wird hell, sobald der Himmel dahinter dunkel ist */
+    .mo.story .stage { background: linear-gradient(#8698BA, #FFC484); }
+    .mo.story .stage h2, .mo.story .stage h3, .mo.story .stage p, .mo.story .stage time { transition: color .45s ease; }
+    .mo.story .day p { color: #2F2A20; }
+    .mo.story .day time { color: #6B4A10; }
+    .mo.story .day .nacht h2, .mo.story .day .nacht h3 { color: #fff; }
+    .mo.story .day .nacht p { color: #DDE1EA; }
+    .mo.story .day .nacht time { color: var(--lgold); }
+    .mo.story .features { padding-top: 250px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 50px, #7A5F75 110px, #D19A83 165px, #F1CFA9 215px, var(--cream) 280px); }   /* der nächste Morgen */
     .mo.story .day .phone { will-change: transform; }
     .mo.story .grid > div:first-child { position: relative; z-index: 1; }
     .mo.story .show { position: relative; display: flex; justify-content: center; }
@@ -232,6 +239,11 @@
     .btn { display: inline-flex; align-items: center; gap: 9px; padding: 12px 18px; border-radius: 999px; font-weight: 800; text-decoration: none; font-size: .95rem; }
     .btn.gold { background: var(--gold); color: var(--dark); }
     .btn.ghost { border: 1px solid rgba(255,255,255,.3); color: #fff; }
+    .danke { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 34px; text-align: center; }
+    .danke p { margin: 0; max-width: 32em; color: var(--mute); text-wrap: balance; }
+    .btn.kaffee { background: #fff; border: 2px solid var(--gold); color: var(--txt); padding: 13px 22px; transition: background .15s ease, transform .15s ease; }
+    .btn.kaffee .i { color: #9A7428; font-size: 1.25em; }
+    .btn.kaffee:hover { background: #FBF1DA; transform: translateY(-2px); }
     .btn:hover { filter: brightness(1.06); }
 
     /* ---------- Fuß ---------- */
@@ -290,7 +302,7 @@
       .scard { padding: 26px 20px; }
       .day .grid, .mo.story .day .grid { grid-template-columns: 1fr; gap: 0; }
       .mo.story .stage { align-items: flex-start; padding-top: clamp(28px, 6vh, 56px); }
-      .mo.story .day h2 { margin-bottom: 14px; font-size: 1.15rem; color: var(--mute); }
+      .mo.story .day h2 { margin-bottom: 14px; font-size: 1.15rem; color: #3A3324; }
       .mo.story .steps { height: 204px; }
       .mo.story .day time { font-size: 3.3rem; }
       .mo.story .day h3 { margin: 6px 0 4px; }
@@ -298,9 +310,9 @@
       .mo.story .day .scr { border-radius: 30px; }
       .mo.story .day .island { top: 7px; height: 18px; }
       .mo.story .show { padding-top: 10px; }
-      .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 84px; background: linear-gradient(rgba(246,241,231,0), rgba(246,241,231,.82) 62%, var(--cream)); pointer-events: none; }
+      .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 84px; background: var(--boden, var(--cream)); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.82) 62%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.82) 62%, #000); pointer-events: none; }
+      .mo.story .features { padding-top: 200px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 38px, #7A5F75 84px, #D19A83 128px, #F1CFA9 168px, var(--cream) 220px); }
       .mo.story .fahrbahn { z-index: 3; }
-      .mo.story .sun { width: 96vw; height: 96vw; margin: -48vw; top: 36%; }
     }
   </style>
 </head>
@@ -310,6 +322,7 @@
   <symbol id="i-leute" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-3.8 2.9-6 6.5-6s6.5 2.2 6.5 6"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.6c2.2.8 3.5 2.7 3.5 5.4"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 7.5"/></symbol>
   <symbol id="i-haken" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="m8.8 13 2.4 2.4 4.2-4.8"/></symbol>
+  <symbol id="i-tasse" viewBox="0 0 24 24"><path d="M4 10h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11.5h1.2a2.8 2.8 0 0 1 0 5.6H17"/><path d="M8 3.2c-.9 1.1.9 2 0 3.3M12.6 3.2c-.9 1.1.9 2 0 3.3"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m6.5 11 5.5 5.5 5.5-5.5"/><path d="M5 20.5h14"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><line x1="11" y1="18.5" x2="13" y2="18.5"/></symbol>
   <symbol id="i-android" viewBox="0 0 24 24"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><circle cx="12" cy="5" r=".6"/><line x1="10" y1="19" x2="14" y2="19"/></symbol>
@@ -420,7 +433,6 @@
             </div>
           </div>
           <div class="show" aria-hidden="true">
-            <div class="sun"></div>
             <div class="phone"><div class="scr">
               <img src="img/app-planen.jpg" alt="" width="660" height="1434" loading="lazy">
               <img src="img/app-tagesplan.jpg" alt="" width="660" height="1434" loading="lazy">
@@ -459,6 +471,10 @@
             <a class="btn gold" href="mailto:kontakt@schornstein-planer.de"><svg class="i"><use href="#i-mail"/></svg>kontakt@schornstein-planer.de</a>
             <a class="btn ghost" href="https://www.instagram.com/schornstein_planer/" target="_blank" rel="noopener"><svg class="i"><use href="#i-cam"/></svg>@schornstein_planer</a>
           </div>
+        </div>
+        <div class="danke">
+          <p>Der Schornstein Planer ist kostenlos. Wenn er dir im Alltag hilft, freue ich mich über einen Kaffee.</p>
+          <a class="btn kaffee" href="https://paypal.me/stein785" target="_blank" rel="noopener noreferrer" aria-label="Schornstein Planer über PayPal unterstützen"><svg class="i"><use href="#i-tasse"/></svg>Schornstein Planer unterstützen</a>
         </div>
       </div>
     </section>
@@ -1242,7 +1258,7 @@
     if (!("IntersectionObserver" in window) || calm.matches) return;
     var $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
     var hero = $(".hero"), near = $(".roof.near"), far = $(".roof.far"), wins = $$(".roof .win"), foto = $(".hpic img"), hp = $(".hero .phone");
-    var leine = $(".leine"), zug = $(".zug"), geraet = $(".leine svg"), stern = $(".stern"), kopf = $(".kopf.vorn"), day = $(".day"), sun = $(".sun"), steps = $$(".step"), shots = $$(".day .scr img");
+    var leine = $(".leine"), zug = $(".zug"), geraet = $(".leine svg"), stern = $(".stern"), kopf = $(".kopf.vorn"), day = $(".day"), steps = $$(".step"), shots = $$(".day .scr img");
     var cl = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; }, tick = false, now = -1;
     root.classList.add("mo");
 
@@ -1263,10 +1279,7 @@
 
       if (root.classList.contains("story")) {
         var r = day.getBoundingClientRect(), t = cl(-r.top / (r.height - vh)), n = Math.min(steps.length - 1, Math.floor(t * steps.length));
-        var a = Math.PI * (1.06 - t * 1.12), w = sun.parentNode.offsetWidth;
-        sun.style.transform = "translate(" + Math.cos(a) * w * .4 + "px," + (vh * .2 - Math.sin(a) * vh * .34) + "px)";
-        sun.style.opacity = .85 * cl(Math.sin(a) * 2.2);
-        S.t = t; himmel(t);
+        S.ziel = t;
         if (n !== now) {
           now = n;
           steps.forEach(function (e, i) { e.classList.toggle("on", i === n); e.classList.toggle("past", i < n); });
@@ -1276,7 +1289,7 @@
     }
     /* ---------- Hintergrund beim Handy: eine Straße im Kehrbezirk, vom Morgen bis zum Feierabend ---------- */
     var stage = $(".stage"), bild = $(".strasse"), bahn = $(".fahrbahn"), cx = bild.getContext("2d"), bx = bahn.getContext("2d"), handy = $(".day .phone");
-    var S = { w: 0, h: 0, k: 1, t: 0, zeit: 0, weg: 0, tempo: 0, alt: 0, an: false, sicht: false, clock: 0 };
+    var S = { w: 0, h: 0, k: 1, t: 0, zeit: 0, weg: 0, tempo: 0, alt: 0, ziel: 0, licht: 0, an: false, sicht: false, clock: 0 };
     function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
     function reihe(seed, n, bmin, bmax, hmin, hmax) {
       var r = rnd(seed), x = 0, l = [];
@@ -1291,30 +1304,63 @@
     [2, 7, 12].forEach(function (i) { vorn.l[i].feger = true; vorn.l[i].kx = .5; vorn.l[i].rauch = false; });
     var wolken = [[.08, .13, 1.15, 7], [.4, .06, .8, 11], [.66, .2, 1, 6], [.93, .1, .7, 13], [1.2, .26, .9, 9]];
 
-    /* Farben über den Tag: 6:45 – 8:35 – 10:05 – 16:00 */
+    /* Der Himmel über den Tag: oben, Mitte, Horizont, Sonne, n = wie dunkel es ist (0 Tag, 1 Nacht) */
     var TAG = [
-      { p: 0, o: [247, 214, 190], u: [250, 238, 219], sonne: [240, 178, 120] },
-      { p: .3, o: [222, 234, 236], u: [247, 242, 230], sonne: [240, 208, 135] },
-      { p: .62, o: [214, 232, 240], u: [246, 243, 234], sonne: [240, 212, 140] },
-      { p: 1, o: [244, 198, 154], u: [251, 230, 198], sonne: [233, 146, 78] }
+      { p: 0, o: [134, 152, 186], m: [222, 184, 172], u: [255, 196, 132], s: [255, 138, 74], n: .46 },
+      { p: .12, o: [166, 192, 219], m: [242, 212, 188], u: [255, 221, 172], s: [255, 176, 96], n: .2 },
+      { p: .28, o: [174, 211, 234], m: [216, 233, 238], u: [250, 240, 218], s: [255, 215, 122], n: 0 },
+      { p: .6, o: [160, 206, 238], m: [208, 230, 242], u: [246, 243, 232], s: [255, 226, 132], n: 0 },
+      { p: .74, o: [172, 192, 214], m: [245, 212, 166], u: [255, 201, 126], s: [255, 180, 88], n: .06 },
+      { p: .84, o: [104, 112, 154], m: [222, 142, 118], u: [255, 156, 88], s: [252, 118, 62], n: .42 },
+      { p: .92, o: [38, 46, 84], m: [104, 78, 112], u: [216, 118, 88], s: [232, 86, 52], n: .78 },
+      { p: 1, o: [13, 19, 39], m: [28, 38, 68], u: [70, 62, 92], s: [200, 70, 50], n: 1 }
     ];
-    function misch(a, b, f) { return "rgb(" + a.map(function (v, i) { return Math.round(v + (b[i] - v) * f); }).join(",") + ")"; }
+    var haupt = $("main"), H = { boden: "" };
+    function mix(a, b, f) { return a.map(function (v, i) { return v + (b[i] - v) * f; }); }
+    function rgb(a, d) { return "rgba(" + Math.round(a[0]) + "," + Math.round(a[1]) + "," + Math.round(a[2]) + "," + (d === undefined ? 1 : d) + ")"; }
+    function hell(a) { a = a.map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * a[0] + .7152 * a[1] + .0722 * a[2]; }
     function himmel(t) {
       for (var i = 0; i < TAG.length - 2 && t > TAG[i + 1].p; i++);
-      var a = TAG[i], b = TAG[i + 1], f = cl((t - a.p) / (b.p - a.p));
-      stage.style.background = "linear-gradient(" + misch(a.o, b.o, f) + "," + misch(a.u, b.u, f) + " 72%,#F6F1E7)";
-      sun.style.background = misch(a.sonne, b.sonne, f);
+      var a = TAG[i], b = TAG[i + 1], f = cl((t - a.p) / (b.p - a.p)), n, k = S.w < 641 ? .32 : .92;
+      H.o = mix(a.o, b.o, f); H.m = mix(a.m, b.m, f); H.u = mix(a.u, b.u, f); H.s = mix(a.s, b.s, f); H.n = n = a.n + (b.n - a.n) * f;
+      H.haus = [
+        { wand: rgb(mix([240, 228, 203], [46, 52, 82], n)), dach: rgb(mix([234, 217, 182], [36, 41, 67], n)), rand: rgb(mix([180, 138, 60], [120, 112, 140], n), .34), glas: rgb(mix([215, 197, 157], [34, 39, 62], n)) },
+        { wand: rgb(mix([235, 218, 180], [62, 63, 90], n)), dach: rgb(mix([217, 191, 133], [43, 44, 68], n)), rand: rgb(mix([180, 138, 60], [126, 104, 78], n)), glas: rgb(mix([198, 175, 124], [38, 42, 64], n)) }
+      ];
+      stage.classList.toggle("nacht", hell(mix(H.o, H.m, k)) < .23);
+      var bo = rgb(mix([246, 241, 231], [21, 26, 44], cl((t - .7) / .28)));
+      if (bo !== H.boden) { H.boden = bo; haupt.style.setProperty("--boden", bo); }
+    }
+    var sterne = (function () { var r = rnd(4711), l = []; for (var i = 0; i < 90; i++) l.push([r(), r() * .62, .6 + r() * 1.1, r() * 7]); return l; })();
+    function gestirne(w, h, g, sek) {
+      var c = cx, schmal = S.w < 641, t = S.t, q = .1 + .66 * t + .32 * t * t, hoch = Math.sin(Math.PI * q), tief = 1 - cl(hoch * 1.7), i;
+      /* Himmel */
+      var v = c.createLinearGradient(0, 0, 0, g); v.addColorStop(0, rgb(H.o)); v.addColorStop(.52, rgb(H.m)); v.addColorStop(.9, rgb(H.u)); c.fillStyle = v; c.fillRect(0, 0, w, h);
+      /* Sterne und Mond */
+      var st = cl((H.n - .62) / .36);
+      if (st > 0) {
+        sterne.forEach(function (o) { c.fillStyle = "rgba(255,250,235," + (st * (.55 + .4 * Math.sin(sek * 1.6 + o[3])) * (1 - o[1])).toFixed(3) + ")"; c.beginPath(); c.arc(o[0] * w, o[1] * h, o[2], 0, 7); c.fill(); });
+        var mx = w * (schmal ? .86 : .56), my = h * (schmal ? .11 : .15) + (1 - st) * 40, mr = schmal ? 17 : 24;
+        var mg = c.createRadialGradient(mx, my, mr * .8, mx, my, mr * 4); mg.addColorStop(0, "rgba(233,226,200," + st * .28 + ")"); mg.addColorStop(1, "rgba(233,226,200,0)"); c.fillStyle = mg; c.fillRect(mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
+        c.fillStyle = "rgba(246,240,220," + st + ")"; c.save(); c.translate(mx, my); c.rotate(-.4); c.beginPath(); c.arc(0, 0, mr, -2.026, 2.026); c.arc(-mr * .5, 0, mr * .9, 1.504, -1.504, true); c.closePath(); c.fill(); c.restore();
+      }
+      /* Sonne: geht links hinter den Dächern auf und rechts wieder unter */
+      var x = w * (.07 + (schmal ? .87 : .92) * q), y = g - 62 - hoch * (g - 62 - h * (schmal ? .2 : .17)), R = (schmal ? 44 : 60) * (1 + tief * .32), G = R * (4.2 + tief * 3.4), da = cl((1.09 - q) / .1);
+      if (da > 0) {
+        var s = c.createRadialGradient(x, y, R * .7, x, y, G); s.addColorStop(0, rgb(H.s, .62 * da)); s.addColorStop(.3, rgb(H.s, .26 * da)); s.addColorStop(1, rgb(H.s, 0)); c.fillStyle = s; c.fillRect(0, 0, w, g);
+        var k = c.createRadialGradient(x, y - R * .2, 0, x, y, R); k.addColorStop(0, rgb(mix(H.s, [255, 250, 225], .62))); k.addColorStop(1, rgb(mix(H.s, [255, 244, 205], .14))); c.fillStyle = k; c.beginPath(); c.arc(x, y, R, 0, 7); c.fill();
+      }
     }
     function haus(o, x, g, vornMode, abend) {
-      var c = cx, y = g - o.h, m = x + o.b / 2, kx = x + o.b * o.kx, dach = o.d, i, j;
-      c.fillStyle = vornMode ? "#EBDAB4" : "#F0E4CB"; c.strokeStyle = vornMode ? "#B48A3C" : "rgba(180,138,60,.34)"; c.lineWidth = vornMode ? 2.4 : 2;
+      var F = H.haus[vornMode], c = cx, y = g - o.h, m = x + o.b / 2, kx = x + o.b * o.kx, dach = o.d, i, j;
+      c.fillStyle = F.wand; c.strokeStyle = F.rand; c.lineWidth = vornMode ? 2.4 : 2;
       /* Schornstein */
       var ky = y - dach * (1 - Math.abs(o.kx - .5) * 2 * (o.art === 2 ? .55 : 1)) - 20, kb = vornMode ? 17 : 13;
       c.beginPath(); c.rect(kx - kb / 2, ky, kb, y - ky + 6); c.fill(); c.stroke();
       c.beginPath(); c.rect(kx - kb / 2 - 3, ky - 5, kb + 6, 6); c.fill(); c.stroke();
       /* Haus mit Dach */
       c.beginPath(); c.rect(x, y, o.b, o.h + 2); c.fill(); c.stroke();
-      c.fillStyle = vornMode ? "#D9BF85" : "#EAD9B6"; c.beginPath();
+      c.fillStyle = F.dach; c.beginPath();
       if (o.art === 2) { c.moveTo(x - 7, y); c.lineTo(x + o.b * .2, y - dach); c.lineTo(x + o.b * .8, y - dach); c.lineTo(x + o.b + 7, y); }
       else { c.moveTo(x - 7, y); c.lineTo(m, y - dach); c.lineTo(x + o.b + 7, y); }
       c.closePath(); c.fill(); c.stroke();
@@ -1324,7 +1370,8 @@
         var fx = x + (i + 1) * o.b / (o.f + 1) - fb / 2, fy = y + 15 + j * 46;
         if (fy + fh > g - 14) continue;
         var an = abend > .15 + ((o.licht * 7 + i * .37 + j * .53) % 1) * .8;
-        c.fillStyle = an ? "#FFC84A" : vornMode ? "#C6AF7C" : "rgba(180,150,95,.38)";
+        if (an && H.n > .3) { c.fillStyle = "rgba(255,196,84," + (.2 * H.n).toFixed(3) + ")"; c.fillRect(fx - 4, fy - 4, fb + 8, fh + 8); }
+        c.fillStyle = an ? (vornMode ? "#FFC84A" : "#E9B04A") : F.glas;
         c.fillRect(fx, fy, fb, fh);
       }
       return { x: kx, y: ky - 5 };
@@ -1332,7 +1379,7 @@
     function rauch(p, o, sek, st) {
       for (var n = 0; n < 5; n++) {
         var f = (sek * .17 + n / 5 + o.licht) % 1, a = Math.sin(Math.PI * f) * st;
-        cx.fillStyle = "rgba(126,116,98," + (a * .26).toFixed(3) + ")";
+        cx.fillStyle = rgb(mix([126, 116, 98], [150, 156, 184], H.n), (a * (.26 - .1 * H.n)).toFixed(3));
         cx.beginPath(); cx.arc(p.x + f * 34 + Math.sin(f * 7 + o.licht * 9) * 6, p.y - 6 - f * 60, 4 + f * 11, 0, 7); cx.fill();
       }
     }
@@ -1388,17 +1435,29 @@
       });
       c.restore();
     }
+    function scheinwerfer(x, g, k, w, hoch) {                      /* abends und früh am Morgen: Licht an */
+      var c = cx, l = S.licht, v;
+      if (H.n > .02) { c.globalCompositeOperation = "source-atop"; c.fillStyle = "rgba(18,24,50," + (.46 * H.n).toFixed(3) + ")"; c.fillRect(0, 0, w, hoch); c.globalCompositeOperation = "source-over"; }
+      if (l < .02) return;
+      c.save(); c.translate(x, g); c.scale(k, k);
+      v = c.createLinearGradient(66, 0, 300, 0); v.addColorStop(0, "rgba(255,232,160," + .62 * l + ")"); v.addColorStop(.35, "rgba(255,228,150," + .24 * l + ")"); v.addColorStop(1, "rgba(255,226,140,0)");
+      c.fillStyle = v; c.beginPath(); c.moveTo(67, -39); c.lineTo(300, -72); c.lineTo(300, 6); c.lineTo(160, 6); c.lineTo(67, -29); c.closePath(); c.fill();
+      c.save(); c.translate(170, 2); c.scale(1, .075); v = c.createRadialGradient(0, 0, 0, 0, 0, 120); v.addColorStop(0, "rgba(255,232,160," + .6 * l + ")"); v.addColorStop(1, "rgba(255,232,160,0)"); c.fillStyle = v; c.beginPath(); c.arc(0, 0, 120, 0, 7); c.fill(); c.restore();
+      [[66, -34, 30, "255,236,170", .95], [-67, -38, 20, "255,70,50", .75]].forEach(function (q) { v = c.createRadialGradient(q[0], q[1], 0, q[0], q[1], q[2]); v.addColorStop(0, "rgba(" + q[3] + "," + q[4] * l + ")"); v.addColorStop(1, "rgba(" + q[3] + ",0)"); c.fillStyle = v; c.beginPath(); c.arc(q[0], q[1], q[2], 0, 7); c.fill(); });
+      c.fillStyle = "rgba(255,248,214," + l + ")"; c.beginPath(); c.ellipse(65, -34, 3.6, 5, -.25, 0, 7); c.fill();
+      c.restore();
+    }
     function vogel(x, y, s, f) { cx.beginPath(); cx.moveTo(x - 9 * s, y - f * 6 * s); cx.quadraticCurveTo(x - 4 * s, y - 2 * s, x, y); cx.quadraticCurveTo(x + 4 * s, y - 2 * s, x + 9 * s, y - f * 6 * s); cx.stroke(); }
     function zeichne(sek) {
-      var c = cx, k = S.k, w = S.w / k, h = S.h / k, g = h - (S.w < 641 ? 30 : 46), abend = cl((S.t - .6) / .36), i;
-      c.setTransform(k * S.dpr, 0, 0, k * S.dpr, 0, 0); c.clearRect(0, 0, w, h);
+      var c = cx, k = S.k, w = S.w / k, h = S.h / k, g = h - (S.w < 641 ? 30 : 46), abend = cl((H.n - .12) / .66), i;
+      c.setTransform(k * S.dpr, 0, 0, k * S.dpr, 0, 0); gestirne(w, h, g, sek);
       /* Wolken */
       wolken.forEach(function (o) {
         var br = w + 340, x = ((o[0] * w + sek * o[3]) % br) - 170, y = h * o[1] + 20, z = o[2];
-        c.fillStyle = S.w < 641 ? "rgba(255,255,255,.4)" : "rgba(255,255,255,.62)"; c.beginPath(); c.ellipse(x, y, 62 * z, 17 * z, 0, 0, 7); c.ellipse(x - 24 * z, y - 12 * z, 27 * z, 20 * z, 0, 0, 7); c.ellipse(x + 16 * z, y - 17 * z, 33 * z, 25 * z, 0, 0, 7); c.fill();
+        c.fillStyle = rgb(mix(mix([255, 255, 255], H.u, .3), [58, 68, 104], cl(H.n * 1.15 - .15)), S.w < 641 ? .4 : .58); c.beginPath(); c.ellipse(x, y, 62 * z, 17 * z, 0, 0, 7); c.ellipse(x - 24 * z, y - 12 * z, 27 * z, 20 * z, 0, 0, 7); c.ellipse(x + 16 * z, y - 17 * z, 33 * z, 25 * z, 0, 0, 7); c.fill();
       });
       /* Vögel */
-      c.strokeStyle = "rgba(70,60,45,.55)"; c.lineWidth = 2; c.lineCap = "round";
+      c.strokeStyle = "rgba(70,60,45," + (.55 * (1 - cl((H.n - .4) / .3))).toFixed(3) + ")"; c.lineWidth = 2; c.lineCap = "round";
       var vx = ((sek * 34) % (w + 500)) - 120;
       [[0, 0, 1], [-34, 13, .8], [-62, -7, .85]].forEach(function (v, n) { vogel(vx + v[0], h * (S.w < 641 ? .355 : .2) + v[1] + Math.sin(sek * .8 + n) * 10, v[2], Math.sin(sek * 7 + n * 1.3)); });
       /* Häuserreihen: hinten langsam, vorne schneller */
@@ -1408,16 +1467,17 @@
           var x = x0 + o.x; if (x + o.b < -90 || x > w + 40) return;
           var p = haus(o, x, g, z[2], abend);
           if (o.rauch) rauch(p, o, sek, z[2] ? 1 : .6);
-          if (o.feger && z[2]) feger(p, sek, o);
+          if (o.feger && z[2] && H.n < .8) { c.globalAlpha = 1 - cl((H.n - .55) / .25); feger(p, sek, o); c.globalAlpha = 1; }
         });
       });
       /* Straße */
-      var gr = c.createLinearGradient(0, g, 0, h); gr.addColorStop(0, "#DCC591"); gr.addColorStop(1, "#F6F1E7"); c.fillStyle = gr; c.fillRect(0, g, w, h - g + 2);
-      c.strokeStyle = "#B48A3C"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, g); c.lineTo(w, g); c.stroke();
-      c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 3; c.setLineDash([26, 22]); c.lineDashOffset = S.weg * 1.25; c.beginPath(); c.moveTo(0, g + 17); c.lineTo(w, g + 17); c.stroke(); c.setLineDash([]);
+      var gr = c.createLinearGradient(0, g, 0, h); gr.addColorStop(0, rgb(mix([220, 197, 145], [52, 54, 76], H.n))); gr.addColorStop(1, H.boden); c.fillStyle = gr; c.fillRect(0, g, w, h - g + 2);
+      c.strokeStyle = H.haus[1].rand; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, g); c.lineTo(w, g); c.stroke();
+      c.strokeStyle = "rgba(255,255,255," + (.85 - .45 * H.n).toFixed(2) + ")"; c.lineWidth = 3; c.setLineDash([26, 22]); c.lineDashOffset = S.weg * 1.25; c.beginPath(); c.moveTo(0, g + 17); c.lineTo(w, g + 17); c.stroke(); c.setLineDash([]);
       /* Der Transporter fährt vor dem Handy vorbei */
       var hoch = 220 / k; cx = bx; bx.setTransform(k * S.dpr, 0, 0, k * S.dpr, 0, 0); bx.clearRect(0, 0, w, hoch);
-      wagen(w * (.13 + S.t * .74), g + 13 - (h - hoch), S.w < 641 ? 1.02 : 1.18); cx = c;
+      var ax = w * (.13 + S.t * .74), ay = g + 13 - (h - hoch), ak = S.w < 641 ? 1.02 : 1.18;
+      wagen(ax, ay, ak); scheinwerfer(ax, ay, ak, w, hoch); cx = c;
     }
     function lauf(ms) {
       if (!S.sicht || !root.classList.contains("story") || root.classList.contains("legal-open")) { S.an = false; S.zeit = 0; return; }
@@ -1425,11 +1485,14 @@
       var schub = Math.max(-900, Math.min(900, (y - S.alt) / dt * .28)); S.alt = y;
       S.tempo += (46 + schub - S.tempo) * (1 - Math.exp(-dt * 4)); S.weg += S.tempo * dt;
       if (S.weg < 0) S.weg += 1e5;
+      /* Tageszeit gleitet dem Scrollen nach, damit nichts springt */
+      S.t = S.neu ? S.ziel : S.t + (S.ziel - S.t) * (1 - Math.exp(-dt * 5)); S.neu = false; himmel(S.t);
+      S.licht += ((H.n > .3 ? 1 : 0) - S.licht) * (1 - Math.exp(-dt * 7));
       zeichne(S.clock);
       handy.style.transform = "translateY(" + (Math.sin(S.clock * 1.1) * 6).toFixed(2) + "px) rotate(" + (Math.sin(S.clock * .7) * .9).toFixed(2) + "deg)";
       requestAnimationFrame(lauf);
     }
-    function start() { if (!S.an && S.sicht) { S.an = true; S.zeit = 0; S.alt = window.scrollY; requestAnimationFrame(lauf); } }
+    function start() { if (!S.an && S.sicht) { S.an = true; S.zeit = 0; S.neu = true; S.alt = window.scrollY; requestAnimationFrame(lauf); } }
     function mass() {
       S.w = stage.clientWidth; S.h = stage.clientHeight; S.dpr = Math.min(1.75, window.devicePixelRatio || 1); S.k = S.w < 641 ? .82 : Math.max(.95, Math.min(1.35, S.h / 760));
       bild.width = Math.round(S.w * S.dpr); bild.height = Math.round(S.h * S.dpr); bahn.width = bild.width; bahn.height = Math.round(220 * S.dpr);
@@ -1465,7 +1528,7 @@
     function swing() { if (!L.an) { L.an = true; requestAnimationFrame(lower); } }
 
     function ask() { swing(); if (!tick) { tick = true; requestAnimationFrame(draw); } }
-    function size() { root.classList.toggle("story", window.innerHeight >= 520); now = -1; if (!root.classList.contains("story")) stage.style.background = handy.style.transform = ""; mass(); start(); ask(); }
+    function size() { root.classList.toggle("story", window.innerHeight >= 520); now = -1; if (!root.classList.contains("story")) handy.style.transform = ""; mass(); start(); ask(); }
 
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });

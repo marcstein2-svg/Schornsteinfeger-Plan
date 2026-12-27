@@ -140,7 +140,7 @@
     .day .scr { aspect-ratio: 660 / 1434; }
     .day .scr img { position: absolute; inset: 0; height: 100%; }
     .day .scr img + img { visibility: hidden; }
-    .sun, .strasse, .fahrbahn { display: none; }
+    .strasse, .fahrbahn { display: none; }
 
     /* ---------- Bewegung (nur mit Klasse .mo, also nie bei „Bewegung reduzieren“) ---------- */
     .leine, .kopf { display: none; }
@@ -186,11 +186,18 @@
     .mo.story .day .phone { width: min(330px, 38vh); width: min(330px, 38svh); }
     .mo.story .day .scr img { visibility: visible; clip-path: inset(0); transition: clip-path .7s cubic-bezier(.6,0,.2,1); }
     .mo.story .day .scr img.wait { clip-path: inset(100% 0 0 0); }
-    .mo.story .sun { display: block; position: absolute; left: 50%; top: 50%; width: 62vmin; height: 62vmin; margin: -31vmin; border-radius: 50%; background: #EBCB87; will-change: transform; }
     .mo.story .strasse { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
     .mo.story .fahrbahn { display: block; position: absolute; z-index: 2; left: 0; bottom: 0; width: 100%; height: 220px; pointer-events: none; }
     .mo.story .stage > .wrap { position: relative; z-index: 1; }
-    .mo.story .day p { color: #4C4538; }
+    /* Text wird hell, sobald der Himmel dahinter dunkel ist */
+    .mo.story .stage { background: linear-gradient(#8698BA, #FFC484); }
+    .mo.story .stage h2, .mo.story .stage h3, .mo.story .stage p, .mo.story .stage time { transition: color .45s ease; }
+    .mo.story .day p { color: #2F2A20; }
+    .mo.story .day time { color: #6B4A10; }
+    .mo.story .day .nacht h2, .mo.story .day .nacht h3 { color: #fff; }
+    .mo.story .day .nacht p { color: #DDE1EA; }
+    .mo.story .day .nacht time { color: var(--lgold); }
+    .mo.story .features { padding-top: 250px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 50px, #7A5F75 110px, #D19A83 165px, #F1CFA9 215px, var(--cream) 280px); }   /* der nächste Morgen */
     .mo.story .day .phone { will-change: transform; }
     .mo.story .grid > div:first-child { position: relative; z-index: 1; }
     .mo.story .show { position: relative; display: flex; justify-content: center; }
@@ -213,6 +220,11 @@
     .btn { display: inline-flex; align-items: center; gap: 9px; padding: 12px 18px; border-radius: 999px; font-weight: 800; text-decoration: none; font-size: .95rem; }
     .btn.gold { background: var(--gold); color: var(--dark); }
     .btn.ghost { border: 1px solid rgba(255,255,255,.3); color: #fff; }
+    .danke { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 34px; text-align: center; }
+    .danke p { margin: 0; max-width: 32em; color: var(--mute); text-wrap: balance; }
+    .btn.kaffee { background: #fff; border: 2px solid var(--gold); color: var(--txt); padding: 13px 22px; transition: background .15s ease, transform .15s ease; }
+    .btn.kaffee .i { color: #9A7428; font-size: 1.25em; }
+    .btn.kaffee:hover { background: #FBF1DA; transform: translateY(-2px); }
     .btn:hover { filter: brightness(1.06); }
 
     /* ---------- Fuß ---------- */
@@ -271,7 +283,7 @@
       .scard { padding: 26px 20px; }
       .day .grid, .mo.story .day .grid { grid-template-columns: 1fr; gap: 0; }
       .mo.story .stage { align-items: flex-start; padding-top: clamp(28px, 6vh, 56px); }
-      .mo.story .day h2 { margin-bottom: 14px; font-size: 1.15rem; color: var(--mute); }
+      .mo.story .day h2 { margin-bottom: 14px; font-size: 1.15rem; color: #3A3324; }
       .mo.story .steps { height: 204px; }
       .mo.story .day time { font-size: 3.3rem; }
       .mo.story .day h3 { margin: 6px 0 4px; }
@@ -279,9 +291,9 @@
       .mo.story .day .scr { border-radius: 30px; }
       .mo.story .day .island { top: 7px; height: 18px; }
       .mo.story .show { padding-top: 10px; }
-      .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 84px; background: linear-gradient(rgba(246,241,231,0), rgba(246,241,231,.82) 62%, var(--cream)); pointer-events: none; }
+      .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 84px; background: var(--boden, var(--cream)); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.82) 62%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.82) 62%, #000); pointer-events: none; }
+      .mo.story .features { padding-top: 200px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 38px, #7A5F75 84px, #D19A83 128px, #F1CFA9 168px, var(--cream) 220px); }
       .mo.story .fahrbahn { z-index: 3; }
-      .mo.story .sun { width: 96vw; height: 96vw; margin: -48vw; top: 36%; }
     }
   
     /* ---------- Seite „Tester werden“ ---------- */
@@ -382,6 +394,7 @@
   <symbol id="i-leute" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-3.8 2.9-6 6.5-6s6.5 2.2 6.5 6"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.6c2.2.8 3.5 2.7 3.5 5.4"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 7.5"/></symbol>
   <symbol id="i-haken" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="m8.8 13 2.4 2.4 4.2-4.8"/></symbol>
+  <symbol id="i-tasse" viewBox="0 0 24 24"><path d="M4 10h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11.5h1.2a2.8 2.8 0 0 1 0 5.6H17"/><path d="M8 3.2c-.9 1.1.9 2 0 3.3M12.6 3.2c-.9 1.1.9 2 0 3.3"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m6.5 11 5.5 5.5 5.5-5.5"/><path d="M5 20.5h14"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><line x1="11" y1="18.5" x2="13" y2="18.5"/></symbol>
   <symbol id="i-android" viewBox="0 0 24 24"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><circle cx="12" cy="5" r=".6"/><line x1="10" y1="19" x2="14" y2="19"/></symbol>
