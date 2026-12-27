@@ -188,7 +188,7 @@
     .mo.story .day .scr img.wait { clip-path: inset(100% 0 0 0); }
     .mo.story .sun { display: block; position: absolute; left: 50%; top: 50%; width: 62vmin; height: 62vmin; margin: -31vmin; border-radius: 50%; background: #EBCB87; will-change: transform; }
     .mo.story .strasse { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
-    .mo.story .fahrbahn { display: block; position: absolute; z-index: 2; left: 0; bottom: 0; width: 100%; height: 130px; pointer-events: none; }
+    .mo.story .fahrbahn { display: block; position: absolute; z-index: 2; left: 0; bottom: 0; width: 100%; height: 220px; pointer-events: none; }
     .mo.story .stage > .wrap { position: relative; z-index: 1; }
     .mo.story .day p { color: #4C4538; }
     .mo.story .day .phone { will-change: transform; }
@@ -1305,19 +1305,44 @@
       c.lineWidth = 4.4; c.beginPath(); c.moveTo(x - 3, y - 27); c.lineTo(x - 12, y - 24 + hub * 3); c.lineTo(hx + 3, hy); c.stroke();
       c.lineWidth = 2; c.strokeStyle = "#8A6A26"; c.beginPath(); c.moveTo(p.x, hy - 3); c.lineTo(p.x, p.y + 2); c.stroke();
     }
-    function wagen(x, g, k) {                                      /* Transporter mit Leiter */
-      var c = cx, D = "#23282E", w = Math.sin(S.weg * .09) * .8;
-      c.save(); c.translate(x, g + w); c.scale(k, k);
-      c.fillStyle = "rgba(60,45,20,.16)"; c.beginPath(); c.ellipse(0, 1 - w, 66, 5, 0, 0, 7); c.fill();
-      c.strokeStyle = "#8A6A26"; c.lineWidth = 3; c.beginPath(); c.moveTo(-52, -66); c.lineTo(20, -66); c.moveTo(-52, -72); c.lineTo(20, -72);
-      for (var i = -46; i < 20; i += 12) { c.moveTo(i, -72); c.lineTo(i, -66); } c.stroke();
-      c.fillStyle = "#C79A42"; c.strokeStyle = D; c.lineWidth = 2.6; c.lineJoin = "round";
-      c.beginPath(); c.moveTo(-60, -10); c.lineTo(-60, -56); c.quadraticCurveTo(-60, -62, -54, -62); c.lineTo(24, -62); c.quadraticCurveTo(31, -62, 35, -56); c.lineTo(47, -36); c.lineTo(58, -31); c.quadraticCurveTo(62, -29, 62, -24); c.lineTo(62, -10); c.closePath(); c.fill(); c.stroke();
-      c.fillStyle = "#F7F1E2"; c.beginPath(); c.moveTo(13, -54); c.lineTo(25, -54); c.lineTo(38, -35); c.lineTo(13, -35); c.closePath(); c.fill(); c.stroke();
-      c.strokeStyle = D; c.lineWidth = 3; c.beginPath(); c.moveTo(-41, -29); c.lineTo(-25, -43); c.lineTo(-9, -29); c.moveTo(-36, -31); c.lineTo(-36, -20); c.lineTo(-14, -20); c.lineTo(-14, -31); c.stroke();
-      [-36, 37].forEach(function (rx) {
-        c.save(); c.translate(rx, -10); c.fillStyle = D; c.beginPath(); c.arc(0, 0, 11.5, 0, 7); c.fill(); c.rotate(S.weg / 11.5);
-        c.strokeStyle = "#E9C77F"; c.lineWidth = 2.4; c.beginPath(); for (var q = 0; q < 4; q++) { c.moveTo(0, 0); c.lineTo(Math.cos(q * 1.571) * 7, Math.sin(q * 1.571) * 7); } c.stroke(); c.restore();
+    function wagen(x, g, k) {                                      /* kleiner Kastenwagen: Leiter auf dem Dach, Schornsteinfeger auf der Seite */
+      var c = cx, D = "#23282E", G = "#C79A42", w = Math.sin(S.weg * .09) * .8, i;
+      function linie(p, b, f) { c.strokeStyle = f || D; c.lineWidth = b; c.beginPath(); c.moveTo(p[0], p[1]); for (var n = 2; n < p.length; n += 2) c.lineTo(p[n], p[n + 1]); c.stroke(); }
+      c.save(); c.translate(x, g); c.scale(k, k); c.lineJoin = c.lineCap = "round";
+      c.fillStyle = "rgba(60,45,20,.18)"; c.beginPath(); c.ellipse(0, 1, 74, 5.5, 0, 0, 7); c.fill();
+      c.translate(0, w);
+      /* Dachträger und Leiter */
+      [-52, -20, 10].forEach(function (p) { linie([p, -78, p, -84], 3); });
+      linie([-70, -85.5, 26, -85.5], 3, "#A67C2E"); linie([-70, -93, 26, -93], 3, "#A67C2E");
+      for (i = -64; i < 26; i += 11) linie([i, -93, i, -85.5], 2.6, "#A67C2E");
+      /* Karosserie */
+      function form() {
+        c.beginPath(); c.moveTo(-68, -12); c.lineTo(-68, -70); c.quadraticCurveTo(-68, -78, -60, -78); c.lineTo(12, -78); c.quadraticCurveTo(20, -78, 24, -72);
+        c.lineTo(40, -48); c.lineTo(60, -43); c.quadraticCurveTo(69, -40, 70, -31); c.lineTo(71, -12); c.closePath();
+      }
+      form(); c.fillStyle = "#FDFBF6"; c.fill();
+      c.save(); form(); c.clip(); c.fillStyle = G; c.fillRect(-70, -25, 144, 8); c.fillStyle = "#3A4048"; c.fillRect(-70, -17, 144, 8); c.restore();
+      form(); c.strokeStyle = D; c.lineWidth = 2.8; c.stroke();
+      /* Fahrertür mit Fenster, Lichter, Griff */
+      c.fillStyle = "#CFE2EA"; c.beginPath(); c.moveTo(8, -71); c.lineTo(17, -71); c.lineTo(32, -48); c.lineTo(8, -48); c.closePath(); c.fill(); c.lineWidth = 2.2; c.stroke();
+      linie([3, -74, 3, -18], 1.6, "rgba(35,40,46,.45)"); linie([36, -46, 36, -18], 1.6, "rgba(35,40,46,.45)"); linie([9, -40, 16, -40], 2.6); linie([34, -51, 39, -54], 3.4);
+      c.fillStyle = "#FFD257"; c.beginPath(); c.ellipse(65, -34, 3.6, 5, -.25, 0, 7); c.fill(); c.lineWidth = 1.6; c.stroke();
+      c.fillStyle = "#C0392B"; c.fillRect(-67, -44, 4, 11);
+      /* Schornsteinfeger auf der Seitenwand */
+      c.save(); c.translate(-33, -28);
+      linie([-5, 0, -2, -13], 4); linie([7, 0, 2, -13], 4); linie([-8, 0, -4, 0], 3.4); linie([7, 0, 11, 0], 3.4);         /* Beine */
+      linie([0, -15, 0, -24], 8);                                                                                      /* Jacke */
+      linie([2, -23, 9, -18, 13, -21], 3.2);                                                                           /* Arm vorn */
+      linie([-21, -39, 13, -21], 2, "#A67C2E");                                                                        /* Stiel über der Schulter */
+      for (i = 0; i < 8; i++) linie([-21, -39, -21 + Math.cos(i * .785) * 6.5, -39 + Math.sin(i * .785) * 6.5], 1.7);  /* Kehrbesen */
+      c.fillStyle = "#E3B98F"; c.beginPath(); c.arc(1, -31, 4.3, 0, 7); c.fill();
+      c.fillStyle = D; c.fillRect(-6, -36, 14, 2.4); c.fillRect(-3.4, -46, 8.8, 10.6); c.fillStyle = G; c.fillRect(-3.4, -38.4, 8.8, 2);
+      c.restore();
+      /* Räder */
+      [-42, 44].forEach(function (rx) {
+        c.fillStyle = D; c.beginPath(); c.arc(rx, -12, 15, Math.PI, 0); c.fill();
+        c.save(); c.translate(rx, -11 - w); c.fillStyle = "#15181C"; c.beginPath(); c.arc(0, 0, 11.5, 0, 7); c.fill(); c.fillStyle = "#D9DCDF"; c.beginPath(); c.arc(0, 0, 6.4, 0, 7); c.fill(); c.rotate(S.weg / 11.5);
+        c.strokeStyle = "#6B7178"; c.lineWidth = 1.8; c.beginPath(); for (var q = 0; q < 5; q++) { c.moveTo(0, 0); c.lineTo(Math.cos(q * 1.257) * 6, Math.sin(q * 1.257) * 6); } c.stroke(); c.restore();
       });
       c.restore();
     }
@@ -1349,8 +1374,8 @@
       c.strokeStyle = "#B48A3C"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, g); c.lineTo(w, g); c.stroke();
       c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 3; c.setLineDash([26, 22]); c.lineDashOffset = S.weg * 1.25; c.beginPath(); c.moveTo(0, g + 17); c.lineTo(w, g + 17); c.stroke(); c.setLineDash([]);
       /* Der Transporter fährt vor dem Handy vorbei */
-      var hoch = 130 / k; cx = bx; bx.setTransform(k * S.dpr, 0, 0, k * S.dpr, 0, 0); bx.clearRect(0, 0, w, hoch);
-      wagen(w * (.13 + S.t * .74), g + 13 - (h - hoch), S.w < 641 ? .95 : 1.12); cx = c;
+      var hoch = 220 / k; cx = bx; bx.setTransform(k * S.dpr, 0, 0, k * S.dpr, 0, 0); bx.clearRect(0, 0, w, hoch);
+      wagen(w * (.13 + S.t * .74), g + 13 - (h - hoch), S.w < 641 ? 1.02 : 1.18); cx = c;
     }
     function lauf(ms) {
       if (!S.sicht || !root.classList.contains("story") || root.classList.contains("legal-open")) { S.an = false; S.zeit = 0; return; }
@@ -1365,7 +1390,7 @@
     function start() { if (!S.an && S.sicht) { S.an = true; S.zeit = 0; S.alt = window.scrollY; requestAnimationFrame(lauf); } }
     function mass() {
       S.w = stage.clientWidth; S.h = stage.clientHeight; S.dpr = Math.min(1.75, window.devicePixelRatio || 1); S.k = S.w < 641 ? .82 : Math.max(.95, Math.min(1.35, S.h / 760));
-      bild.width = Math.round(S.w * S.dpr); bild.height = Math.round(S.h * S.dpr); bahn.width = bild.width; bahn.height = Math.round(130 * S.dpr);
+      bild.width = Math.round(S.w * S.dpr); bild.height = Math.round(S.h * S.dpr); bahn.width = bild.width; bahn.height = Math.round(220 * S.dpr);
     }
     new IntersectionObserver(function (es) { S.sicht = es[0].isIntersecting; start(); }).observe(stage);
 
