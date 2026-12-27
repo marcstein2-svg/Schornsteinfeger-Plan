@@ -140,7 +140,7 @@
     .day .scr { aspect-ratio: 660 / 1434; }
     .day .scr img { position: absolute; inset: 0; height: 100%; }
     .day .scr img + img { visibility: hidden; }
-    .sun { display: none; }
+    .sun, .strasse, .fahrbahn { display: none; }
 
     /* ---------- Bewegung (nur mit Klasse .mo, also nie bei „Bewegung reduzieren“) ---------- */
     .leine, .kopf { display: none; }
@@ -187,6 +187,11 @@
     .mo.story .day .scr img { visibility: visible; clip-path: inset(0); transition: clip-path .7s cubic-bezier(.6,0,.2,1); }
     .mo.story .day .scr img.wait { clip-path: inset(100% 0 0 0); }
     .mo.story .sun { display: block; position: absolute; left: 50%; top: 50%; width: 62vmin; height: 62vmin; margin: -31vmin; border-radius: 50%; background: #EBCB87; will-change: transform; }
+    .mo.story .strasse { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+    .mo.story .fahrbahn { display: block; position: absolute; z-index: 2; left: 0; bottom: 0; width: 100%; height: 130px; pointer-events: none; }
+    .mo.story .stage > .wrap { position: relative; z-index: 1; }
+    .mo.story .day p { color: #4C4538; }
+    .mo.story .day .phone { will-change: transform; }
     .mo.story .grid > div:first-child { position: relative; z-index: 1; }
     .mo.story .show { position: relative; display: flex; justify-content: center; }
 
@@ -267,8 +272,10 @@
       .mo.story .steps { height: 204px; }
       .mo.story .day time { font-size: 3.3rem; }
       .mo.story .day h3 { margin: 6px 0 4px; }
-      .mo.story .day .phone { width: min(300px, 78vw); }
-      .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 70px; background: linear-gradient(rgba(246,241,231,0), var(--cream)); }
+      .mo.story .day .phone { width: min(240px, 60vw, 30vh); width: min(240px, 60vw, 30svh); padding: 7px; border-radius: 36px; }
+      .mo.story .day .scr { border-radius: 30px; }
+      .mo.story .day .island { top: 7px; height: 18px; }
+      .mo.story .show { padding-top: 10px; }
       .mo.story .sun { width: 96vw; height: 96vw; margin: -48vw; top: 36%; }
     }
   </style>
@@ -366,6 +373,8 @@
   <main>
     <section class="day" id="tag">
       <div class="stage">
+        <canvas class="strasse" aria-hidden="true"></canvas>
+        <canvas class="fahrbahn" aria-hidden="true"></canvas>
         <div class="wrap grid">
           <div>
             <h2>Ein Arbeitstag mit der App</h2>
@@ -524,6 +533,7 @@
         var a = Math.PI * (1.06 - t * 1.12), w = sun.parentNode.offsetWidth;
         sun.style.transform = "translate(" + Math.cos(a) * w * .4 + "px," + (vh * .2 - Math.sin(a) * vh * .34) + "px)";
         sun.style.opacity = .85 * cl(Math.sin(a) * 2.2);
+        S.t = t; himmel(t);
         if (n !== now) {
           now = n;
           steps.forEach(function (e, i) { e.classList.toggle("on", i === n); e.classList.toggle("past", i < n); });
@@ -531,6 +541,143 @@
         }
       }
     }
+    /* ---------- Hintergrund beim Handy: eine Straße im Kehrbezirk, vom Morgen bis zum Feierabend ---------- */
+    var stage = $(".stage"), bild = $(".strasse"), bahn = $(".fahrbahn"), cx = bild.getContext("2d"), bx = bahn.getContext("2d"), handy = $(".day .phone");
+    var S = { w: 0, h: 0, k: 1, t: 0, zeit: 0, weg: 0, tempo: 0, alt: 0, an: false, sicht: false, clock: 0 };
+    function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+    function reihe(seed, n, bmin, bmax, hmin, hmax) {
+      var r = rnd(seed), x = 0, l = [];
+      for (var i = 0; i < n; i++) {
+        var b = bmin + r() * (bmax - bmin), h = hmin + r() * (hmax - hmin), art = Math.floor(r() * 3);
+        l.push({ x: x, b: b, h: h, d: b * (.28 + r() * .16), art: art, kx: .22 + r() * .5, f: 2 + Math.floor(b / 62), e: Math.max(1, Math.floor(h / 58)), rauch: r() > .38, licht: r(), feger: false });
+        x += b + (r() > .6 ? 10 + r() * 34 : 3);
+      }
+      return { l: l, w: x };
+    }
+    var vorn = reihe(77, 15, 96, 190, 74, 150), hinten = reihe(913, 19, 80, 150, 120, 235);
+    [2, 7, 12].forEach(function (i) { vorn.l[i].feger = true; vorn.l[i].kx = .5; vorn.l[i].rauch = false; });
+    var wolken = [[.08, .13, 1.15, 7], [.4, .06, .8, 11], [.66, .2, 1, 6], [.93, .1, .7, 13], [1.2, .26, .9, 9]];
+
+    /* Farben über den Tag: 6:45 – 8:35 – 10:05 – 16:00 */
+    var TAG = [
+      { p: 0, o: [247, 214, 190], u: [250, 238, 219], sonne: [240, 178, 120] },
+      { p: .3, o: [222, 234, 236], u: [247, 242, 230], sonne: [240, 208, 135] },
+      { p: .62, o: [214, 232, 240], u: [246, 243, 234], sonne: [240, 212, 140] },
+      { p: 1, o: [244, 198, 154], u: [251, 230, 198], sonne: [233, 146, 78] }
+    ];
+    function misch(a, b, f) { return "rgb(" + a.map(function (v, i) { return Math.round(v + (b[i] - v) * f); }).join(",") + ")"; }
+    function himmel(t) {
+      for (var i = 0; i < TAG.length - 2 && t > TAG[i + 1].p; i++);
+      var a = TAG[i], b = TAG[i + 1], f = cl((t - a.p) / (b.p - a.p));
+      stage.style.background = "linear-gradient(" + misch(a.o, b.o, f) + "," + misch(a.u, b.u, f) + " 72%,#F6F1E7)";
+      sun.style.background = misch(a.sonne, b.sonne, f);
+    }
+    function haus(o, x, g, vornMode, abend) {
+      var c = cx, y = g - o.h, m = x + o.b / 2, kx = x + o.b * o.kx, dach = o.d, i, j;
+      c.fillStyle = vornMode ? "#EBDAB4" : "#F0E4CB"; c.strokeStyle = vornMode ? "#B48A3C" : "rgba(180,138,60,.34)"; c.lineWidth = vornMode ? 2.4 : 2;
+      /* Schornstein */
+      var ky = y - dach * (1 - Math.abs(o.kx - .5) * 2 * (o.art === 2 ? .55 : 1)) - 20, kb = vornMode ? 17 : 13;
+      c.beginPath(); c.rect(kx - kb / 2, ky, kb, y - ky + 6); c.fill(); c.stroke();
+      c.beginPath(); c.rect(kx - kb / 2 - 3, ky - 5, kb + 6, 6); c.fill(); c.stroke();
+      /* Haus mit Dach */
+      c.beginPath(); c.rect(x, y, o.b, o.h + 2); c.fill(); c.stroke();
+      c.fillStyle = vornMode ? "#D9BF85" : "#EAD9B6"; c.beginPath();
+      if (o.art === 2) { c.moveTo(x - 7, y); c.lineTo(x + o.b * .2, y - dach); c.lineTo(x + o.b * .8, y - dach); c.lineTo(x + o.b + 7, y); }
+      else { c.moveTo(x - 7, y); c.lineTo(m, y - dach); c.lineTo(x + o.b + 7, y); }
+      c.closePath(); c.fill(); c.stroke();
+      /* Fenster, am Abend gehen nach und nach die Lichter an */
+      var fb = vornMode ? 15 : 12, fh = vornMode ? 21 : 17;
+      for (j = 0; j < o.e; j++) for (i = 0; i < o.f; i++) {
+        var fx = x + (i + 1) * o.b / (o.f + 1) - fb / 2, fy = y + 15 + j * 46;
+        if (fy + fh > g - 14) continue;
+        var an = abend > .15 + ((o.licht * 7 + i * .37 + j * .53) % 1) * .8;
+        c.fillStyle = an ? "#FFC84A" : vornMode ? "#C6AF7C" : "rgba(180,150,95,.38)";
+        c.fillRect(fx, fy, fb, fh);
+      }
+      return { x: kx, y: ky - 5 };
+    }
+    function rauch(p, o, sek, st) {
+      for (var n = 0; n < 5; n++) {
+        var f = (sek * .17 + n / 5 + o.licht) % 1, a = Math.sin(Math.PI * f) * st;
+        cx.fillStyle = "rgba(126,116,98," + (a * .26).toFixed(3) + ")";
+        cx.beginPath(); cx.arc(p.x + f * 34 + Math.sin(f * 7 + o.licht * 9) * 6, p.y - 6 - f * 60, 4 + f * 11, 0, 7); cx.fill();
+      }
+    }
+    function feger(p, sek, o) {                                    /* Schornsteinfeger mit Kehrleine am Schornstein */
+      var c = cx, x = p.x + 27, y = p.y + 27, hub = Math.sin(sek * 2.3 + o.licht * 9), D = "#23282E";
+      c.strokeStyle = D; c.fillStyle = D; c.lineCap = "round";
+      c.lineWidth = 6; c.beginPath(); c.moveTo(x - 4, y); c.lineTo(x - 2, y - 14); c.moveTo(x + 6, y + 5); c.lineTo(x + 2, y - 14); c.stroke();
+      c.lineWidth = 11; c.beginPath(); c.moveTo(x, y - 17); c.lineTo(x - 1, y - 27); c.stroke();
+      c.fillStyle = "#E3B98F"; c.beginPath(); c.arc(x - 2, y - 38, 5.6, 0, 7); c.fill();
+      c.fillStyle = D; c.fillRect(x - 11, y - 44, 18, 3); c.fillRect(x - 7.5, y - 56, 11, 13);
+      var hx = p.x + 2, hy = p.y - 9 + hub * 6;
+      c.lineWidth = 4.4; c.beginPath(); c.moveTo(x - 3, y - 27); c.lineTo(x - 12, y - 24 + hub * 3); c.lineTo(hx + 3, hy); c.stroke();
+      c.lineWidth = 2; c.strokeStyle = "#8A6A26"; c.beginPath(); c.moveTo(p.x, hy - 3); c.lineTo(p.x, p.y + 2); c.stroke();
+    }
+    function wagen(x, g, k) {                                      /* Transporter mit Leiter */
+      var c = cx, D = "#23282E", w = Math.sin(S.weg * .09) * .8;
+      c.save(); c.translate(x, g + w); c.scale(k, k);
+      c.fillStyle = "rgba(60,45,20,.16)"; c.beginPath(); c.ellipse(0, 1 - w, 66, 5, 0, 0, 7); c.fill();
+      c.strokeStyle = "#8A6A26"; c.lineWidth = 3; c.beginPath(); c.moveTo(-52, -66); c.lineTo(20, -66); c.moveTo(-52, -72); c.lineTo(20, -72);
+      for (var i = -46; i < 20; i += 12) { c.moveTo(i, -72); c.lineTo(i, -66); } c.stroke();
+      c.fillStyle = "#C79A42"; c.strokeStyle = D; c.lineWidth = 2.6; c.lineJoin = "round";
+      c.beginPath(); c.moveTo(-60, -10); c.lineTo(-60, -56); c.quadraticCurveTo(-60, -62, -54, -62); c.lineTo(24, -62); c.quadraticCurveTo(31, -62, 35, -56); c.lineTo(47, -36); c.lineTo(58, -31); c.quadraticCurveTo(62, -29, 62, -24); c.lineTo(62, -10); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = "#F7F1E2"; c.beginPath(); c.moveTo(13, -54); c.lineTo(25, -54); c.lineTo(38, -35); c.lineTo(13, -35); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = D; c.lineWidth = 3; c.beginPath(); c.moveTo(-41, -29); c.lineTo(-25, -43); c.lineTo(-9, -29); c.moveTo(-36, -31); c.lineTo(-36, -20); c.lineTo(-14, -20); c.lineTo(-14, -31); c.stroke();
+      [-36, 37].forEach(function (rx) {
+        c.save(); c.translate(rx, -10); c.fillStyle = D; c.beginPath(); c.arc(0, 0, 11.5, 0, 7); c.fill(); c.rotate(S.weg / 11.5);
+        c.strokeStyle = "#E9C77F"; c.lineWidth = 2.4; c.beginPath(); for (var q = 0; q < 4; q++) { c.moveTo(0, 0); c.lineTo(Math.cos(q * 1.571) * 7, Math.sin(q * 1.571) * 7); } c.stroke(); c.restore();
+      });
+      c.restore();
+    }
+    function vogel(x, y, s, f) { cx.beginPath(); cx.moveTo(x - 9 * s, y - f * 6 * s); cx.quadraticCurveTo(x - 4 * s, y - 2 * s, x, y); cx.quadraticCurveTo(x + 4 * s, y - 2 * s, x + 9 * s, y - f * 6 * s); cx.stroke(); }
+    function zeichne(sek) {
+      var c = cx, k = S.k, w = S.w / k, h = S.h / k, g = h - (S.w < 641 ? 30 : 46), abend = cl((S.t - .6) / .36), i;
+      c.setTransform(k * S.dpr, 0, 0, k * S.dpr, 0, 0); c.clearRect(0, 0, w, h);
+      /* Wolken */
+      wolken.forEach(function (o) {
+        var br = w + 340, x = ((o[0] * w + sek * o[3]) % br) - 170, y = h * o[1] + 20, z = o[2];
+        c.fillStyle = S.w < 641 ? "rgba(255,255,255,.4)" : "rgba(255,255,255,.62)"; c.beginPath(); c.ellipse(x, y, 62 * z, 17 * z, 0, 0, 7); c.ellipse(x - 24 * z, y - 12 * z, 27 * z, 20 * z, 0, 0, 7); c.ellipse(x + 16 * z, y - 17 * z, 33 * z, 25 * z, 0, 0, 7); c.fill();
+      });
+      /* Vögel */
+      c.strokeStyle = "rgba(70,60,45,.55)"; c.lineWidth = 2; c.lineCap = "round";
+      var vx = ((sek * 34) % (w + 500)) - 120;
+      [[0, 0, 1], [-34, 13, .8], [-62, -7, .85]].forEach(function (v, n) { vogel(vx + v[0], h * (S.w < 641 ? .355 : .2) + v[1] + Math.sin(sek * .8 + n) * 10, v[2], Math.sin(sek * 7 + n * 1.3)); });
+      /* Häuserreihen: hinten langsam, vorne schneller */
+      [[hinten, .35, 0], [vorn, 1, 1]].forEach(function (z) {
+        var R = z[0], off = (S.weg * z[1]) % R.w;
+        for (var x0 = -off; x0 < w + 20; x0 += R.w) R.l.forEach(function (o) {
+          var x = x0 + o.x; if (x + o.b < -90 || x > w + 40) return;
+          var p = haus(o, x, g, z[2], abend);
+          if (o.rauch) rauch(p, o, sek, z[2] ? 1 : .6);
+          if (o.feger && z[2]) feger(p, sek, o);
+        });
+      });
+      /* Straße */
+      var gr = c.createLinearGradient(0, g, 0, h); gr.addColorStop(0, "#DCC591"); gr.addColorStop(1, "#F6F1E7"); c.fillStyle = gr; c.fillRect(0, g, w, h - g + 2);
+      c.strokeStyle = "#B48A3C"; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, g); c.lineTo(w, g); c.stroke();
+      c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 3; c.setLineDash([26, 22]); c.lineDashOffset = S.weg * 1.25; c.beginPath(); c.moveTo(0, g + 17); c.lineTo(w, g + 17); c.stroke(); c.setLineDash([]);
+      /* Der Transporter fährt vor dem Handy vorbei */
+      var hoch = 130 / k; cx = bx; bx.setTransform(k * S.dpr, 0, 0, k * S.dpr, 0, 0); bx.clearRect(0, 0, w, hoch);
+      wagen(w * (.13 + S.t * .74), g + 13 - (h - hoch), S.w < 641 ? .95 : 1.12); cx = c;
+    }
+    function lauf(ms) {
+      if (!S.sicht || !root.classList.contains("story") || root.classList.contains("legal-open")) { S.an = false; S.zeit = 0; return; }
+      var dt = S.zeit ? Math.min(.05, (ms - S.zeit) / 1000) : .016, y = window.scrollY; S.zeit = ms; S.clock += dt;
+      var schub = Math.max(-900, Math.min(900, (y - S.alt) / dt * .28)); S.alt = y;
+      S.tempo += (46 + schub - S.tempo) * (1 - Math.exp(-dt * 4)); S.weg += S.tempo * dt;
+      if (S.weg < 0) S.weg += 1e5;
+      zeichne(S.clock);
+      handy.style.transform = "translateY(" + (Math.sin(S.clock * 1.1) * 6).toFixed(2) + "px) rotate(" + (Math.sin(S.clock * .7) * .9).toFixed(2) + "deg)";
+      requestAnimationFrame(lauf);
+    }
+    function start() { if (!S.an && S.sicht) { S.an = true; S.zeit = 0; S.alt = window.scrollY; requestAnimationFrame(lauf); } }
+    function mass() {
+      S.w = stage.clientWidth; S.h = stage.clientHeight; S.dpr = Math.min(1.75, window.devicePixelRatio || 1); S.k = S.w < 641 ? .82 : Math.max(.95, Math.min(1.35, S.h / 760));
+      bild.width = Math.round(S.w * S.dpr); bild.height = Math.round(S.h * S.dpr); bahn.width = bild.width; bahn.height = Math.round(130 * S.dpr);
+    }
+    new IntersectionObserver(function (es) { S.sicht = es[0].isIntersecting; start(); }).observe(stage);
+
     /* Kehrleine: folgt dem Scrollen mit etwas Trägheit, pendelt nach und
        verschwindet am Seitenende im Schornsteinkopf. */
     var L = { y: null, a: 0, v: 0, dreh: 0, alt: 0, zeit: 0, an: false, drin: false };
@@ -560,7 +707,7 @@
     function swing() { if (!L.an) { L.an = true; requestAnimationFrame(lower); } }
 
     function ask() { swing(); if (!tick) { tick = true; requestAnimationFrame(draw); } }
-    function size() { root.classList.toggle("story", window.innerHeight >= 520); now = -1; ask(); }
+    function size() { root.classList.toggle("story", window.innerHeight >= 520); now = -1; if (!root.classList.contains("story")) stage.style.background = handy.style.transform = ""; mass(); start(); ask(); }
 
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
@@ -570,7 +717,7 @@
 
     addEventListener("scroll", ask, { passive: true });
     addEventListener("resize", size);
-    addEventListener("hashchange", function () { setTimeout(ask, 60); });
+    addEventListener("hashchange", function () { setTimeout(ask, 60); setTimeout(start, 60); });
     if (calm.addEventListener) calm.addEventListener("change", function () { location.reload(); });
     size();
   })();
