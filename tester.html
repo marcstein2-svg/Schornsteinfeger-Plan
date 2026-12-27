@@ -310,20 +310,52 @@
     .droid .st svg { width: 34px; height: 12px; }
     .droid .loch { position: absolute; z-index: 4; left: 50%; top: 8px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #000; box-shadow: 0 0 0 1.5px #14171a; }
     .droid .strich { position: absolute; z-index: 4; left: 50%; bottom: 7px; width: 92px; height: 4px; margin-left: -46px; border-radius: 3px; background: rgba(120,120,120,.75); }
-    .droid .b { position: absolute; inset: 0; opacity: 0; transform: translateX(26px); transition: opacity .4s ease, transform .5s cubic-bezier(.2,.8,.2,1); }
-    .droid .b.an { opacity: 1; transform: none; }
-    .droid .b img { display: block; width: 100%; margin-top: 28px; }
-    .droid .k { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px 30px; text-align: center; background: var(--cream); color: var(--txt); }
-    .droid .k .gi { width: 96px; height: 96px; border-radius: 50%; background: var(--dark); color: var(--lgold); display: flex; align-items: center; justify-content: center; font-size: 46px; margin-bottom: 20px; }
-    .droid .k .gi img { width: 100%; margin: 0; border-radius: 22px; }
-    .droid .k .gi.app { border-radius: 22px; background: none; }
-    .droid .k b { font-size: 1.16rem; line-height: 1.25; }
-    .droid .k small { display: block; margin: 8px 0 22px; color: var(--mute); font-size: .86rem; }
-    .droid .k .tip { position: relative; white-space: nowrap; padding: 11px 22px; border-radius: 999px; background: var(--gold); color: var(--dark); font-weight: 800; font-size: .95rem; }
-    .droid .k .tip::after { content: ""; position: absolute; right: 14px; bottom: -12px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--dark); background: rgba(32,37,43,.18); }
-    .droid .b.an .tip::after { animation: tipp 1.9s ease-in-out .5s infinite; }
-    @keyframes tipp { 0%, 100% { transform: scale(1.25); opacity: 0; } 30%, 60% { transform: scale(.8); opacity: 1; } }
-    .droid.hell .st { color: var(--txt); }
+    /* Ablauf im Handy: elf Bildschirme, weicher Übergang, Finger tippt auf den richtigen Knopf (Maße in % der Breite) */
+    .droid .sc { container-type: inline-size; background: #fff; }
+    .droid .st { transition: color .35s ease; }
+    .droid.hell .st { color: #1D2126; }
+    .b { position: absolute; inset: 0; padding-top: 28px; background: #fff; color: #1D2126; opacity: 0; visibility: hidden; transition: opacity .38s ease, visibility 0s .38s; font-size: 4.7cqw; line-height: 1.35; }
+    .b.an { opacity: 1; visibility: visible; transition: opacity .38s ease; }
+    .b * { box-sizing: border-box; }
+    .b .leiste { display: flex; align-items: center; gap: 3cqw; padding: 3cqw 5cqw; border-bottom: 1px solid #E4E7EA; color: #59616A; font-weight: 600; font-size: 4.3cqw; }
+    .b .leiste svg { font-size: 6cqw; }
+    .b .in { padding: 7cqw 6cqw 0; }
+    .b .mi { text-align: center; }
+    .b .rund { width: 20cqw; height: 20cqw; margin: 0 auto 4cqw; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #20252B; color: #E9C77F; font-size: 11cqw; }
+    .b .rund.ok { background: #2E8B57; color: #fff; }
+    .b .appi { width: 22cqw; height: 22cqw; border-radius: 5cqw; display: block; }
+    .b .mi .appi { margin: 0 auto 4cqw; }
+    .b h3 { margin: 0 0 1.5cqw; font-size: 6.2cqw; line-height: 1.2; letter-spacing: -.01em; }
+    .b .kl { margin: 0; color: #666E77; font-size: 4.3cqw; }
+    .b .bt { display: block; width: 100%; margin-top: 6cqw; padding: 3.3cqw 4cqw; border-radius: 99px; background: #1F63C9; color: #fff; font-weight: 700; font-size: 4.9cqw; text-align: center; white-space: nowrap; }
+    .b .bt.gold { background: #20252B; border-radius: 3cqw; }
+    .b .zl { height: 3cqw; border-radius: 2cqw; background: #E9ECEF; margin-top: 3.4cqw; } .b .zl.k { width: 62%; }
+    .b .blatt { position: absolute; left: 0; right: 0; bottom: 0; padding: 8cqw 6cqw 13cqw; border-radius: 7cqw 7cqw 0 0; background: #fff; }
+    .b .grau { position: absolute; inset: 0; background: rgba(20,24,28,.5); }
+    .b .konto { display: flex; align-items: center; gap: 3cqw; margin-top: 4cqw; padding: 3cqw; border: 1px solid #DDE1E5; border-radius: 3cqw; font-size: 4.2cqw; }
+    .b .konto i { width: 9cqw; height: 9cqw; border-radius: 50%; background: #C79A42; color: #20252B; font-style: normal; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .b .kopf2 { display: flex; gap: 4.5cqw; align-items: center; }
+    .b .bild { display: flex; gap: 3cqw; margin-top: 7cqw; } .b .bild span { flex: 0 0 41cqw; height: 82cqw; border-radius: 3cqw; border: 1px solid #E1E4E7; background: url(img/app-android.jpg) top/cover; } .b .bild span + span { background-image: url(img/app-planen.jpg); }
+    .b .balken { height: 2.2cqw; margin-top: 7cqw; border-radius: 2cqw; background: #E4E8EC; overflow: hidden; } .b .balken i { display: block; height: 100%; background: #1F63C9; transform: scaleX(0); transform-origin: 0 50%; }
+    .b.an .balken i { transform: scaleX(1); transition: transform 1.7s cubic-bezier(.4,.1,.5,1) .15s; }
+    .b.dunkel { background: linear-gradient(150deg, #20252B, #2D343C); display: flex; align-items: center; justify-content: center; }
+    .b .karte { width: 86%; padding: 7cqw 6cqw 8cqw; border-radius: 6cqw; background: #fff; text-align: center; }
+    .b .karte .appi { width: 17cqw; height: 17cqw; margin: 0 auto 3.5cqw; }
+    .b .feld { display: flex; align-items: center; height: 12.5cqw; margin-top: 4cqw; padding: 0 4cqw; border: 1.5px solid #CFD4D9; border-radius: 3cqw; text-align: left; color: #8A9097; font-size: 4.3cqw; }
+    .b .feld.an { border-color: #C79A42; color: #1D2126; letter-spacing: .12em; }
+    .b .feld.an u { display: inline-block; overflow: hidden; width: 0; text-decoration: none; white-space: nowrap; } .b.an .feld.an u { width: 100%; transition: width .9s steps(9) .25s; } .b.an .feld.an + .feld.an u { transition-delay: .95s; transition-duration: .6s; }
+    .b.app { background: #EEF0F2; } .b.app::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 28px; background: #272D34; } .b.app img { display: block; width: 100%; }
+    .finger { position: absolute; z-index: 5; left: 0; top: 0; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: rgba(199,154,66,.5); border: 3px solid #C79A42; box-shadow: 0 3px 10px rgba(0,0,0,.3); opacity: 0; transition: transform .75s cubic-bezier(.3,.1,.2,1), opacity .3s ease; will-change: transform; }
+    .finger.da { opacity: 1; }
+    .finger::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid #C79A42; opacity: 0; }
+    .finger.tipp::after { animation: welle .5s ease-out; }
+    @keyframes welle { from { opacity: .9; transform: scale(.8); } to { opacity: 0; transform: scale(2.1); } }
+    /* Anzeige unter dem Handy */
+    .stand { text-align: center; color: #fff; margin-top: -8px; }
+    .stand b { display: block; font-size: 1.05rem; } .stand small { color: #9AA0A7; font-size: .8rem; }
+    .punkte { display: flex; justify-content: center; gap: 8px; margin: 0 0 10px; }
+    .punkte button { width: 34px; height: 34px; padding: 0; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(255,255,255,.06); color: #C9CDD2; font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer; transition: background .3s ease, color .3s ease; }
+    .punkte button.an { background: var(--gold); border-color: var(--gold); color: var(--dark); }
     .qr { display: none; align-items: center; gap: 14px; padding: 12px 18px 12px 12px; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); font-size: .88rem; color: #C9CDD2; max-width: 300px; }
     .qr svg { width: 92px; height: 92px; border-radius: 9px; flex: none; }
     .qr b { color: #fff; }
@@ -333,19 +365,20 @@
       .tk { grid-template-columns: 1fr; gap: 34px; }
       .rechts { position: relative; top: 0; order: -1; }
       .rechts.oben { display: contents; }
-      .droid { width: min(236px, 62vw); }
-      .droid .k { padding: 34px 14px 24px; }
-      .droid .k .tip { font-size: .86rem; padding: 10px 18px; }
+      .droid { width: min(262px, 68vw); }
+      .stand { order: -1; margin: 0; }
+      .rechts { gap: 18px; }
       .tk > div:first-child { display: contents; }
       .tk .kopfteil { order: -2; }
     }
     @media (max-width: 640px) { .ts li { grid-template-columns: 40px 1fr; padding: 16px; gap: 4px 13px; } .ts .nr { width: 40px; height: 40px; font-size: 1.1rem; } }
-    @media (prefers-reduced-motion: reduce) { .droid .b, .ts li, .ts .nr { transition: none; } .droid .b.an .tip::after { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .b, .finger, .ts li, .ts .nr { transition: none !important; } }
   </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-leute" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-3.8 2.9-6 6.5-6s6.5 2.2 6.5 6"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.6c2.2.8 3.5 2.7 3.5 5.4"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 7.5"/></symbol>
   <symbol id="i-haken" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="m8.8 13 2.4 2.4 4.2-4.8"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m6.5 11 5.5 5.5 5.5-5.5"/><path d="M5 20.5h14"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><line x1="11" y1="18.5" x2="13" y2="18.5"/></symbol>
@@ -390,16 +423,25 @@
               <div class="kn"><a href="mailto:kontakt@schornstein-planer.de?subject=Startkennwort%20f%C3%BCr%20Android-Tester&amp;body=Hallo%2C%0D%0A%0D%0Aich%20bin%20jetzt%20Android-Tester%20und%20m%C3%B6chte%20das%20Startkennwort%20anfragen.%0D%0A%0D%0AName%3A%20%0D%0ABetrieb%3A%20%0D%0APosition%20%28Chef%20oder%20Mitarbeiter%29%3A%20%0D%0A"><svg class="i"><use href="#i-mail"/></svg>Per E-Mail</a><a class="zwei" href="https://www.instagram.com/schornstein_planer/" target="_blank" rel="noopener"><svg class="i"><use href="#i-cam"/></svg>Per Instagram</a></div></li>
           </ol>
         </div>
-        <div class="rechts" aria-hidden="true">
-          <div class="droid hell"><div class="sc">
+        <div class="rechts">
+          <div class="droid hell" aria-hidden="true"><div class="sc">
             <div class="st"><span>10:05</span><svg viewBox="0 0 34 12" fill="currentColor"><path d="M0 11 10 1v10z"/><rect x="16" y="2" width="16" height="9" rx="2"/><rect x="32.5" y="4.5" width="1.5" height="4" rx=".7"/></svg></div>
             <div class="loch"></div>
-            <div class="b k an"><span class="gi"><svg class="i"><use href="#i-leute"/></svg></span><b>Tester-Gruppe</b><small>Schornstein Planer</small><span class="tip">Gruppe beitreten</span></div>
-            <div class="b k"><span class="gi"><svg class="i"><use href="#i-haken"/></svg></span><b>Du bist eingeladen</b><small>Teste die App vor allen anderen</small><span class="tip">Tester werden</span></div>
-            <div class="b k"><span class="gi app"><img src="img/icon-180.png" alt=""></span><b>Schornstein Planer</b><small>Für das Schornsteinfeger-Handwerk</small><span class="tip">Installieren</span></div>
-            <div class="b" style="background:#EEF0F2"><div style="position:absolute;left:0;right:0;top:0;height:28px;background:#272D34"></div><img src="img/app-android.jpg" alt=""></div>
+            <div class="b an" data-s="0" data-d="2600"><div class="leiste"><svg class="i"><use href="#i-back"/></svg>Google-Gruppe</div><div class="in mi"><span class="rund"><svg class="i"><use href="#i-leute"/></svg></span><h3>schornstein-<br>planer-tester</h3><p class="kl">Tester für die Android-App</p><span class="bt" data-t>Gruppe beitreten</span></div><div class="in"><div class="zl"></div><div class="zl k"></div><div class="zl"></div><div class="zl k"></div></div></div>
+            <div class="b" data-s="0" data-d="2500"><div class="leiste"><svg class="i"><use href="#i-back"/></svg>Google-Gruppe</div><div class="grau"></div><div class="blatt"><h3>Gruppe beitreten</h3><p class="kl">Mit dem Konto aus dem Play Store:</p><div class="konto"><i>D</i>dein.name@gmail.com</div><span class="bt" data-t>Gruppe beitreten</span></div></div>
+            <div class="b" data-s="0" data-d="1700"><div class="leiste"><svg class="i"><use href="#i-back"/></svg>Google-Gruppe</div><div class="in mi" style="padding-top:34cqw"><span class="rund ok"><svg class="i"><use href="#i-ok"/></svg></span><h3>Du bist dabei!</h3><p class="kl">Weiter mit der Einladung</p></div></div>
+            <div class="b" data-s="1" data-d="2700"><div class="leiste"><svg class="i"><use href="#i-lock"/></svg>play.google.com</div><div class="in mi"><img class="appi" src="img/icon-180.png" alt=""><h3>Schornstein Planer</h3><p class="kl">Du bist eingeladen, die App vor der Veröffentlichung zu testen.</p><span class="bt" data-t>Tester werden</span></div><div class="in"><div class="zl"></div><div class="zl"></div><div class="zl k"></div></div></div>
+            <div class="b" data-s="1" data-d="2400"><div class="leiste"><svg class="i"><use href="#i-lock"/></svg>play.google.com</div><div class="in mi"><span class="rund ok"><svg class="i"><use href="#i-ok"/></svg></span><h3>Du bist jetzt Tester</h3><p class="kl">Lade die App über Google Play.</p><span class="bt" data-t>App herunterladen</span></div></div>
+            <div class="b" data-s="2" data-d="2600"><div class="leiste"><svg class="i"><use href="#i-back"/></svg>Google Play</div><div class="in"><div class="kopf2"><img class="appi" src="img/icon-180.png" alt=""><div><h3>Schornstein Planer</h3><p class="kl">Vorabversion</p></div></div><span class="bt" data-t>Installieren</span><div class="bild"><span></span><span></span></div></div></div>
+            <div class="b" data-s="2" data-d="2100"><div class="leiste"><svg class="i"><use href="#i-back"/></svg>Google Play</div><div class="in"><div class="kopf2"><img class="appi" src="img/icon-180.png" alt=""><div><h3>Schornstein Planer</h3><p class="kl">Wird installiert …</p></div></div><div class="balken"><i></i></div><div class="bild" style="margin-top:15cqw"><span></span><span></span></div></div></div>
+            <div class="b" data-s="2" data-d="2200"><div class="leiste"><svg class="i"><use href="#i-back"/></svg>Google Play</div><div class="in"><div class="kopf2"><img class="appi" src="img/icon-180.png" alt=""><div><h3>Schornstein Planer</h3><p class="kl">Installiert</p></div></div><span class="bt" data-t>Öffnen</span><div class="bild"><span></span><span></span></div></div></div>
+            <div class="b dunkel" data-s="3" data-d="3000"><div class="karte"><img class="appi" src="img/icon-180.png" alt=""><h3>Schornstein Planer</h3><p class="kl">Startkennwort eingeben. Das bekommst du von mir.</p><div class="feld an"><u>•••••••••</u></div><span class="bt gold" data-t>Weiter</span></div></div>
+            <div class="b dunkel" data-s="3" data-d="3300"><div class="karte"><img class="appi" src="img/icon-180.png" alt=""><h3>Eigenes Kennwort</h3><p class="kl">Damit öffnest du die App ab jetzt.</p><div class="feld an"><u>•••••••••</u></div><div class="feld an"><u>•••••••••</u></div><span class="bt gold" data-t>Weiter</span></div></div>
+            <div class="b app" data-s="3" data-d="3200"><img src="img/app-android.jpg" alt=""></div>
+            <div class="finger"></div>
             <div class="strich"></div>
           </div></div>
+          <div class="stand"><div class="punkte"><button type="button" aria-label="Schritt 1 zeigen">1</button><button type="button" aria-label="Schritt 2 zeigen">2</button><button type="button" aria-label="Schritt 3 zeigen">3</button><button type="button" aria-label="Schritt 4 zeigen">4</button></div><b>Der Tester-Gruppe beitreten</b><small>Beispielansicht</small></div>
           <div class="qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" class="segno"><path fill="#fff" d="M0 0h37v37h-37z"/><path class="qrline" stroke="#20252b" d="M2 2.5h7m1 0h3m1 0h1m2 0h5m2 0h2m2 0h7m-33 1h1m5 0h1m4 0h1m2 0h2m1 0h2m1 0h1m1 0h3m1 0h1m5 0h1m-33 1h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m1 0h3m1 0h1m3 0h1m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h5m1 0h1m2 0h3m1 0h1m1 0h3m1 0h1m-33 1h1m1 0h3m1 0h1m4 0h8m3 0h2m2 0h1m1 0h3m1 0h1m-33 1h1m5 0h1m1 0h1m2 0h1m2 0h3m2 0h1m4 0h1m1 0h1m5 0h1m-33 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-25 1h1m1 0h3m3 0h3m1 0h2m1 0h2m-24 1h1m1 0h1m1 0h4m2 0h1m2 0h2m3 0h1m1 0h1m1 0h1m1 0h3m1 0h2m1 0h1m-33 1h1m1 0h2m1 0h1m2 0h1m1 0h3m1 0h1m1 0h2m2 0h2m2 0h4m3 0h2m-33 1h3m1 0h3m3 0h1m1 0h1m1 0h3m1 0h3m1 0h1m1 0h1m2 0h2m1 0h1m1 0h1m-31 1h2m1 0h1m6 0h2m1 0h2m2 0h1m1 0h1m1 0h3m2 0h2m1 0h2m-33 1h2m4 0h2m2 0h1m1 0h1m3 0h1m1 0h1m1 0h2m1 0h4m2 0h1m2 0h1m-33 1h1m3 0h1m2 0h3m3 0h3m3 0h2m1 0h1m1 0h1m1 0h3m1 0h3m-33 1h1m2 0h2m1 0h2m1 0h3m2 0h2m1 0h2m3 0h5m2 0h3m-29 1h1m1 0h1m1 0h2m2 0h2m1 0h1m1 0h2m1 0h3m1 0h2m1 0h2m3 0h1m-32 1h4m1 0h2m1 0h3m3 0h2m2 0h2m1 0h2m1 0h1m1 0h1m1 0h1m2 0h1m-32 1h1m2 0h1m1 0h1m3 0h4m5 0h1m2 0h1m1 0h1m3 0h1m1 0h1m-28 1h3m1 0h1m1 0h2m3 0h1m1 0h1m1 0h2m6 0h2m3 0h3m-33 1h1m2 0h1m6 0h2m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1m2 0h1m3 0h1m-32 1h1m1 0h8m1 0h3m2 0h2m2 0h2m1 0h1m1 0h1m1 0h1m3 0h2m-30 1h1m4 0h2m1 0h2m3 0h1m1 0h1m1 0h1m1 0h1m1 0h3m2 0h1m1 0h2m-33 1h2m2 0h1m1 0h2m1 0h1m1 0h2m2 0h1m1 0h6m3 0h2m1 0h2m1 0h1m-32 1h5m1 0h2m1 0h2m1 0h1m5 0h6m4 0h1m2 0h1m-33 1h1m2 0h1m2 0h4m1 0h1m2 0h1m1 0h4m1 0h1m1 0h6m2 0h1m-24 1h1m1 0h1m2 0h1m3 0h1m1 0h3m2 0h1m3 0h2m2 0h1m-33 1h7m1 0h2m2 0h1m1 0h5m2 0h2m1 0h1m1 0h1m1 0h3m-31 1h1m5 0h1m1 0h4m1 0h1m1 0h2m3 0h2m2 0h1m3 0h1m2 0h2m-33 1h1m1 0h3m1 0h1m2 0h2m1 0h1m4 0h2m1 0h2m2 0h6m-30 1h1m1 0h3m1 0h1m1 0h3m1 0h6m3 0h1m1 0h2m1 0h1m1 0h4m-32 1h1m1 0h3m1 0h1m2 0h1m2 0h3m5 0h6m2 0h1m3 0h1m-33 1h1m5 0h1m1 0h1m1 0h1m1 0h2m2 0h2m1 0h7m-26 1h7m2 0h1m1 0h1m2 0h1m1 0h4m1 0h1m1 0h3m2 0h2m1 0h1"/></svg><span><b>Gerade am PC?</b><br>Scanne den Code mit deinem Android-Handy und mach dort weiter.</span></div>
         </div>
       </div>
@@ -432,17 +474,38 @@
   <footer><div class="wrap"><span>© 2026 Marc-André Stein-Bakowski</span><nav aria-label="Rechtliches"><a href="./#impressum">Impressum</a><a href="./#datenschutz">Datenschutz</a><a href="./#nutzung">Nutzungsbedingungen</a><a href="./#hinweise">Hinweise</a></nav></div></footer>
 </div>
 <script>
-  /* Das Handy zeigt den Schritt, der gerade dran ist: von selbst nacheinander oder beim Drüberfahren */
+  /* Das Handy spielt den ganzen Ablauf ab. Zahlen darunter oder ein Schritt links springen zur passenden Stelle. */
   (function () {
-    var li = [].slice.call(document.querySelectorAll(".ts li")), b = [].slice.call(document.querySelectorAll(".droid .b")), d = document.querySelector(".droid"), n = 0, uhr = 0;
-    function zeig(i) { n = i; li.forEach(function (e, k) { e.classList.toggle("an", k === i); }); b.forEach(function (e, k) { e.classList.toggle("an", k === i); }); d.classList.toggle("hell", i < 3); }
-    function lauf() { clearInterval(uhr); if (!matchMedia("(prefers-reduced-motion: reduce)").matches) uhr = setInterval(function () { zeig((n + 1) % li.length); }, 3400); }
-    li.forEach(function (e, i) {
-      e.addEventListener("mouseenter", function () { clearInterval(uhr); zeig(i); });
-      e.addEventListener("focusin", function () { clearInterval(uhr); zeig(i); });
-      e.addEventListener("mouseleave", lauf); e.addEventListener("focusout", lauf);
-    });
-    lauf();
+    var q = function (x) { return [].slice.call(document.querySelectorAll(x)); };
+    var li = q(".ts li"), B = q(".droid .b"), pk = q(".punkte button"), titel = document.querySelector(".stand b"), droid = document.querySelector(".droid"), sc = droid.querySelector(".sc"), f = droid.querySelector(".finger");
+    var n = 0, uhren = [], sicht = true, ruhig = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function spaeter(fn, ms) { uhren.push(setTimeout(fn, ms)); }
+    function stopp() { uhren.forEach(clearTimeout); uhren = []; }
+    function zeig(i) {
+      stopp(); n = i;
+      var e = B[i], s = +e.dataset.s, d = +e.dataset.d, z = e.querySelector("[data-t]");
+      B.forEach(function (x) { x.classList.toggle("an", x === e); });
+      li.forEach(function (x, k) { x.classList.toggle("an", k === s); }); pk.forEach(function (x, k) { x.classList.toggle("an", k === s); });
+      titel.textContent = li[s].querySelector("h2").textContent;
+      droid.classList.toggle("hell", !e.classList.contains("dunkel") && !e.classList.contains("app"));
+      f.classList.remove("tipp");
+      if (ruhig) return;
+      if (z) {
+        spaeter(function () {
+          var a = sc.getBoundingClientRect(), r = z.getBoundingClientRect();
+          f.style.transform = "translate(" + (r.left - a.left + r.width * .62) + "px," + (r.top - a.top + r.height * .55) + "px)"; f.classList.add("da");
+        }, d - 1500);
+        spaeter(function () { f.classList.add("tipp"); }, d - 480);
+      } else f.classList.remove("da");
+      spaeter(function () { if (sicht) zeig((n + 1) % B.length); }, d);
+    }
+    function schritt(s) { for (var i = 0; i < B.length; i++) if (+B[i].dataset.s === s) return zeig(i); }
+    pk.forEach(function (x, k) { x.addEventListener("click", function () { schritt(k); }); });
+    li.forEach(function (x, k) { x.addEventListener("mouseenter", function () { if (+B[n].dataset.s !== k && matchMedia("(hover: hover)").matches) schritt(k); }); });
+    /* Nur laufen, solange das Handy zu sehen ist */
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { var v = es[0].isIntersecting; if (v && !sicht) { sicht = true; zeig(n); } else if (!v) { sicht = false; stopp(); } }).observe(droid);
+    f.style.transform = "translate(" + sc.clientWidth * .8 + "px," + sc.clientHeight * .8 + "px)";
+    zeig(0);
   })();
 </script>
 </body>
