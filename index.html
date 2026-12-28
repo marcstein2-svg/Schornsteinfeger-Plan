@@ -342,6 +342,47 @@
       .mo.story .show { --lb: min(720px, 78vh); }
       .mo.story .day .show .phone { width: min(262px, 31vh); }
     }
+    /* Musteranmeldung */
+    .mbtn { display: inline-flex; align-items: center; gap: 9px; margin-top: 14px; padding: 11px 17px; border-radius: 999px; background: var(--gold); color: var(--dark); font-size: .95rem; font-weight: 800; text-decoration: none; box-shadow: 0 12px 24px -12px rgba(70,45,5,.7); transition: transform .16s ease, filter .16s ease; }
+    .mbtn:hover { filter: brightness(1.07); transform: translateY(-2px); }
+    .mbtn .i { font-size: 1.2em; }
+    .mo.story .step { pointer-events: none; visibility: hidden; transition: opacity .3s ease, transform .6s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
+    .mo.story .step.on { pointer-events: auto; visibility: visible; transition: opacity .3s ease .12s, transform .6s cubic-bezier(.2,.8,.2,1) .12s, visibility 0s; }
+    .muster { width: min(980px, 100vw - 32px); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: none; color: #fff; overflow: visible; }
+    .muster::backdrop { background: rgba(12,15,20,.78); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+    .mrahmen { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 44px; align-items: center; }
+    .mblatt { position: relative; height: min(88vh, 860px); aspect-ratio: 1100 / 1555; transform-origin: 30% 60%; }
+    .mblatt img { display: block; width: 100%; height: 100%; border-radius: 4px; background: #fff; box-shadow: 0 40px 90px -20px rgba(0,0,0,.8); }
+    .mp { position: absolute; width: 30px; height: 30px; margin: -15px; border-radius: 50%; background: var(--gold); color: var(--dark); font: 850 .95rem/30px Inter, system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 4px rgba(199,154,66,.28); }
+    .mtext h2 { margin: 0 0 20px; font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+    .mtext h2 em { font-style: normal; color: var(--lgold); }
+    .mtext ol { list-style: none; counter-reset: m; margin: 0 0 24px; padding: 0; display: grid; gap: 16px; }
+    .mtext li { counter-increment: m; position: relative; padding-left: 44px; }
+    .mtext li::before { content: counter(m); position: absolute; left: 0; top: 1px; width: 30px; height: 30px; border-radius: 50%; background: var(--gold); color: var(--dark); font-weight: 850; font-size: .95rem; line-height: 30px; text-align: center; }
+    .mtext li b { display: block; font-size: 1.08rem; }
+    .mtext li span { color: #C9CDD2; line-height: 1.45; }
+    .mklein { margin: 14px 0 0; color: #A9AFB7; font-size: .88rem; }
+    @media (hover: none) { .nurpc { display: none; } }
+    .mzu { position: fixed; z-index: 3; right: max(16px, env(safe-area-inset-right)); top: max(16px, env(safe-area-inset-top)); width: 46px; height: 46px; padding: 11px; border: 0; border-radius: 50%; background: #2B3138; box-shadow: 0 0 0 1.5px rgba(255,255,255,.35), 0 8px 20px rgba(0,0,0,.4); color: #fff; cursor: pointer; }
+    .mzu:hover { background: #434B54; }
+    .mzu:focus-visible, .mbtn:focus-visible { outline: 3px solid var(--lgold); outline-offset: 3px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .muster[open] .mblatt { animation: blatt .55s cubic-bezier(.2,.9,.25,1) both; }
+      .muster[open] .mp { animation: punkt .4s cubic-bezier(.3,1.6,.5,1) both .5s; }
+      .muster[open] .mp:nth-of-type(2) { animation-delay: .62s; }
+      .muster[open] .mp:nth-of-type(3) { animation-delay: .74s; }
+      .muster[open] .mtext { animation: mrein .45s ease both .22s; }
+    }
+    @keyframes blatt { from { opacity: 0; transform: translateY(60px) scale(.55) rotate(-7deg); } }
+    @keyframes punkt { from { opacity: 0; transform: scale(0); } }
+    @keyframes mrein { from { opacity: 0; transform: translateY(18px); } }
+    @media (max-width: 760px) {
+      .muster { width: 100vw; height: 100%; margin: 0; overflow-y: auto; overscroll-behavior: contain; }
+      .mrahmen { grid-template-columns: 1fr; gap: 26px; padding: 74px 20px 40px; }
+      .mblatt { height: auto; width: 100%; }
+      .mp { width: 26px; height: 26px; margin: -13px; line-height: 26px; font-size: .85rem; }
+      .mbtn { margin-top: 10px; padding: 9px 15px; font-size: .9rem; }
+    }
     /* Handy im Querformat: Text links, rechts liegt auch das Smartphone quer */
     .day .scr picture { display: contents; }
     @media (max-height: 519px) {
@@ -359,6 +400,10 @@
       .mo.story .day time { font-size: clamp(2rem, 12vh, 3.4rem); }
       .mo.story .day h3 { margin: 3px 0 2px; font-size: 1.12rem; }
       .mo.story .day p { max-width: 25em; font-size: clamp(.76rem, min(1.9vw, 4.6vh), 1rem); line-height: 1.42; }
+      .mbtn { margin-top: 8px; padding: 7px 13px; font-size: .82rem; }
+      .muster { width: 100vw; height: 100%; margin: 0; overflow-y: auto; }
+      .mrahmen { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; align-items: start; padding: 20px max(70px, calc(env(safe-area-inset-right) + 60px)) 24px max(24px, env(safe-area-inset-left)); }
+      .mblatt { height: auto; width: 100%; }
       .mo.story .show { padding-top: 0; }
       .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 34px; background: var(--boden, var(--cream)); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); pointer-events: none; }
       .mo.story .fahrbahn { z-index: 3; }
@@ -373,6 +418,7 @@
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 7.5"/></symbol>
   <symbol id="i-haken" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V2.8h6V4"/><path d="m8.8 13 2.4 2.4 4.2-4.8"/></symbol>
   <symbol id="i-tasse" viewBox="0 0 24 24"><path d="M4 10h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11.5h1.2a2.8 2.8 0 0 1 0 5.6H17"/><path d="M8 3.2c-.9 1.1.9 2 0 3.3M12.6 3.2c-.9 1.1.9 2 0 3.3"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM20 14v2.5M14 20h2.5M19.5 19.5h.5v.5h-.5z"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m6.5 11 5.5 5.5 5.5-5.5"/><path d="M5 20.5h14"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><line x1="11" y1="18.5" x2="13" y2="18.5"/></symbol>
   <symbol id="i-android" viewBox="0 0 24 24"><rect x="6.5" y="2" width="11" height="20" rx="2.5"/><circle cx="12" cy="5" r=".6"/><line x1="10" y1="19" x2="14" y2="19"/></symbol>
@@ -477,7 +523,7 @@
             <h2>Ein Arbeitstag mit der App</h2>
             <div class="steps">
               <div class="step"><time>06:45</time><h3>Vor dem Losfahren</h3><p>Du siehst, welche Häuser fällig sind, und lässt sie automatisch auf deine Tage verteilen.</p></div>
-              <div class="step"><time>07:05</time><h3>Anmelden</h3><p>Die Anmeldezettel für die neuen Termine sind fertig zum Drucken. Oder du meldest dich per WhatsApp an.</p></div>
+              <div class="step"><time>07:05</time><h3>Anmelden</h3><p>Die Anmeldezettel sind fertig zum Drucken. Oder du meldest dich per WhatsApp an.</p><a class="mbtn" href="img/musteranmeldung.jpg" target="_blank" rel="noopener"><svg class="i"><use href="#i-qr"/></svg>Musteranmeldung ansehen</a></div>
               <div class="step"><time>08:35</time><h3>Unterwegs</h3><p>Der Tagesplan zeigt Uhrzeit, Adresse und Tätigkeit. Was fertig ist, hakst du ab.</p></div>
               <div class="step"><time>10:05</time><h3>Beim Kunden</h3><p>Der Kunde unterschreibt auf dem Display. Quittung und Zahlungsart hältst du gleich mit fest.</p></div>
               <div class="step"><time>16:00</time><h3>Feierabend</h3><p>Die Tagesabrechnung für den Betrieb ist mit wenigen Tipps fertig, auf Wunsch mit allen Unterschriften.</p></div>
@@ -1285,6 +1331,25 @@
   </div>
 </section>
 
+  <dialog class="muster" id="muster" aria-labelledby="mTitel">
+    <div class="mrahmen">
+      <button class="mzu" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="mblatt">
+        <img data-src="img/musteranmeldung.jpg" width="1100" height="1555" alt="Muster eines Anmeldezettels mit Firmenlogo, Terminvorschlag, Telefonnummer und QR-Code">
+        <i class="mp" style="left:7%;top:4.2%">1</i><i class="mp" style="left:91.5%;top:40.8%">2</i><i class="mp" style="left:73.5%;top:81.4%">3</i>
+      </div>
+      <div class="mtext">
+        <h2 id="mTitel">So sieht dein <em>Anmeldezettel</em> aus</h2>
+        <ol>
+          <li><b>Dein Logo</b><span>Einmal hinterlegen, dann steht es auf allen Ausdrucken.</span></li>
+          <li><b>Der Termin</b><span>Datum, Uhrzeit und Adresse kommen direkt aus deinem Plan.</span></li>
+          <li><b>Der QR-Code</b><span>Dein Kunde scannt ihn und kann dich anrufen, dir schreiben oder den Termin in seinen Kalender eintragen.</span></li>
+        </ol>
+        <a class="btn gold" href="termin.html#20271215~0800~0900~491713920012~Tom_Becker~Schornsteinfegermeister_Max_Mustermann~KM" target="_blank" rel="noopener"><svg class="i"><use href="#i-qr"/></svg>Das sieht dein Kunde</a>
+        <p class="mklein"><span class="nurpc">Du sitzt am PC? Dann scann den Code einfach mit deinem Handy. </span>Muster mit erfundenen Daten.</p>
+      </div>
+    </div>
+  </dialog>
 <script>
   /* Rechtliche Seiten: oben beginnen; Rückfall für Browser ohne :has() */
   (function () {
@@ -1310,6 +1375,20 @@
   })();
 </script>
 <script>
+  /* Musteranmeldung: ohne Skript öffnet der Knopf einfach das Bild */
+  (function () {
+    var d = document.getElementById("muster"), k = document.querySelector(".mbtn"), bild = d && d.querySelector("img"), vor = "";
+    if (!d || !k || !d.showModal) return;
+    k.addEventListener("click", function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); if (!bild.src) bild.src = bild.dataset.src;
+      vor = document.body.style.overflow; document.body.style.overflow = "hidden"; d.showModal(); d.scrollTop = 0;
+    });
+    d.addEventListener("close", function () { document.body.style.overflow = vor; });
+    d.addEventListener("click", function (e) { if (e.target === d || e.target.classList.contains("mrahmen") || e.target.closest(".mzu")) d.close(); });
+  })();
+  </script>
+  <script>
   /* Bewegung beim Scrollen: Dächer, Fensterlichter, Foto, Arbeitstag, Kehrleine.
      Ohne JavaScript oder bei „Bewegung reduzieren“ bleibt die Seite ganz ruhig. */
   (function () {
