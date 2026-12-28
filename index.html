@@ -18,8 +18,9 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Schornstein Planer">
   <meta property="og:description" content="Dein Bezirk. Dein Tag. Alles im Blick. Die Arbeitsplanung für das Schornsteinfeger-Handwerk.">
-  <meta property="og:url" content="https://www.schornstein-planer.de/">
-  <meta property="og:image" content="https://www.schornstein-planer.de/img/og.jpg">
+  <meta property="og:url" content="https://schornstein-planer.de/">
+  <link rel="canonical" href="https://schornstein-planer.de/">
+  <meta property="og:image" content="https://schornstein-planer.de/img/og.jpg">
   <link rel="icon" type="image/png" href="img/favicon-64.png">
   <link rel="apple-touch-icon" href="img/icon-180.png">
 
@@ -126,7 +127,7 @@
     a.choice.web { background: var(--gold); border-color: var(--gold); color: var(--dark); box-shadow: 0 18px 40px -16px rgba(199,154,66,.7); transition: transform .15s ease, box-shadow .15s ease; }
     a.choice.web:hover { transform: translateY(-2px); box-shadow: 0 24px 46px -16px rgba(199,154,66,.85); }
     a.choice.web .ic { background: rgba(32,37,43,.12); color: var(--dark); }
-    a.choice.web span { color: rgba(32,37,43,.78); }
+    a.choice.web span { color: rgba(32,37,43,.94); }
     a.choice.web .go { margin-top: 8px; display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: .95rem; }
     .note { margin: 14px 0 0; font-size: .85rem; color: #9AA0A7; display: flex; align-items: center; gap: 8px; }
 
@@ -138,7 +139,7 @@
 
     /* ---------- Foto im dunklen Kopfbereich, läuft hinter den Dächern aus ---------- */
     .hpic { position: relative; max-width: 1500px; margin: clamp(48px, 7vw, 84px) auto calc(-1 * clamp(150px, 19vw, 250px) + 6px); }
-    .hpic figcaption { color: #fff; font-weight: 800; font-size: clamp(1.25rem, 2.4vw, 1.7rem); letter-spacing: -.015em; margin-bottom: -14px; position: relative; z-index: 1; }
+    .hpic .hcap { margin-top: 0; color: #fff; font-weight: 800; font-size: clamp(1.25rem, 2.4vw, 1.7rem); letter-spacing: -.015em; margin-bottom: -14px; position: relative; z-index: 1; }
     .hpic img {
       display: block; width: 100%; height: clamp(340px, 44vw, 640px); object-fit: cover; object-position: 60% 40%;
       -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 20%, #000 58%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
@@ -261,9 +262,9 @@
     html:has(.legal:target) .site, html.legal-open .site { display: none; }
     .legal .back { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 18px; padding: 10px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-weight: 700; text-decoration: none; }
     .legal .card { background: #fff; border-radius: 22px; padding: clamp(22px, 4vw, 40px); box-shadow: 0 14px 34px -18px rgba(60,45,20,.28); overflow-wrap: anywhere; }
-    .legal h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1.2; margin: 0 0 18px; color: var(--txt); }
-    .legal h1, .legal h2, .legal h3 { overflow-wrap: normal; -webkit-hyphens: auto; hyphens: auto; }
-    .legal h2 { font-size: 1.2rem; margin: 28px 0 8px; }
+    .legal .lt { font-weight: 850; letter-spacing: -.035em; font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1.2; margin: 0 0 18px; color: var(--txt); }
+    .legal h2, .legal h3 { overflow-wrap: normal; -webkit-hyphens: auto; hyphens: auto; }
+    .legal h2:not(.lt) { font-size: 1.2rem; margin: 28px 0 8px; }
     .legal h3 { font-size: 1.02rem; margin: 20px 0 6px; }
     .legal p, .legal li { color: #3A3F45; }
     .legal a { color: #9A7428; }
@@ -548,7 +549,7 @@
       </div>
     </div>
     <figure class="hpic">
-      <div class="wrap"><figcaption>Aus dem Handwerk – für das Handwerk.</figcaption></div>
+      <div class="wrap"><p class="hcap">Aus dem Handwerk – für das Handwerk.</p></div>
       <picture>
         <source media="(max-width: 640px)" srcset="img/foto-schornsteinfeger-hoch.jpg" width="900" height="866">
         <img src="img/foto-schornsteinfeger.jpg" width="1800" height="1200" alt="Schornsteinfeger kehrt einen Schornstein mit Schieferverkleidung" loading="lazy">
@@ -613,7 +614,7 @@
                 <g class="rauch" fill="#8F897E"><circle cx="259" cy="28" r="6"/><circle cx="259" cy="28" r="8"/><circle cx="259" cy="28" r="7"/></g>
                 <g class="kamin"><rect x="250" y="38.7" width="18" height="54" fill="#5B626B" stroke="#22272D" stroke-width="2.4"/><rect x="246" y="35" width="26" height="7" rx="1.5" fill="#22272D"/></g>
                 <path class="first" d="M112 67.3H392" stroke="#C79A42" stroke-width="2.6" stroke-dasharray="8 6"/>
-                <g class="mass"><path d="M306 38.7V67.3M299 38.7h14M299 67.3h14" stroke="#B3372B" stroke-width="2.8" stroke-linecap="round"/><text x="322" y="60" fill="#B3372B" font-size="22" font-weight="850">1,19 m</text></g>
+                <g class="mass"><path d="M306 38.7V67.3M299 38.7h14M299 67.3h14" stroke="#B3372B" stroke-width="2.8" stroke-linecap="round"/><text x="322" y="60" fill="#B3372B" font-size="22" style="font-weight:850">1,19 m</text></g>
                 <text x="106" y="72" text-anchor="end" font-size="13" font-weight="700" fill="#8A651C">First</text>
               </svg>
               <div class="bilanz"><span>frei über Dach <b>2,20 m</b></span><span class="ok dunkel">über Gelände <b>10,47 m</b></span></div>
@@ -632,8 +633,8 @@
                 <g stroke="#9FC4DA" stroke-width="7"><path d="M80 26h50M330 26h54M110 290h70M280 290h70"/><path d="M420 141v26" stroke="#D9B66B"/></g>
                 <g class="strom" fill="none" stroke="#3E8FB8" stroke-width="4" stroke-linecap="round"><path d="M145 306V250C145 214 244 222 244 184V158C244 150 200 154 160 154H128C118 154 116 146 116 134V112"/><path d="M314 306V246C314 216 250 220 244 184"/><path d="M357 10V76C357 104 314 100 314 126V146C314 156 280 154 240 154"/><path d="M104 10V54"/><path d="M446 154H318"/></g>
                 <g class="therme"><rect x="93" y="62" width="34" height="44" rx="5" fill="#22272D"/><path class="flamme" d="M110 72c7 8 9 12 9 17a9 9 0 0 1-18 0c0-4 3-6 4-9 2 2 3 3 4 3 2-3 1-7 1-11z" fill="#F2A33A"/></g>
-                <g font-size="13.5" font-weight="750" fill="#3A3324"><text x="138" y="48">Küche</text><text x="206" y="50">Schlafzimmer</text><text x="54" y="159">Flur</text><text x="54" y="202">Wohnzimmer</text></g>
-                <g class="zahl" font-size="15" font-weight="850" fill="#2B7398"><text x="138" y="68">5,6</text><text x="206" y="71">7,5</text><text x="88" y="159.5">3,2</text><text x="54" y="223">12,6</text></g>
+                <g font-size="13.5" style="font-weight:750" fill="#3A3324"><text x="138" y="48">Küche</text><text x="206" y="50">Schlafzimmer</text><text x="54" y="159">Flur</text><text x="54" y="202">Wohnzimmer</text></g>
+                <g class="zahl" font-size="15" style="font-weight:850" fill="#2B7398"><text x="138" y="68">5,6</text><text x="206" y="71">7,5</text><text x="88" y="159.5">3,2</text><text x="54" y="223">12,6</text></g>
               </svg>
               <div class="bilanz"><span>Bedarf <b>25,6 m³/h</b></span><span class="ok"><svg class="i"><use href="#i-ok"/></svg>vorhanden <b>28,9 m³/h</b></span></div>
             </div>
@@ -676,7 +677,7 @@
         </div>
         <div class="danke">
           <p>Der Schornstein Planer ist kostenlos. Wenn er dir im Alltag hilft, freue ich mich über einen Kaffee.</p>
-          <a class="btn kaffee" href="https://paypal.me/stein785" target="_blank" rel="noopener noreferrer" aria-label="Schornstein Planer über PayPal unterstützen"><svg class="i"><use href="#i-tasse"/></svg>Schornstein Planer unterstützen</a>
+          <a class="btn kaffee" href="https://paypal.me/stein785" target="_blank" rel="noopener noreferrer" aria-label="Schornstein Planer unterstützen (über PayPal)"><svg class="i"><use href="#i-tasse"/></svg>Schornstein Planer unterstützen</a>
         </div>
       </div>
     </section>
@@ -702,9 +703,9 @@
     <a class="legalhead" href="./"><img src="img/icon-180.png" alt="" width="36" height="36">Schornstein Planer</a>
     <a class="back" href="./"><svg class="i"><use href="#i-back"/></svg>Zur Startseite</a>
     <div class="card">
-      <h1>
+      <h2 class="lt">
         Impressum
-      </h1>
+      </h2>
       <h2>
         Angaben gemäß § 5 DDG
       </h2>
@@ -802,9 +803,9 @@
     <a class="legalhead" href="./"><img src="img/icon-180.png" alt="" width="36" height="36">Schornstein Planer</a>
     <a class="back" href="./"><svg class="i"><use href="#i-back"/></svg>Zur Startseite</a>
     <div class="card">
-      <h1>
+      <h2 class="lt">
         Datenschutzerklärung
-      </h1>
+      </h2>
       <h2>
         1. Verantwortlicher
       </h2>
@@ -1213,9 +1214,9 @@
     <a class="legalhead" href="./"><img src="img/icon-180.png" alt="" width="36" height="36">Schornstein Planer</a>
     <a class="back" href="./"><svg class="i"><use href="#i-back"/></svg>Zur Startseite</a>
     <div class="card">
-      <h1>
+      <h2 class="lt">
         Nutzungsbedingungen
-      </h1>
+      </h2>
       <p>
         Stand: Dezember 2026
       </p>
@@ -1298,9 +1299,9 @@
     <a class="legalhead" href="./"><img src="img/icon-180.png" alt="" width="36" height="36">Schornstein Planer</a>
     <a class="back" href="./"><svg class="i"><use href="#i-back"/></svg>Zur Startseite</a>
     <div class="card">
-      <h1>
+      <h2 class="lt">
         Rechtliche Hinweise
-      </h1>
+      </h2>
       <h2>
         Keine verbindliche Fach- oder Rechtsberatung
       </h2>
@@ -1432,7 +1433,7 @@
     <div class="mrahmen">
       <button class="mzu" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="mblatt">
-        <img data-src="img/musteranmeldung.jpg" width="1100" height="1555" alt="Muster eines Anmeldezettels mit Firmenlogo, Terminvorschlag, Telefonnummer und QR-Code">
+        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="img/musteranmeldung.jpg" width="1100" height="1555" alt="Muster eines Anmeldezettels mit Firmenlogo, Terminvorschlag, Telefonnummer und QR-Code">
         <i class="mp" style="left:7%;top:4.2%">1</i><i class="mp" style="left:91.5%;top:40.8%">2</i><i class="mp" style="left:73.5%;top:81.4%">3</i>
       </div>
       <div class="mtext">
@@ -1451,7 +1452,7 @@
     <div class="mrahmen">
       <button class="mzu" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="mblatt">
-        <img data-src="img/muster-vdi.jpg" width="1200" height="1697" alt="Musterausdruck einer Schornsteinhöhen-Berechnung mit Gebäudedaten, Ergebnis und Skizze">
+        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="img/muster-vdi.jpg" width="1200" height="1697" alt="Musterausdruck einer Schornsteinhöhen-Berechnung mit Gebäudedaten, Ergebnis und Skizze">
         <i class="mp" style="left:4.5%;top:27.6%">1</i><i class="mp" style="left:97%;top:41.4%">2</i><i class="mp" style="left:20%;top:55%">3</i>
       </div>
       <div class="mtext">
@@ -1469,7 +1470,7 @@
     <div class="mrahmen">
       <button class="mzu" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <div class="mblatt">
-        <img data-src="img/muster-luft.jpg" width="1200" height="1697" alt="Musterausdruck einer Verbrennungsluft-Berechnung mit Schutzzielen und Raumtabelle">
+        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="img/muster-luft.jpg" width="1200" height="1697" alt="Musterausdruck einer Verbrennungsluft-Berechnung mit Schutzzielen und Raumtabelle">
         <i class="mp" style="left:48.6%;top:29.2%">1</i><i class="mp" style="left:92.5%;top:29.2%">2</i><i class="mp" style="left:4%;top:44%">3</i>
       </div>
       <div class="mtext">
@@ -1516,7 +1517,7 @@
       if (!d || !d.showModal) return;
       k.addEventListener("click", function (e) {
         if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-        e.preventDefault(); if (!bild.src) bild.src = bild.dataset.src;
+        e.preventDefault(); if (bild.dataset.src) { bild.src = bild.dataset.src; bild.removeAttribute("data-src"); }
         vor = document.body.style.overflow; document.body.style.overflow = "hidden"; d.showModal(); d.scrollTop = 0;
       });
       d.addEventListener("close", function () { document.body.style.overflow = vor; });

@@ -29,6 +29,8 @@ def legal(key):
     inner = APP[body_start:m.start()]
     # Leerzeilen der App-Formatierung etwas straffen
     inner = re.sub(r"\n\s*\n+", "\n", inner).strip("\n")
+    # nur eine Hauptüberschrift je Seite: Titel der Rechtstexte eine Stufe tiefer
+    inner = inner.replace("<h1>", '<h2 class="lt">').replace("</h1>", "</h2>")
     return inner
 
 
@@ -50,3 +52,11 @@ for name, text in teile.items():
     tester = tester.replace("{{" + name + "}}", text)
 (ROOT / "tester.html").write_text(tester, encoding="utf-8")
 print("tester.html geschrieben:", len(tester), "Zeichen")
+
+# Fehlerseite: liegt auch unter Unterordnern, deshalb Pfade ab der Hauptadresse
+fehler = (ROOT / "tools" / "fehler.template.html").read_text(encoding="utf-8")
+for name, text in teile.items():
+    fehler = fehler.replace("{{" + name + "}}", text)
+fehler = fehler.replace('"img/', '"/img/').replace("url(img/", "url(/img/")
+(ROOT / "404.html").write_text(fehler, encoding="utf-8")
+print("404.html geschrieben:", len(fehler), "Zeichen")

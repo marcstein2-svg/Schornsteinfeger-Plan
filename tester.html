@@ -12,8 +12,9 @@
   <meta name="theme-color" content="#20252B">
   <meta property="og:title" content="Android-Tester werden – Schornstein Planer">
   <meta property="og:description" content="In vier Schritten zur Android-App für das Schornsteinfeger-Handwerk.">
-  <meta property="og:url" content="https://www.schornstein-planer.de/tester.html">
-  <meta property="og:image" content="https://www.schornstein-planer.de/img/og.jpg">
+  <meta property="og:url" content="https://schornstein-planer.de/tester.html">
+  <link rel="canonical" href="https://schornstein-planer.de/tester.html">
+  <meta property="og:image" content="https://schornstein-planer.de/img/og.jpg">
   <link rel="icon" type="image/png" href="img/favicon-64.png">
   <link rel="apple-touch-icon" href="img/icon-180.png">
   <style>
@@ -107,7 +108,7 @@
     a.choice.web { background: var(--gold); border-color: var(--gold); color: var(--dark); box-shadow: 0 18px 40px -16px rgba(199,154,66,.7); transition: transform .15s ease, box-shadow .15s ease; }
     a.choice.web:hover { transform: translateY(-2px); box-shadow: 0 24px 46px -16px rgba(199,154,66,.85); }
     a.choice.web .ic { background: rgba(32,37,43,.12); color: var(--dark); }
-    a.choice.web span { color: rgba(32,37,43,.78); }
+    a.choice.web span { color: rgba(32,37,43,.94); }
     a.choice.web .go { margin-top: 8px; display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: .95rem; }
     .note { margin: 14px 0 0; font-size: .85rem; color: #9AA0A7; display: flex; align-items: center; gap: 8px; }
 
@@ -119,7 +120,7 @@
 
     /* ---------- Foto im dunklen Kopfbereich, läuft hinter den Dächern aus ---------- */
     .hpic { position: relative; max-width: 1500px; margin: clamp(48px, 7vw, 84px) auto calc(-1 * clamp(150px, 19vw, 250px) + 6px); }
-    .hpic figcaption { color: #fff; font-weight: 800; font-size: clamp(1.25rem, 2.4vw, 1.7rem); letter-spacing: -.015em; margin-bottom: -14px; position: relative; z-index: 1; }
+    .hpic .hcap { margin-top: 0; color: #fff; font-weight: 800; font-size: clamp(1.25rem, 2.4vw, 1.7rem); letter-spacing: -.015em; margin-bottom: -14px; position: relative; z-index: 1; }
     .hpic img {
       display: block; width: 100%; height: clamp(340px, 44vw, 640px); object-fit: cover; object-position: 60% 40%;
       -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 20%, #000 58%, transparent 100%), linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
@@ -242,9 +243,9 @@
     html:has(.legal:target) .site, html.legal-open .site { display: none; }
     .legal .back { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 18px; padding: 10px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-weight: 700; text-decoration: none; }
     .legal .card { background: #fff; border-radius: 22px; padding: clamp(22px, 4vw, 40px); box-shadow: 0 14px 34px -18px rgba(60,45,20,.28); overflow-wrap: anywhere; }
-    .legal h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1.2; margin: 0 0 18px; color: var(--txt); }
-    .legal h1, .legal h2, .legal h3 { overflow-wrap: normal; -webkit-hyphens: auto; hyphens: auto; }
-    .legal h2 { font-size: 1.2rem; margin: 28px 0 8px; }
+    .legal .lt { font-weight: 850; letter-spacing: -.035em; font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1.2; margin: 0 0 18px; color: var(--txt); }
+    .legal h2, .legal h3 { overflow-wrap: normal; -webkit-hyphens: auto; hyphens: auto; }
+    .legal h2:not(.lt) { font-size: 1.2rem; margin: 28px 0 8px; }
     .legal h3 { font-size: 1.02rem; margin: 20px 0 6px; }
     .legal p, .legal li { color: #3A3F45; }
     .legal a { color: #9A7428; }
@@ -500,7 +501,7 @@
     .b .feld { display: flex; align-items: center; height: 12.5cqw; margin-top: 4cqw; padding: 0 4cqw; border: 1.5px solid #CFD4D9; border-radius: 3cqw; text-align: left; color: #8A9097; font-size: 4.3cqw; }
     .b .feld.an { border-color: #C79A42; color: #1D2126; letter-spacing: .12em; }
     .b .feld.an u { display: inline-block; overflow: hidden; width: 0; text-decoration: none; white-space: nowrap; } .b.an .feld.an u { width: 100%; transition: width .9s steps(9) .25s; } .b.an .feld.an + .feld.an u { transition-delay: .95s; transition-duration: .6s; }
-    .b.app { background: #EEF0F2; } .b.app::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 28px; background: #272D34; } .b.app img { display: block; width: 100%; }
+    .b.app { background: #EEF0F2; } .b.app::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 28px; background: #272D34; } .b.app img { display: block; width: 100%; height: auto; }
     .finger { position: absolute; z-index: 5; left: 0; top: 0; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: rgba(199,154,66,.5); border: 3px solid #C79A42; box-shadow: 0 3px 10px rgba(0,0,0,.3); opacity: 0; transition: transform .75s cubic-bezier(.3,.1,.2,1), opacity .3s ease; will-change: transform; }
     .finger.da { opacity: 1; }
     .finger::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid #C79A42; opacity: 0; }
@@ -597,7 +598,7 @@
             <div class="b" data-s="2" data-d="2200"><div class="leiste"><svg class="i"><use href="#i-back"/></svg>Google Play</div><div class="in"><div class="kopf2"><img class="appi" src="img/icon-180.png" alt=""><div><h3>Schornstein Planer</h3><p class="kl">Installiert</p></div></div><span class="bt" data-t>Öffnen</span><div class="bild"><span></span><span></span></div></div></div>
             <div class="b dunkel" data-s="3" data-d="3000"><div class="karte"><img class="appi" src="img/icon-180.png" alt=""><h3>Schornstein Planer</h3><p class="kl">Startkennwort eingeben. Das bekommst du von mir.</p><div class="feld an"><u>•••••••••</u></div><span class="bt gold" data-t>Weiter</span></div></div>
             <div class="b dunkel" data-s="3" data-d="3300"><div class="karte"><img class="appi" src="img/icon-180.png" alt=""><h3>Eigenes Kennwort</h3><p class="kl">Damit öffnest du die App ab jetzt.</p><div class="feld an"><u>•••••••••</u></div><div class="feld an"><u>•••••••••</u></div><span class="bt gold" data-t>Weiter</span></div></div>
-            <div class="b app" data-s="3" data-d="3200"><img src="img/app-android.jpg" alt=""></div>
+            <div class="b app" data-s="3" data-d="3200"><img src="img/app-android.jpg" alt="" width="600" height="1260"></div>
             <div class="finger"></div>
             <div class="strich"></div>
           </div></div>

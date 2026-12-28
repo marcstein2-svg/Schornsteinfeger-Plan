@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!--
+  Schornstein Planer – © 2026 Marc-André Stein-Bakowski. Alle Rechte vorbehalten.
+  Erzeugt mit tools/build-startseite.py aus tools/fehler.template.html (Aussehen kommt aus startseite.template.html).
+-->
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Seite nicht gefunden – Schornstein Planer</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#20252B">
+  <link rel="icon" type="image/png" href="img/favicon-64.png">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <style>{{STYLE}}
+    /* ---------- Fehlerseite ---------- */
+    .site { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
+    .fehl { flex: 1; padding-bottom: clamp(150px, 19vw, 260px); }
+    .fehl .mitte { max-width: 640px; padding: clamp(40px, 9vh, 110px) 0 20px; }
+    .fehl .kn { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .fehl .kn a { display: inline-flex; align-items: center; gap: 9px; padding: 14px 22px; border-radius: 999px; font-weight: 800; text-decoration: none; background: var(--gold); color: var(--dark); }
+    .fehl .kn a.zwei { background: none; border: 1px solid rgba(255,255,255,.32); color: #fff; }
+  </style>
+</head>
+<body>
+{{SYMBOLE}}
+<div class="site">
+  <header class="hero fehl">
+    <div class="wrap">
+      <div class="top">
+        <a class="brand" href="/"><img src="img/icon-180.png" alt="" width="40" height="40">Schornstein Planer</a>
+      </div>
+      <div class="mitte">
+        <span class="chip">Fehler 404</span>
+        <h1>Hier raucht <em>nichts.</em></h1>
+        <p class="lead">Diese Seite gibt es nicht oder nicht mehr. Vielleicht hat sich in der Adresse ein Tippfehler eingeschlichen.</p>
+        <div class="kn"><a href="/">Zur Startseite <svg class="i"><use href="#i-arrow"/></svg></a><a class="zwei" href="/app.html">App im Browser öffnen</a></div>
+      </div>
+    </div>
+    {{DAECHER}}
+  </header>
+  <footer><div class="wrap"><span>© 2026 Marc-André Stein-Bakowski</span><nav aria-label="Rechtliches"><a href="/#impressum">Impressum</a><a href="/#datenschutz">Datenschutz</a></nav></div></footer>
+</div>
+</body>
+</html>
