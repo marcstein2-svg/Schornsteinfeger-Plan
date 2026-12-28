@@ -179,7 +179,7 @@
     .mo .f.in, .mo .scard.in { opacity: 1; transform: none; }
     .mo .f.in .ic svg { stroke-dashoffset: 0; }
 
-    .mo.story .day { height: 750vh; height: 750svh; padding: 0; }
+    .mo.story .day { height: 680vh; height: 680svh; padding: 0; }
     .mo.story .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; align-items: center; }
     .mo.story .day .grid { grid-template-columns: 1.1fr .9fr; }
     .mo.story .day h2 { margin: 0 0 clamp(20px, 5vh, 48px); }
@@ -195,6 +195,7 @@
     .mo.story .day .scr img.wait { clip-path: inset(100% 0 0 0); }
     .mo.story .strasse { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
     .mo.story .fahrbahn { display: block; position: absolute; z-index: 2; left: 0; bottom: 0; width: 100%; height: 220px; pointer-events: none; }
+    .saum { display: none; }
     .mo.story .stage > .wrap { position: relative; z-index: 1; }
     /* Text wird hell, sobald der Himmel dahinter dunkel ist */
     .mo.story .stage { background: linear-gradient(#8698BA, #FFC484); }
@@ -204,7 +205,7 @@
     .mo.story .day .nacht h2, .mo.story .day .nacht h3 { color: #fff; }
     .mo.story .day .nacht p { color: #DDE1EA; }
     .mo.story .day .nacht time { color: var(--lgold); }
-    .mo.story .extras { padding-top: 250px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 50px, #7A5F75 110px, #D19A83 165px, #F1CFA9 215px, var(--cream) 280px); }   /* der nächste Morgen */
+    .mo.story .extras { padding-top: 250px; background: linear-gradient(#151A2C, #2F3050 50px, #7A5F75 110px, #D19A83 165px, #F1CFA9 215px, var(--cream) 280px); }   /* der nächste Morgen */
     .mo.story .day .phone { will-change: transform; }
     .mo.story .grid > div:first-child { position: relative; z-index: 1; }
     .mo.story .show { position: relative; display: flex; justify-content: center; }
@@ -298,12 +299,13 @@
       .mo.story .day .scr { border-radius: 30px; }
       .mo.story .day .island { top: 7px; height: 18px; }
       .mo.story .show { padding-top: 10px; }
-      .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 84px; background: var(--boden, var(--cream)); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.82) 62%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.82) 62%, #000); pointer-events: none; }
-      .mo.story .extras { padding-top: 200px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 38px, #7A5F75 84px, #D19A83 128px, #F1CFA9 168px, var(--cream) 220px); }
+      .mo.story .saum { display: block; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 84px; background: var(--cream); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.82) 62%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.82) 62%, #000); pointer-events: none; }
+      .mo.story .extras { padding-top: 200px; background: linear-gradient(#151A2C, #2F3050 38px, #7A5F75 84px, #D19A83 128px, #F1CFA9 168px, var(--cream) 220px); }
       .mo.story .fahrbahn { z-index: 3; }
     }
 
-    .mo.story .scr::after, .mo.story .lscr::after { content: ""; position: absolute; z-index: 2; inset: 0; background: linear-gradient(118deg, #10141A 0 34%, #1B222B 34.4% 47%, #0E1217 47.4%); opacity: var(--aus, 0); pointer-events: none; }
+    .aus, .zuk { display: none; }
+    .mo.story .aus { display: block; will-change: opacity; position: absolute; z-index: 2; inset: 0; background: linear-gradient(118deg, #10141A 0 34%, #1B222B 34.4% 47%, #0E1217 47.4%); opacity: 0; pointer-events: none; }
     /* Am PC steht neben dem Smartphone ein Laptop mit der Windows-Version */
     .laptop { display: none; }
     @media (min-width: 1001px) and (min-height: 520px) {
@@ -315,8 +317,8 @@
       .mo.story .lscr img { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(0); transition: clip-path .7s cubic-bezier(.6,0,.2,1) .08s; }
       .mo.story .lscr img.wait { clip-path: inset(0 0 0 100%); }
       .mo.story .lfuss { position: relative; height: 15px; border-radius: 3px 3px 14px 14px; background: linear-gradient(#DDE0E4, #A9AEB5 45%, #7E848C); box-shadow: 0 16px 26px -10px rgba(0,0,0,.55); }
-      .mo.story .lscr { transform-origin: 50% 100%; }
-      .mo.story .lfuss::after { content: ""; position: absolute; left: 1.5%; right: 1.5%; top: -10px; height: 11px; border-radius: 8px 8px 2px 2px; background: linear-gradient(#C9CDD3, #7C828A 70%, #3E444B); opacity: var(--zu, 0); }
+      .mo.story .lscr { transform-origin: 50% 100%; will-change: transform; backface-visibility: hidden; }
+      .mo.story .zuk { display: block; position: absolute; left: 1.5%; right: 1.5%; top: -10px; height: 11px; border-radius: 8px 8px 2px 2px; background: linear-gradient(#C9CDD3, #7C828A 70%, #3E444B); opacity: 0; }
       .mo.story .lfuss::before { content: ""; position: absolute; left: 50%; top: 0; width: 17%; height: 6px; margin-left: -8.5%; border-radius: 0 0 7px 7px; background: #8D939B; }
       .mo.story .day .show .phone { flex: none; width: min(236px, 31vh, 19vw); width: min(236px, 31svh, 19vw); margin-left: calc(var(--lb) * -.17); padding: 7px; border-radius: 34px; }
       .mo.story .day .show .scr { border-radius: 28px; }
@@ -438,9 +440,9 @@
       .mrahmen { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; align-items: start; padding: 20px max(70px, calc(env(safe-area-inset-right) + 60px)) 24px max(24px, env(safe-area-inset-left)); }
       .mblatt { height: auto; width: 100%; }
       .mo.story .show { padding-top: 0; }
-      .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 34px; background: var(--boden, var(--cream)); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); pointer-events: none; }
+      .mo.story .saum { display: block; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 34px; background: var(--cream); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); pointer-events: none; }
       .mo.story .fahrbahn { z-index: 3; }
-      .mo.story .extras { padding-top: 170px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 32px, #7A5F75 72px, #D19A83 108px, #F1CFA9 142px, var(--cream) 184px); }
+      .mo.story .extras { padding-top: 170px; background: linear-gradient(#151A2C, #2F3050 32px, #7A5F75 72px, #D19A83 108px, #F1CFA9 142px, var(--cream) 184px); }
     }
   
     /* ---------- Fehlerseite ---------- */

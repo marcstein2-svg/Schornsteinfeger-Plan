@@ -203,7 +203,7 @@
     .mo .f.in, .mo .scard.in { opacity: 1; transform: none; }
     .mo .f.in .ic svg { stroke-dashoffset: 0; }
 
-    .mo.story .day { height: 750vh; height: 750svh; padding: 0; }
+    .mo.story .day { height: 680vh; height: 680svh; padding: 0; }
     .mo.story .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; align-items: center; }
     .mo.story .day .grid { grid-template-columns: 1.1fr .9fr; }
     .mo.story .day h2 { margin: 0 0 clamp(20px, 5vh, 48px); }
@@ -219,6 +219,7 @@
     .mo.story .day .scr img.wait { clip-path: inset(100% 0 0 0); }
     .mo.story .strasse { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
     .mo.story .fahrbahn { display: block; position: absolute; z-index: 2; left: 0; bottom: 0; width: 100%; height: 220px; pointer-events: none; }
+    .saum { display: none; }
     .mo.story .stage > .wrap { position: relative; z-index: 1; }
     /* Text wird hell, sobald der Himmel dahinter dunkel ist */
     .mo.story .stage { background: linear-gradient(#8698BA, #FFC484); }
@@ -228,7 +229,7 @@
     .mo.story .day .nacht h2, .mo.story .day .nacht h3 { color: #fff; }
     .mo.story .day .nacht p { color: #DDE1EA; }
     .mo.story .day .nacht time { color: var(--lgold); }
-    .mo.story .extras { padding-top: 250px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 50px, #7A5F75 110px, #D19A83 165px, #F1CFA9 215px, var(--cream) 280px); }   /* der nächste Morgen */
+    .mo.story .extras { padding-top: 250px; background: linear-gradient(#151A2C, #2F3050 50px, #7A5F75 110px, #D19A83 165px, #F1CFA9 215px, var(--cream) 280px); }   /* der nächste Morgen */
     .mo.story .day .phone { will-change: transform; }
     .mo.story .grid > div:first-child { position: relative; z-index: 1; }
     .mo.story .show { position: relative; display: flex; justify-content: center; }
@@ -322,12 +323,13 @@
       .mo.story .day .scr { border-radius: 30px; }
       .mo.story .day .island { top: 7px; height: 18px; }
       .mo.story .show { padding-top: 10px; }
-      .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 84px; background: var(--boden, var(--cream)); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.82) 62%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.82) 62%, #000); pointer-events: none; }
-      .mo.story .extras { padding-top: 200px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 38px, #7A5F75 84px, #D19A83 128px, #F1CFA9 168px, var(--cream) 220px); }
+      .mo.story .saum { display: block; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 84px; background: var(--cream); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.82) 62%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.82) 62%, #000); pointer-events: none; }
+      .mo.story .extras { padding-top: 200px; background: linear-gradient(#151A2C, #2F3050 38px, #7A5F75 84px, #D19A83 128px, #F1CFA9 168px, var(--cream) 220px); }
       .mo.story .fahrbahn { z-index: 3; }
     }
 
-    .mo.story .scr::after, .mo.story .lscr::after { content: ""; position: absolute; z-index: 2; inset: 0; background: linear-gradient(118deg, #10141A 0 34%, #1B222B 34.4% 47%, #0E1217 47.4%); opacity: var(--aus, 0); pointer-events: none; }
+    .aus, .zuk { display: none; }
+    .mo.story .aus { display: block; will-change: opacity; position: absolute; z-index: 2; inset: 0; background: linear-gradient(118deg, #10141A 0 34%, #1B222B 34.4% 47%, #0E1217 47.4%); opacity: 0; pointer-events: none; }
     /* Am PC steht neben dem Smartphone ein Laptop mit der Windows-Version */
     .laptop { display: none; }
     @media (min-width: 1001px) and (min-height: 520px) {
@@ -339,8 +341,8 @@
       .mo.story .lscr img { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(0); transition: clip-path .7s cubic-bezier(.6,0,.2,1) .08s; }
       .mo.story .lscr img.wait { clip-path: inset(0 0 0 100%); }
       .mo.story .lfuss { position: relative; height: 15px; border-radius: 3px 3px 14px 14px; background: linear-gradient(#DDE0E4, #A9AEB5 45%, #7E848C); box-shadow: 0 16px 26px -10px rgba(0,0,0,.55); }
-      .mo.story .lscr { transform-origin: 50% 100%; }
-      .mo.story .lfuss::after { content: ""; position: absolute; left: 1.5%; right: 1.5%; top: -10px; height: 11px; border-radius: 8px 8px 2px 2px; background: linear-gradient(#C9CDD3, #7C828A 70%, #3E444B); opacity: var(--zu, 0); }
+      .mo.story .lscr { transform-origin: 50% 100%; will-change: transform; backface-visibility: hidden; }
+      .mo.story .zuk { display: block; position: absolute; left: 1.5%; right: 1.5%; top: -10px; height: 11px; border-radius: 8px 8px 2px 2px; background: linear-gradient(#C9CDD3, #7C828A 70%, #3E444B); opacity: 0; }
       .mo.story .lfuss::before { content: ""; position: absolute; left: 50%; top: 0; width: 17%; height: 6px; margin-left: -8.5%; border-radius: 0 0 7px 7px; background: #8D939B; }
       .mo.story .day .show .phone { flex: none; width: min(236px, 31vh, 19vw); width: min(236px, 31svh, 19vw); margin-left: calc(var(--lb) * -.17); padding: 7px; border-radius: 34px; }
       .mo.story .day .show .scr { border-radius: 28px; }
@@ -462,9 +464,9 @@
       .mrahmen { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; align-items: start; padding: 20px max(70px, calc(env(safe-area-inset-right) + 60px)) 24px max(24px, env(safe-area-inset-left)); }
       .mblatt { height: auto; width: 100%; }
       .mo.story .show { padding-top: 0; }
-      .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 34px; background: var(--boden, var(--cream)); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); pointer-events: none; }
+      .mo.story .saum { display: block; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 34px; background: var(--cream); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); pointer-events: none; }
       .mo.story .fahrbahn { z-index: 3; }
-      .mo.story .extras { padding-top: 170px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 32px, #7A5F75 72px, #D19A83 108px, #F1CFA9 142px, var(--cream) 184px); }
+      .mo.story .extras { padding-top: 170px; background: linear-gradient(#151A2C, #2F3050 32px, #7A5F75 72px, #D19A83 108px, #F1CFA9 142px, var(--cream) 184px); }
     }
   </style>
 </head>
@@ -575,6 +577,7 @@
       <div class="stage">
         <canvas class="strasse" aria-hidden="true"></canvas>
         <canvas class="fahrbahn" aria-hidden="true"></canvas>
+        <div class="saum" aria-hidden="true"></div>
         <div class="wrap grid">
           <div>
             <h2>Ein Arbeitstag mit der App</h2>
@@ -593,8 +596,9 @@
               <img src="img/pc-tagesplan.jpg" alt="" width="1400" height="875" loading="lazy">
               <img src="img/pc-unterschrift.jpg" alt="" width="1400" height="875" loading="lazy">
               <img src="img/pc-abrechnung.jpg" alt="" width="1400" height="875" loading="lazy">
-            </div><div class="lfuss"></div></div>
-            <div class="phone"><div class="scr">
+              <i class="aus"></i>
+            </div><div class="lfuss"><i class="zuk"></i></div></div>
+            <div class="phone"><div class="scr"><i class="aus"></i>
               <picture><source media="(max-height: 519px)" srcset="img/quer-planen.jpg" width="1200" height="577"><img src="img/app-planen.jpg" alt="" width="660" height="1434" loading="lazy"></picture>
               <picture><source media="(max-height: 519px)" srcset="img/quer-anmelden.jpg" width="1200" height="577"><img src="img/app-anmelden.jpg" alt="" width="660" height="1434" loading="lazy"></picture>
               <picture><source media="(max-height: 519px)" srcset="img/quer-tagesplan.jpg" width="1200" height="577"><img src="img/app-tagesplan.jpg" alt="" width="660" height="1434" loading="lazy"></picture>
@@ -1562,9 +1566,9 @@
       }
 
       if (root.classList.contains("story")) {
-        var r = day.getBoundingClientRect(), t = cl(-r.top / (r.height - vh)), n = Math.min(steps.length - 1, Math.floor(t / .7 * steps.length));
-        /* bis .7 die fünf Schritte, dann Geräte aus, bis .84 klappt der Laptop zu, der Rest hält das Bild fest */
-        S.ziel = t < .7 ? t / .7 * .86 : Math.min(1, .86 + (t - .7)); S.roh = t;
+        var r = day.getBoundingClientRect(), t = cl(-r.top / (r.height - vh)), n = Math.min(steps.length - 1, Math.floor(t / .76 * steps.length));
+        /* bis .76 die fünf Schritte, der Rest hält das Bild fest, während der Feierabend von selbst abläuft */
+        S.roh = t;
         if (n !== now) {
           now = n;
           steps.forEach(function (e, i) { e.classList.toggle("on", i === n); e.classList.toggle("past", i < n); });
@@ -1574,7 +1578,7 @@
     }
     /* ---------- Hintergrund beim Handy: eine Straße im Kehrbezirk, vom Morgen bis zum Feierabend ---------- */
     var stage = $(".stage"), bild = $(".strasse"), bahn = $(".fahrbahn"), cx = bild.getContext("2d"), bx = bahn.getContext("2d"), handy = $(".day .phone");
-    var S = { w: 0, h: 0, k: 1, t: 0, zeit: 0, weg: 0, tempo: 0, alt: 0, ziel: 0, roh: 0, e: 0, rad: 0, fin: 0, licht: 0, an: false, sicht: false, clock: 0 };
+    var S = { w: 0, h: 0, k: 1, t: 0, zeit: 0, weg: 0, tempo: 0, alt: 0, ziel: 0, roh: 0, e: 0, f: 0, zu: 0, rad: 0, fin: 0, licht: 0, an: false, sicht: false, clock: 0 };
     function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
     function reihe(seed, n, bmin, bmax, hmin, hmax) {
       var r = rnd(seed), x = 0, l = [];
@@ -1600,7 +1604,7 @@
       { p: .92, o: [38, 46, 84], m: [104, 78, 112], u: [216, 118, 88], s: [232, 86, 52], n: .78 },
       { p: 1, o: [13, 19, 39], m: [28, 38, 68], u: [70, 62, 92], s: [200, 70, 50], n: 1 }
     ];
-    var haupt = $("main"), H = { boden: "" };
+    var saum = $(".saum"), H = { boden: "" };
     function mix(a, b, f) { return a.map(function (v, i) { return v + (b[i] - v) * f; }); }
     function rgb(a, d) { return "rgba(" + Math.round(a[0]) + "," + Math.round(a[1]) + "," + Math.round(a[2]) + "," + (d === undefined ? 1 : d) + ")"; }
     function hell(a) { a = a.map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * a[0] + .7152 * a[1] + .0722 * a[2]; }
@@ -1614,7 +1618,7 @@
       ];
       stage.classList.toggle("nacht", hell(mix(H.o, H.m, k)) < .23);
       var bo = rgb(mix([246, 241, 231], [21, 26, 44], cl((t - .7) / .28)));
-      if (bo !== H.boden) { H.boden = bo; haupt.style.setProperty("--boden", bo); }
+      if (bo !== H.boden) { H.boden = bo; saum.style.background = bo; }
     }
     var sterne = (function () { var r = rnd(4711), l = []; for (var i = 0; i < 90; i++) l.push([r(), r() * .62, .6 + r() * 1.1, r() * 7]); return l; })();
     function gestirne(w, h, g, sek) {
@@ -1803,31 +1807,50 @@
       if (zur) { c = cx; var rl = c.createRadialGradient(ax - 67 * ak, ay - 29 * ak, 0, ax - 67 * ak, ay - 29 * ak, 26 * ak); rl.addColorStop(0, "rgba(255,255,255,.85)"); rl.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = rl; c.beginPath(); c.arc(ax - 67 * ak, ay - 29 * ak, 26 * ak, 0, 7); c.fill(); }
       cx = g2;
     }
+    /* Feierabend läuft als fertige Animation auf der Grafikkarte: Bildschirme aus, Laptop zu.
+       Himmel und Transporter richten sich nach derselben Uhr. Zurückscrollen spult zurück. */
+    var DAUER = 8000, film = [], vorwaerts = false;
+    function szene(el, bilder, ab, dauer, art) {
+      var o = { delay: ab, duration: dauer, endDelay: DAUER - ab - dauer, easing: art, fill: "both" };
+      var a = el.animate(bilder, o); a.pause(); a.currentTime = 0; film.push(a);
+    }
+    if (deckel.animate) {
+      szene($(".day .phone .aus"), [{ opacity: 0 }, { opacity: 1 }], 1400, 380, "ease-in");
+      szene($(".lscr .aus"), [{ opacity: 0 }, { opacity: 1 }], 1550, 380, "ease-in");
+      szene(deckel, [{ transform: "perspective(1700px) rotateX(0deg)", visibility: "visible" }, { transform: "perspective(1700px) rotateX(-90deg)", visibility: "hidden" }], 2100, 1600, "cubic-bezier(.5,.05,.35,1)");
+      szene($(".zuk"), [{ opacity: 0 }, { opacity: 1 }], 3520, 180, "linear");
+    }
+    function feierabend() {
+      if (!film.length) return;
+      var zeit = film[0].currentTime || 0, an = S.roh >= (vorwaerts ? .585 : .61);
+      if (S.neu && S.roh >= 1) { vorwaerts = true; film.forEach(function (a) { a.playbackRate = 1; a.finish(); }); zeit = DAUER; }   /* von unten kommend: alles schon zu */
+      else if (an) {
+        var tempo = S.roh < .7 ? 1 : S.roh < .8 ? 2.5 : S.roh < .9 ? 4 : 6;                                                                    /* wer weiterscrollt, sieht es schneller */
+        if (!vorwaerts || S.film !== tempo) { film.forEach(function (a) { a.currentTime = zeit; a.playbackRate = tempo; if (zeit < DAUER) a.play(); }); S.film = tempo; }
+        vorwaerts = true;
+      } else if (vorwaerts) { vorwaerts = false; film.forEach(function (a) { a.currentTime = zeit; a.playbackRate = -3.5; if (zeit > 0) a.play(); }); }
+      S.f = cl(zeit / DAUER); S.zu = cl((zeit - 2100) / 1600);
+    }
     function lauf(ms) {
       if (!S.sicht || !root.classList.contains("story") || root.classList.contains("legal-open")) { S.an = false; S.zeit = 0; return; }
       var dt = S.zeit ? Math.min(.05, (ms - S.zeit) / 1000) : .016, y = window.scrollY; S.zeit = ms; S.clock += dt;
       var schub = Math.max(-900, Math.min(900, (y - S.alt) / dt * .28)); S.alt = y;
       S.tempo += (46 + schub - S.tempo) * (1 - Math.exp(-dt * 4)); S.weg += S.tempo * dt * (1 - sanft((S.e - .62) / .05));
       if (S.weg < 0) S.weg += 1e5;
-      /* Tageszeit gleitet dem Scrollen nach, damit nichts springt */
-      S.t = S.neu ? S.ziel : S.t + (S.ziel - S.t) * (1 - Math.exp(-dt * (S.roh >= 1 ? 16 : 7)));
-      S.e = S.neu ? S.roh : S.e + (S.roh - S.e) * (1 - Math.exp(-dt * (S.roh >= 1 ? 40 : 14))); S.neu = false; himmel(S.t);
+      feierabend();
+      /* Tageszeit gleitet dem Scrollen nach, am Feierabend läuft sie von selbst in die Nacht */
+      var tag = Math.min(1, S.roh / .76) * .86, nacht = sanft(S.f / .8); S.ziel = tag + (1 - tag) * nacht;
+      S.t = S.neu ? S.ziel : S.t + (S.ziel - S.t) * (1 - Math.exp(-dt * 7));
+      S.e = S.f > 0 ? .62 + .3 * cl((S.f - .1) / .87) : 0; S.neu = false; himmel(S.t);
       S.licht += ((H.n > .3 ? 1 : 0) - S.licht) * (1 - Math.exp(-dt * 7));
       zeichne(S.clock);
       handy.style.transform = "translateY(" + (Math.sin(S.clock * 1.1) * (S.flach ? 3 : 6)).toFixed(2) + "px) rotate(" + (Math.sin(S.clock * .7) * .9).toFixed(2) + "deg)";
-      /* Feierabend: Bildschirme gehen aus, dann klappt der Laptop zu (beim Zurückscrollen wieder auf) */
-      var aus = cl((S.e - .705) / .025), zu = cl((S.e - .735) / .105); zu = zu * zu * (3 - 2 * zu);
-      if (aus !== S.aus) { S.aus = aus; stage.style.setProperty("--aus", aus.toFixed(3)); }
-      if (zu !== S.zu) {
-        S.zu = zu; deckel.style.transform = zu ? "perspective(1700px) rotateX(" + (-90 * zu).toFixed(2) + "deg)" : ""; deckel.style.visibility = zu > .985 ? "hidden" : "";
-        lap.style.setProperty("--zu", cl((zu - .9) / .08).toFixed(3));
-      }
-      lap.style.transform = "translateY(" + (Math.sin(S.clock * .8 + 2) * 3 * (1 - zu)).toFixed(2) + "px)";
+      lap.style.transform = "translateY(" + (Math.sin(S.clock * .8 + 2) * 3 * (1 - S.zu)).toFixed(2) + "px)";
       requestAnimationFrame(lauf);
     }
     function start() { if (!S.an && S.sicht) { S.an = true; S.zeit = 0; S.neu = true; S.alt = window.scrollY; requestAnimationFrame(lauf); } }
     function mass() {
-      S.w = stage.clientWidth; S.h = stage.clientHeight; S.dpr = Math.min(1.75, window.devicePixelRatio || 1); S.flach = S.h < 520; S.sm = S.w < 641 && !S.flach;
+      S.w = stage.clientWidth; S.h = stage.clientHeight; S.dpr = Math.min(1.75, window.devicePixelRatio || 1, Math.max(.8, Math.sqrt(2.4e6 / (S.w * S.h)))); S.flach = S.h < 520; S.sm = S.w < 641 && !S.flach;
       S.k = S.sm ? .82 : S.flach ? Math.max(.46, S.h / 590) : Math.max(.95, Math.min(1.35, S.h / 760));   /* flach = Handy quer: alles kleiner, damit Himmel bleibt */
       bild.width = Math.round(S.w * S.dpr); bild.height = Math.round(S.h * S.dpr); bahn.width = bild.width; bahn.height = Math.round(220 * S.dpr);
     }
