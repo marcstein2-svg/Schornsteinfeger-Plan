@@ -3,7 +3,7 @@
  *  vorheriger schriftlicher Zustimmung. Nutzungsbedingungen: https://www.schornstein-planer.de/#nutzung */
 /* Schornstein Planer – Service Worker */
 
-const VERSION = "v111";
+const VERSION = "v112";
 const PREFIX = "schornstein-planer-";
 const CACHE = PREFIX + VERSION;
 

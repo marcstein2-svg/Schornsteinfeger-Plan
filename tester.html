@@ -295,6 +295,29 @@
       .mo.story .features { padding-top: 200px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 38px, #7A5F75 84px, #D19A83 128px, #F1CFA9 168px, var(--cream) 220px); }
       .mo.story .fahrbahn { z-index: 3; }
     }
+
+    /* Handy im Querformat: Text links, rechts liegt auch das Smartphone quer */
+    .day .scr picture { display: contents; }
+    @media (max-height: 519px) {
+      .day .phone, .mo.story .day .phone { width: min(46vw, 430px, calc((100vh - 96px) * 2)); width: min(46vw, 430px, calc((100svh - 96px) * 2)); padding: 6px; border-radius: 30px; }
+      .day .scr, .mo.story .day .scr { aspect-ratio: 1200 / 577; border-radius: 25px; }
+      .day .island, .mo.story .day .island { top: 50%; left: 7px; width: 13px; height: 25%; transform: translateY(-50%); }
+      .mo.story .stage { align-items: flex-start; padding-top: clamp(12px, 6vh, 26px); }
+      .mo .site .stage > .wrap { margin-left: max(60px, calc(env(safe-area-inset-left) + 40px)); margin-right: max(28px, env(safe-area-inset-right)); width: auto; flex: 1; min-width: 0; }
+      .mo.story .day .grid { grid-template-columns: minmax(0, 1fr) auto; gap: 22px; align-items: start; }
+      .mo.story .day h2 { margin: 0 0 6px; font-size: .95rem; color: #3A3324; }
+      .mo.story .steps { height: 170px; }
+      .mo.story .step { transform: translateY(24px); }
+      .mo.story .step.past { transform: translateY(-24px); }
+      .mo.story .step.on { transform: none; }
+      .mo.story .day time { font-size: clamp(2rem, 12vh, 3.4rem); }
+      .mo.story .day h3 { margin: 3px 0 2px; font-size: 1.12rem; }
+      .mo.story .day p { max-width: 25em; font-size: clamp(.76rem, min(1.9vw, 4.6vh), 1rem); line-height: 1.42; }
+      .mo.story .show { padding-top: 0; }
+      .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 34px; background: var(--boden, var(--cream)); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); pointer-events: none; }
+      .mo.story .fahrbahn { z-index: 3; }
+      .mo.story .features { padding-top: 170px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 32px, #7A5F75 72px, #D19A83 108px, #F1CFA9 142px, var(--cream) 184px); }
+    }
   
     /* ---------- Seite „Tester werden“ ---------- */
     .tk { display: grid; grid-template-columns: 1.2fr .8fr; gap: 56px; align-items: start; padding: clamp(20px, 4vw, 44px) 0 30px; }

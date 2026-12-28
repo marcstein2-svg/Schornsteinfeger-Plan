@@ -314,6 +314,29 @@
       .mo.story .features { padding-top: 200px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 38px, #7A5F75 84px, #D19A83 128px, #F1CFA9 168px, var(--cream) 220px); }
       .mo.story .fahrbahn { z-index: 3; }
     }
+
+    /* Handy im Querformat: Text links, rechts liegt auch das Smartphone quer */
+    .day .scr picture { display: contents; }
+    @media (max-height: 519px) {
+      .day .phone, .mo.story .day .phone { width: min(46vw, 430px, calc((100vh - 96px) * 2)); width: min(46vw, 430px, calc((100svh - 96px) * 2)); padding: 6px; border-radius: 30px; }
+      .day .scr, .mo.story .day .scr { aspect-ratio: 1200 / 577; border-radius: 25px; }
+      .day .island, .mo.story .day .island { top: 50%; left: 7px; width: 13px; height: 25%; transform: translateY(-50%); }
+      .mo.story .stage { align-items: flex-start; padding-top: clamp(12px, 6vh, 26px); }
+      .mo .site .stage > .wrap { margin-left: max(60px, calc(env(safe-area-inset-left) + 40px)); margin-right: max(28px, env(safe-area-inset-right)); width: auto; flex: 1; min-width: 0; }
+      .mo.story .day .grid { grid-template-columns: minmax(0, 1fr) auto; gap: 22px; align-items: start; }
+      .mo.story .day h2 { margin: 0 0 6px; font-size: .95rem; color: #3A3324; }
+      .mo.story .steps { height: 170px; }
+      .mo.story .step { transform: translateY(24px); }
+      .mo.story .step.past { transform: translateY(-24px); }
+      .mo.story .step.on { transform: none; }
+      .mo.story .day time { font-size: clamp(2rem, 12vh, 3.4rem); }
+      .mo.story .day h3 { margin: 3px 0 2px; font-size: 1.12rem; }
+      .mo.story .day p { max-width: 25em; font-size: clamp(.76rem, min(1.9vw, 4.6vh), 1rem); line-height: 1.42; }
+      .mo.story .show { padding-top: 0; }
+      .mo.story .stage::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 34px; background: var(--boden, var(--cream)); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); pointer-events: none; }
+      .mo.story .fahrbahn { z-index: 3; }
+      .mo.story .features { padding-top: 170px; background: linear-gradient(var(--boden, var(--cream)), #2F3050 32px, #7A5F75 72px, #D19A83 108px, #F1CFA9 142px, var(--cream) 184px); }
+    }
   </style>
 </head>
 
@@ -434,10 +457,10 @@
           </div>
           <div class="show" aria-hidden="true">
             <div class="phone"><div class="scr">
-              <img src="img/app-planen.jpg" alt="" width="660" height="1434" loading="lazy">
-              <img src="img/app-tagesplan.jpg" alt="" width="660" height="1434" loading="lazy">
-              <img src="img/app-unterschrift.jpg" alt="" width="660" height="1434" loading="lazy">
-              <img src="img/app-abrechnung.jpg" alt="" width="660" height="1434" loading="lazy">
+              <picture><source media="(max-height: 519px)" srcset="img/quer-planen.jpg" width="1200" height="577"><img src="img/app-planen.jpg" alt="" width="660" height="1434" loading="lazy"></picture>
+              <picture><source media="(max-height: 519px)" srcset="img/quer-tagesplan.jpg" width="1200" height="577"><img src="img/app-tagesplan.jpg" alt="" width="660" height="1434" loading="lazy"></picture>
+              <picture><source media="(max-height: 519px)" srcset="img/quer-unterschrift.jpg" width="1200" height="577"><img src="img/app-unterschrift.jpg" alt="" width="660" height="1434" loading="lazy"></picture>
+              <picture><source media="(max-height: 519px)" srcset="img/quer-abrechnung.jpg" width="1200" height="577"><img src="img/app-abrechnung.jpg" alt="" width="660" height="1434" loading="lazy"></picture>
               <div class="island"></div>
             </div></div>
           </div>
@@ -1321,7 +1344,7 @@
     function hell(a) { a = a.map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * a[0] + .7152 * a[1] + .0722 * a[2]; }
     function himmel(t) {
       for (var i = 0; i < TAG.length - 2 && t > TAG[i + 1].p; i++);
-      var a = TAG[i], b = TAG[i + 1], f = cl((t - a.p) / (b.p - a.p)), n, k = S.w < 641 ? .32 : .92;
+      var a = TAG[i], b = TAG[i + 1], f = cl((t - a.p) / (b.p - a.p)), n, k = S.sm ? .32 : .92;
       H.o = mix(a.o, b.o, f); H.m = mix(a.m, b.m, f); H.u = mix(a.u, b.u, f); H.s = mix(a.s, b.s, f); H.n = n = a.n + (b.n - a.n) * f;
       H.haus = [
         { wand: rgb(mix([240, 228, 203], [46, 52, 82], n)), dach: rgb(mix([234, 217, 182], [36, 41, 67], n)), rand: rgb(mix([180, 138, 60], [120, 112, 140], n), .34), glas: rgb(mix([215, 197, 157], [34, 39, 62], n)) },
@@ -1333,7 +1356,7 @@
     }
     var sterne = (function () { var r = rnd(4711), l = []; for (var i = 0; i < 90; i++) l.push([r(), r() * .62, .6 + r() * 1.1, r() * 7]); return l; })();
     function gestirne(w, h, g, sek) {
-      var c = cx, schmal = S.w < 641, t = S.t, q = .1 + .66 * t + .32 * t * t, hoch = Math.sin(Math.PI * q), tief = 1 - cl(hoch * 1.7), i;
+      var c = cx, schmal = S.sm, t = S.t, q = .1 + .66 * t + .32 * t * t, hoch = Math.sin(Math.PI * q), tief = 1 - cl(hoch * 1.7), i;
       /* Himmel */
       var v = c.createLinearGradient(0, 0, 0, g); v.addColorStop(0, rgb(H.o)); v.addColorStop(.52, rgb(H.m)); v.addColorStop(.9, rgb(H.u)); c.fillStyle = v; c.fillRect(0, 0, w, h);
       /* Sterne und Mond */
@@ -1449,17 +1472,17 @@
     }
     function vogel(x, y, s, f) { cx.beginPath(); cx.moveTo(x - 9 * s, y - f * 6 * s); cx.quadraticCurveTo(x - 4 * s, y - 2 * s, x, y); cx.quadraticCurveTo(x + 4 * s, y - 2 * s, x + 9 * s, y - f * 6 * s); cx.stroke(); }
     function zeichne(sek) {
-      var c = cx, k = S.k, w = S.w / k, h = S.h / k, g = h - (S.w < 641 ? 30 : 46), abend = cl((H.n - .12) / .66), i;
+      var c = cx, k = S.k, w = S.w / k, h = S.h / k, g = h - (S.sm ? 30 : 46), abend = cl((H.n - .12) / .66), i;
       c.setTransform(k * S.dpr, 0, 0, k * S.dpr, 0, 0); gestirne(w, h, g, sek);
       /* Wolken */
       wolken.forEach(function (o) {
         var br = w + 340, x = ((o[0] * w + sek * o[3]) % br) - 170, y = h * o[1] + 20, z = o[2];
-        c.fillStyle = rgb(mix(mix([255, 255, 255], H.u, .3), [58, 68, 104], cl(H.n * 1.15 - .15)), S.w < 641 ? .4 : .58); c.beginPath(); c.ellipse(x, y, 62 * z, 17 * z, 0, 0, 7); c.ellipse(x - 24 * z, y - 12 * z, 27 * z, 20 * z, 0, 0, 7); c.ellipse(x + 16 * z, y - 17 * z, 33 * z, 25 * z, 0, 0, 7); c.fill();
+        c.fillStyle = rgb(mix(mix([255, 255, 255], H.u, .3), [58, 68, 104], cl(H.n * 1.15 - .15)), S.sm ? .4 : .58); c.beginPath(); c.ellipse(x, y, 62 * z, 17 * z, 0, 0, 7); c.ellipse(x - 24 * z, y - 12 * z, 27 * z, 20 * z, 0, 0, 7); c.ellipse(x + 16 * z, y - 17 * z, 33 * z, 25 * z, 0, 0, 7); c.fill();
       });
       /* Vögel */
       c.strokeStyle = "rgba(70,60,45," + (.55 * (1 - cl((H.n - .4) / .3))).toFixed(3) + ")"; c.lineWidth = 2; c.lineCap = "round";
       var vx = ((sek * 34) % (w + 500)) - 120;
-      [[0, 0, 1], [-34, 13, .8], [-62, -7, .85]].forEach(function (v, n) { vogel(vx + v[0], h * (S.w < 641 ? .355 : .2) + v[1] + Math.sin(sek * .8 + n) * 10, v[2], Math.sin(sek * 7 + n * 1.3)); });
+      [[0, 0, 1], [-34, 13, .8], [-62, -7, .85]].forEach(function (v, n) { vogel(vx + v[0], h * (S.sm ? .355 : .2) + v[1] + Math.sin(sek * .8 + n) * 10, v[2], Math.sin(sek * 7 + n * 1.3)); });
       /* Häuserreihen: hinten langsam, vorne schneller */
       [[hinten, .35, 0], [vorn, 1, 1]].forEach(function (z) {
         var R = z[0], off = (S.weg * z[1]) % R.w;
@@ -1476,7 +1499,7 @@
       c.strokeStyle = "rgba(255,255,255," + (.85 - .45 * H.n).toFixed(2) + ")"; c.lineWidth = 3; c.setLineDash([26, 22]); c.lineDashOffset = S.weg * 1.25; c.beginPath(); c.moveTo(0, g + 17); c.lineTo(w, g + 17); c.stroke(); c.setLineDash([]);
       /* Der Transporter fährt vor dem Handy vorbei */
       var hoch = 220 / k; cx = bx; bx.setTransform(k * S.dpr, 0, 0, k * S.dpr, 0, 0); bx.clearRect(0, 0, w, hoch);
-      var ax = w * (.13 + S.t * .74), ay = g + 13 - (h - hoch), ak = S.w < 641 ? 1.02 : 1.18;
+      var ax = w * (.13 + S.t * .74), ay = g + 13 - (h - hoch), ak = S.sm ? 1.02 : 1.18;
       wagen(ax, ay, ak); scheinwerfer(ax, ay, ak, w, hoch); cx = c;
     }
     function lauf(ms) {
@@ -1489,12 +1512,13 @@
       S.t = S.neu ? S.ziel : S.t + (S.ziel - S.t) * (1 - Math.exp(-dt * 5)); S.neu = false; himmel(S.t);
       S.licht += ((H.n > .3 ? 1 : 0) - S.licht) * (1 - Math.exp(-dt * 7));
       zeichne(S.clock);
-      handy.style.transform = "translateY(" + (Math.sin(S.clock * 1.1) * 6).toFixed(2) + "px) rotate(" + (Math.sin(S.clock * .7) * .9).toFixed(2) + "deg)";
+      handy.style.transform = "translateY(" + (Math.sin(S.clock * 1.1) * (S.flach ? 3 : 6)).toFixed(2) + "px) rotate(" + (Math.sin(S.clock * .7) * .9).toFixed(2) + "deg)";
       requestAnimationFrame(lauf);
     }
     function start() { if (!S.an && S.sicht) { S.an = true; S.zeit = 0; S.neu = true; S.alt = window.scrollY; requestAnimationFrame(lauf); } }
     function mass() {
-      S.w = stage.clientWidth; S.h = stage.clientHeight; S.dpr = Math.min(1.75, window.devicePixelRatio || 1); S.k = S.w < 641 ? .82 : Math.max(.95, Math.min(1.35, S.h / 760));
+      S.w = stage.clientWidth; S.h = stage.clientHeight; S.dpr = Math.min(1.75, window.devicePixelRatio || 1); S.flach = S.h < 520; S.sm = S.w < 641 && !S.flach;
+      S.k = S.sm ? .82 : S.flach ? Math.max(.46, S.h / 590) : Math.max(.95, Math.min(1.35, S.h / 760));   /* flach = Handy quer: alles kleiner, damit Himmel bleibt */
       bild.width = Math.round(S.w * S.dpr); bild.height = Math.round(S.h * S.dpr); bahn.width = bild.width; bahn.height = Math.round(220 * S.dpr);
     }
     new IntersectionObserver(function (es) { S.sicht = es[0].isIntersecting; start(); }).observe(stage);
@@ -1528,7 +1552,7 @@
     function swing() { if (!L.an) { L.an = true; requestAnimationFrame(lower); } }
 
     function ask() { swing(); if (!tick) { tick = true; requestAnimationFrame(draw); } }
-    function size() { root.classList.toggle("story", window.innerHeight >= 520); now = -1; if (!root.classList.contains("story")) handy.style.transform = ""; mass(); start(); ask(); }
+    function size() { root.classList.toggle("story", window.innerHeight >= 230); now = -1; if (!root.classList.contains("story")) handy.style.transform = ""; mass(); start(); ask(); }
 
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
