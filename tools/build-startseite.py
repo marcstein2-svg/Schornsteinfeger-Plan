@@ -60,3 +60,10 @@ for name, text in teile.items():
 fehler = fehler.replace('"img/', '"/img/').replace("url(img/", "url(/img/")
 (ROOT / "404.html").write_text(fehler, encoding="utf-8")
 print("404.html geschrieben:", len(fehler), "Zeichen")
+
+# Seite „Danke“: Vorstellung und freiwillige Unterstützung
+danke = (ROOT / "tools" / "danke.template.html").read_text(encoding="utf-8")
+for name, text in teile.items():
+    danke = danke.replace("{{" + name + "}}", text)
+(ROOT / "danke.html").write_text(danke, encoding="utf-8")
+print("danke.html geschrieben:", len(danke), "Zeichen")

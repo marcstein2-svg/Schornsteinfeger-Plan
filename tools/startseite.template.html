@@ -75,6 +75,15 @@
       font-weight: 700; font-size: .92rem; text-decoration: none; white-space: nowrap;
     }
     .top-link:hover { background: rgba(255,255,255,.14); }
+    /* Umgedrehter Zylinder: ab und zu fällt eine Münze hinein */
+    .hut .hi { width: 25px; height: 25px; color: var(--lgold); overflow: visible; }
+    .hut .mz { fill: var(--gold); animation: muenze 6s ease-in infinite 1.5s; }
+    @media (max-width: 430px) { .top .brand { white-space: nowrap; gap: 9px; } .top-link.hut { padding-left: 11px; padding-right: 13px; gap: 7px; } }
+    @media (max-width: 380px) { .top-link.hut { padding: 9px 11px; } .top-link.hut span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+    @media (max-width: 345px) { .top .brand { white-space: normal; } }
+    .hut:hover .mz { animation-duration: 1.4s; animation-delay: 0s; }
+    @keyframes muenze { 0%, 70% { transform: none; opacity: 1; } 76% { transform: translateY(-3px); opacity: 1; } 86% { transform: translateY(6px); opacity: 1; } 88%, 93% { transform: translateY(6px); opacity: 0; } 94% { transform: translateY(-5px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .hut .mz { animation: none; } }
 
     .hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; padding-top: clamp(20px, 5vw, 56px); }
     .chip {
@@ -502,7 +511,7 @@
     <div class="wrap">
       <div class="top">
         <a class="brand" href="./"><img src="img/icon-180.png" alt="" width="40" height="40">Schornstein Planer</a>
-        <a class="top-link" href="app.html"><svg class="i"><use href="#i-globe"/></svg><span>Online<span class="long">-Version</span></span></a>
+        <a class="top-link hut" href="danke.html"><svg class="i hi" viewBox="0 0 24 24" aria-hidden="true"><circle class="mz" cx="12" cy="2.6" r="2"/><ellipse cx="12" cy="8" rx="11" ry="2.1"/><path d="M5.6 9.900c0 4.200-.3 7.800-1 11.500 4.300 2.100 10.500 2.100 14.800 0-.7-3.700-1-7.300-1-11.500"/><path d="M5.500 13.200c4 1.500 9 1.500 13 0"/></svg><span>Danke</span></a>
       </div>
 
       <div class="hero-grid">

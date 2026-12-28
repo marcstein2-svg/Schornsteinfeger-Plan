@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<!--
+  Schornstein Planer – © 2026 Marc-André Stein-Bakowski. Alle Rechte vorbehalten.
+  Erzeugt mit tools/build-startseite.py aus tools/danke.template.html (Aussehen kommt aus startseite.template.html).
+-->
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Danke – wer hinter dem Schornstein Planer steht</title>
+  <meta name="description" content="Marc-André Stein-Bakowski, Schornsteinfeger und Entwickler des Schornstein Planers: wie die App entstanden ist und wie du sie unterstützen kannst.">
+  <meta name="theme-color" content="#20252B">
+  <meta property="og:title" content="Danke – wer hinter dem Schornstein Planer steht">
+  <meta property="og:description" content="Aus dem Arbeitsalltag entstanden, für Kolleginnen und Kollegen gemacht.">
+  <meta property="og:url" content="https://schornstein-planer.de/danke.html">
+  <link rel="canonical" href="https://schornstein-planer.de/danke.html">
+  <meta property="og:image" content="https://schornstein-planer.de/img/og.jpg">
+  <link rel="icon" type="image/png" href="img/favicon-64.png">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <style>{{STYLE}}
+    /* ---------- Seite „Danke“ ---------- */
+    .dhero { padding-bottom: clamp(120px, 15vw, 210px); }
+    .dg { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(32px, 6vw, 84px); align-items: center; padding: clamp(26px, 5vw, 60px) 0 10px; }
+    .dg h1 { font-size: clamp(2.3rem, 5.2vw, 3.9rem); }
+    .dg .lead { margin-bottom: 0; }
+    .ich { position: relative; z-index: 1; margin: 0; justify-self: center; width: min(360px, 100%); border-radius: 26px; overflow: hidden; border: 1px solid rgba(233,199,127,.45); box-shadow: 0 34px 70px -28px rgba(0,0,0,.85); }
+    .ich img { display: block; width: 100%; height: auto; }
+    .ich figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 84px 22px 20px; background: linear-gradient(to top, rgba(12,14,17,.96) 48%, rgba(12,14,17,0)); color: #C9CDD2; font-size: .95rem; line-height: 1.4; }
+    .ich b { display: block; color: #fff; font-size: 1.18rem; letter-spacing: -.01em; }
+    .weg { padding: clamp(46px, 7vw, 88px) 0 clamp(30px, 5vw, 56px); }
+    .weg .sp { max-width: 720px; margin: 0 auto; }
+    .weg h2 { margin: 0 0 20px; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -.025em; line-height: 1.15; }
+    .weg p { margin: 0 0 18px; font-size: clamp(1.04rem, 1.4vw, 1.14rem); line-height: 1.7; color: #3A3F45; }
+    .weg blockquote { margin: 36px 0 0; font-size: clamp(1.5rem, 3.6vw, 2.2rem); font-weight: 850; letter-spacing: -.025em; line-height: 1.2; color: var(--txt); }
+    .weg blockquote small { display: block; margin-bottom: 6px; font-size: 1rem; font-weight: 700; letter-spacing: 0; color: #7F6122; }
+    .gabe { padding: 0 0 clamp(50px, 8vw, 96px); }
+    .gk { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: 210px 1fr; gap: 20px 44px; align-items: center; padding: clamp(28px, 4.5vw, 48px); border-radius: 28px; background: var(--dark); color: #fff; }
+    .gk h2 { margin: 0 0 10px; font-size: clamp(1.45rem, 3vw, 2rem); letter-spacing: -.02em; line-height: 1.15; }
+    .gk p { margin: 0 0 20px; color: #C9CDD2; line-height: 1.6; }
+    .gk .klein { margin: 16px 0 0; font-size: .88rem; color: #A9AFB6; }
+    .gk .btn.gold { padding: 15px 24px; font-size: 1.02rem; }
+    .zyl { display: block; width: 100%; height: auto; overflow: visible; }
+    .zyl .m { animation: fall 3.6s cubic-bezier(.5,0,.8,.5) infinite; } .zyl .m2 { animation-delay: 1.8s; }
+    @keyframes fall { 0% { transform: translateY(-14px); opacity: 0; } 14% { opacity: 1; } 46%, 100% { transform: translateY(96px); opacity: 1; } }
+    @media (max-width: 860px) {
+      .dg { grid-template-columns: 1fr; gap: 30px; } .ich { width: min(330px, 100%); justify-self: start; }
+    }
+    @media (max-width: 640px) { .gk { grid-template-columns: 1fr; } .zyl { width: 150px; } .gk .btn.gold { width: 100%; justify-content: center; } }
+    @media (prefers-reduced-motion: reduce) { .zyl .m { animation: none; transform: translateY(10px); } .zyl .m2 { display: none; } }
+  </style>
+</head>
+<body>
+{{SYMBOLE}}
+<div class="site">
+  <header class="hero dhero">
+    <div class="wrap">
+      <div class="top">
+        <a class="brand" href="./"><img src="img/icon-180.png" alt="" width="40" height="40">Schornstein Planer</a>
+        <a class="top-link" href="./"><svg class="i"><use href="#i-back"/></svg><span>Start<span class="long">seite</span></span></a>
+      </div>
+      <div class="dg">
+        <div>
+          <span class="chip">Danke</span>
+          <h1>Schön, dass du <em>dabei bist.</em></h1>
+          <p class="lead">Danke, dass du den Schornstein Planer nutzt. Und danke für jede Rückmeldung: Sie hilft mir, die App für uns alle besser zu machen.</p>
+        </div>
+        <figure class="ich">
+          <img src="img/marc-stein-bakowski.jpg" width="960" height="1200" alt="Marc-André Stein-Bakowski in Schornsteinfegerkleidung mit Zylinder">
+          <figcaption><b>Marc-André Stein-Bakowski</b>Schornsteinfeger und Entwickler des Schornstein Planers</figcaption>
+        </figure>
+      </div>
+    </div>
+    {{DAECHER}}
+  </header>
+  <main>
+    <section class="weg"><div class="wrap"><div class="sp">
+      <h2>Wie die App entstanden ist</h2>
+      <p>2017 habe ich meine Ausbildung zum Schornsteinfeger begonnen und erfolgreich abgeschlossen. Später bin ich aus gesundheitlichen Gründen längere Zeit ausgefallen. Damals habe ich überlegt, wie ich mir den Arbeitsalltag leichter machen kann und wie wir die Arbeit für das Jahr trotzdem noch schaffen.</p>
+      <p>So entstand der Schornstein Planer, zuerst nur für mich. Zurück im Betrieb habe ich ihn bei der täglichen Arbeit immer weiter verbessert. Mir hat er enorm geholfen, und auch die Anmeldungen kamen bei den Kunden sehr gut an.</p>
+      <p>Deshalb teile ich die App gerne mit meinen Kolleginnen und Kollegen. Ich hoffe, dass sie auch dir den Alltag etwas leichter macht.</p>
+      <blockquote><small>Ihr wisst ja:</small>Einer für alle, alle für einen!</blockquote>
+    </div></div></section>
+    <section class="gabe"><div class="wrap"><div class="gk">
+      <svg class="zyl" viewBox="0 0 210 232" aria-hidden="true">
+        <defs><clipPath id="zc"><path d="M0-40H210V72A92 17 0 0 1 13 72H0z"/></clipPath></defs>
+        <ellipse cx="105" cy="72" rx="98" ry="20" fill="#0B0D10" stroke="#C79A42" stroke-width="4"/>
+        <g clip-path="url(#zc)">
+          <g class="m"><circle cx="90" cy="14" r="15" fill="#C79A42" stroke="#E9C77F" stroke-width="3"/><path d="M95 8.500a7 7 0 1 0 0 11M82 12.500h9M82 16h8" fill="none" stroke="#20252B" stroke-width="2.200" stroke-linecap="round"/></g>
+          <g class="m m2"><circle cx="124" cy="14" r="12" fill="#C79A42" stroke="#E9C77F" stroke-width="3"/></g>
+        </g>
+        <path d="M7 72a98 20 0 0 0 196 0c0 5-2 9-6 12-18 11-52 18-92 18s-74-7-92-18c-4-3-6-7-6-12z" fill="#14171B" stroke="#C79A42" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M41 97c0 38-3 72-11 108 42 21 108 21 150 0-8-36-11-70-11-108-36 9-92 9-128 0z" fill="#14171B" stroke="#C79A42" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M41 99c36 9 92 9 128 0l.6 23c-38 10-91 10-129.200 0z" fill="#C79A42"/>
+        <path d="M56 140c-1 20-4 40-8 60" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h2>Etwas in den Hut werfen?</h2>
+        <p>Die App hilft dir und du möchtest etwas zurückgeben? Dann freue ich mich über deine Unterstützung. Sie ist freiwillig und hilft mir, die laufenden Kosten zu decken und die App weiterzuentwickeln.</p>
+        <a class="btn gold" href="https://paypal.me/stein785" target="_blank" rel="noopener noreferrer">Mit PayPal unterstützen <svg class="i"><use href="#i-arrow"/></svg></a>
+        <p class="klein">Jeder Betrag ist willkommen. Eine Spendenbescheinigung kann ich als Privatperson nicht ausstellen.</p>
+      </div>
+    </div></div></section>
+  </main>
+  <footer><div class="wrap"><span>© 2026 Marc-André Stein-Bakowski</span><nav aria-label="Rechtliches"><a href="./#impressum">Impressum</a><a href="./#datenschutz">Datenschutz</a><a href="./#nutzung">Nutzungsbedingungen</a><a href="./#hinweise">Hinweise</a></nav></div></footer>
+</div>
+</body>
+</html>
