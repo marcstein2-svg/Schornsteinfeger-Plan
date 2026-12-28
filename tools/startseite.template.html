@@ -193,7 +193,7 @@
     .mo .f.in, .mo .scard.in { opacity: 1; transform: none; }
     .mo .f.in .ic svg { stroke-dashoffset: 0; }
 
-    .mo.story .day { height: 600vh; height: 600svh; padding: 0; }
+    .mo.story .day { height: 690vh; height: 690svh; padding: 0; }
     .mo.story .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; align-items: center; }
     .mo.story .day .grid { grid-template-columns: 1.1fr .9fr; }
     .mo.story .day h2 { margin: 0 0 clamp(20px, 5vh, 48px); }
@@ -861,8 +861,9 @@
       }
 
       if (root.classList.contains("story")) {
-        var r = day.getBoundingClientRect(), t = cl(-r.top / (r.height - vh)), n = Math.min(steps.length - 1, Math.floor(t / .85 * steps.length));   /* die letzten 15 %: Feierabend, Geräte gehen aus */
-        S.ziel = t;
+        var r = day.getBoundingClientRect(), t = cl(-r.top / (r.height - vh)), n = Math.min(steps.length - 1, Math.floor(t / .7 * steps.length));
+        /* bis .7 die fünf Schritte, dann Geräte aus, bis .84 klappt der Laptop zu, der Rest hält das Bild fest */
+        S.ziel = t < .7 ? t / .7 * .86 : Math.min(1, .86 + (t - .7)); S.roh = t;
         if (n !== now) {
           now = n;
           steps.forEach(function (e, i) { e.classList.toggle("on", i === n); e.classList.toggle("past", i < n); });
@@ -872,7 +873,7 @@
     }
     /* ---------- Hintergrund beim Handy: eine Straße im Kehrbezirk, vom Morgen bis zum Feierabend ---------- */
     var stage = $(".stage"), bild = $(".strasse"), bahn = $(".fahrbahn"), cx = bild.getContext("2d"), bx = bahn.getContext("2d"), handy = $(".day .phone");
-    var S = { w: 0, h: 0, k: 1, t: 0, zeit: 0, weg: 0, tempo: 0, alt: 0, ziel: 0, licht: 0, an: false, sicht: false, clock: 0 };
+    var S = { w: 0, h: 0, k: 1, t: 0, zeit: 0, weg: 0, tempo: 0, alt: 0, ziel: 0, roh: 0, e: 0, licht: 0, an: false, sicht: false, clock: 0 };
     function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
     function reihe(seed, n, bmin, bmax, hmin, hmax) {
       var r = rnd(seed), x = 0, l = [];
@@ -1069,12 +1070,13 @@
       S.tempo += (46 + schub - S.tempo) * (1 - Math.exp(-dt * 4)); S.weg += S.tempo * dt;
       if (S.weg < 0) S.weg += 1e5;
       /* Tageszeit gleitet dem Scrollen nach, damit nichts springt */
-      S.t = S.neu ? S.ziel : S.t + (S.ziel - S.t) * (1 - Math.exp(-dt * 5)); S.neu = false; himmel(S.t);
+      S.t = S.neu ? S.ziel : S.t + (S.ziel - S.t) * (1 - Math.exp(-dt * (S.roh >= 1 ? 16 : 7)));
+      S.e = S.neu ? S.roh : S.e + (S.roh - S.e) * (1 - Math.exp(-dt * (S.roh >= 1 ? 40 : 14))); S.neu = false; himmel(S.t);
       S.licht += ((H.n > .3 ? 1 : 0) - S.licht) * (1 - Math.exp(-dt * 7));
       zeichne(S.clock);
       handy.style.transform = "translateY(" + (Math.sin(S.clock * 1.1) * (S.flach ? 3 : 6)).toFixed(2) + "px) rotate(" + (Math.sin(S.clock * .7) * .9).toFixed(2) + "deg)";
       /* Feierabend: Bildschirme gehen aus, dann klappt der Laptop zu (beim Zurückscrollen wieder auf) */
-      var aus = cl((S.t - .875) / .03), zu = cl((S.t - .905) / .065); zu = zu * zu * (3 - 2 * zu);
+      var aus = cl((S.e - .705) / .025), zu = cl((S.e - .735) / .105); zu = zu * zu * (3 - 2 * zu);
       if (aus !== S.aus) { S.aus = aus; stage.style.setProperty("--aus", aus.toFixed(3)); }
       if (zu !== S.zu) {
         S.zu = zu; deckel.style.transform = zu ? "perspective(1700px) rotateX(" + (-90 * zu).toFixed(2) + "deg)" : ""; deckel.style.visibility = zu > .985 ? "hidden" : "";
