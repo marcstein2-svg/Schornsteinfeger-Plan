@@ -193,7 +193,7 @@
     .mo .f.in, .mo .scard.in { opacity: 1; transform: none; }
     .mo .f.in .ic svg { stroke-dashoffset: 0; }
 
-    .mo.story .day { height: 690vh; height: 690svh; padding: 0; }
+    .mo.story .day { height: 750vh; height: 750svh; padding: 0; }
     .mo.story .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; align-items: center; }
     .mo.story .day .grid { grid-template-columns: 1.1fr .9fr; }
     .mo.story .day h2 { margin: 0 0 clamp(20px, 5vh, 48px); }
@@ -1564,7 +1564,7 @@
     }
     /* ---------- Hintergrund beim Handy: eine Straße im Kehrbezirk, vom Morgen bis zum Feierabend ---------- */
     var stage = $(".stage"), bild = $(".strasse"), bahn = $(".fahrbahn"), cx = bild.getContext("2d"), bx = bahn.getContext("2d"), handy = $(".day .phone");
-    var S = { w: 0, h: 0, k: 1, t: 0, zeit: 0, weg: 0, tempo: 0, alt: 0, ziel: 0, roh: 0, e: 0, licht: 0, an: false, sicht: false, clock: 0 };
+    var S = { w: 0, h: 0, k: 1, t: 0, zeit: 0, weg: 0, tempo: 0, alt: 0, ziel: 0, roh: 0, e: 0, rad: 0, fin: 0, licht: 0, an: false, sicht: false, clock: 0 };
     function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
     function reihe(seed, n, bmin, bmax, hmin, hmax) {
       var r = rnd(seed), x = 0, l = [];
@@ -1670,7 +1670,7 @@
       c.lineWidth = 2; c.strokeStyle = "#8A6A26"; c.beginPath(); c.moveTo(p.x, hy - 3); c.lineTo(p.x, p.y + 2); c.stroke();
     }
     function wagen(x, g, k) {                                      /* kleiner Kastenwagen: Leiter auf dem Dach, Schornsteinfeger auf der Seite */
-      var c = cx, D = "#23282E", G = "#C79A42", w = Math.sin(S.weg * .09) * .8, i;
+      var c = cx, D = "#23282E", G = "#C79A42", w = Math.sin(S.rad * .09) * .8, i;
       function linie(p, b, f) { c.strokeStyle = f || D; c.lineWidth = b; c.beginPath(); c.moveTo(p[0], p[1]); for (var n = 2; n < p.length; n += 2) c.lineTo(p[n], p[n + 1]); c.stroke(); }
       c.save(); c.translate(x, g); c.scale(k, k); c.lineJoin = c.lineCap = "round";
       c.fillStyle = "rgba(60,45,20,.18)"; c.beginPath(); c.ellipse(0, 1, 74, 5.5, 0, 0, 7); c.fill();
@@ -1705,13 +1705,13 @@
       /* Räder */
       [-42, 44].forEach(function (rx) {
         c.fillStyle = D; c.beginPath(); c.arc(rx, -12, 15, Math.PI, 0); c.fill();
-        c.save(); c.translate(rx, -11 - w); c.fillStyle = "#15181C"; c.beginPath(); c.arc(0, 0, 11.5, 0, 7); c.fill(); c.fillStyle = "#D9DCDF"; c.beginPath(); c.arc(0, 0, 6.4, 0, 7); c.fill(); c.rotate(S.weg / 11.5);
+        c.save(); c.translate(rx, -11 - w); c.fillStyle = "#15181C"; c.beginPath(); c.arc(0, 0, 11.5, 0, 7); c.fill(); c.fillStyle = "#D9DCDF"; c.beginPath(); c.arc(0, 0, 6.4, 0, 7); c.fill(); c.rotate(S.rad / 11.5);
         c.strokeStyle = "#6B7178"; c.lineWidth = 1.8; c.beginPath(); for (var q = 0; q < 5; q++) { c.moveTo(0, 0); c.lineTo(Math.cos(q * 1.257) * 6, Math.sin(q * 1.257) * 6); } c.stroke(); c.restore();
       });
       c.restore();
     }
     function scheinwerfer(x, g, k, w, hoch) {                      /* abends und früh am Morgen: Licht an */
-      var c = cx, l = S.licht, v;
+      var c = cx, l = S.licht * (1 - S.fin), v;
       if (H.n > .02) { c.globalCompositeOperation = "source-atop"; c.fillStyle = "rgba(18,24,50," + (.46 * H.n).toFixed(3) + ")"; c.fillRect(0, 0, w, hoch); c.globalCompositeOperation = "source-over"; }
       if (l < .02) return;
       c.save(); c.translate(x, g); c.scale(k, k);
@@ -1722,9 +1722,31 @@
       c.fillStyle = "rgba(255,248,214," + l + ")"; c.beginPath(); c.ellipse(65, -34, 3.6, 5, -.25, 0, 7); c.fill();
       c.restore();
     }
+    function sanft(v) { v = cl(v); return v * v * (3 - 2 * v); }
+    function pkw(x, g, k, farbe) {                                 /* geparkte Autos am Straßenrand */
+      var c = cx, D = "#23282E";
+      c.save(); c.translate(x, g); c.scale(k, k); c.lineJoin = c.lineCap = "round";
+      c.fillStyle = "rgba(60,45,20,.18)"; c.beginPath(); c.ellipse(0, 1, 62, 5, 0, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(-58, -12); c.lineTo(-58, -30); c.quadraticCurveTo(-57, -37, -50, -38); c.lineTo(-38, -57); c.quadraticCurveTo(-35, -61, -29, -61); c.lineTo(8, -61); c.quadraticCurveTo(14, -61, 18, -57); c.lineTo(33, -39); c.lineTo(50, -35); c.quadraticCurveTo(58, -33, 58, -25); c.lineTo(58, -12); c.closePath();
+      c.fillStyle = farbe; c.fill(); c.strokeStyle = D; c.lineWidth = 2.6; c.stroke();
+      c.fillStyle = "#CFE2EA"; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(-40, -39); c.lineTo(-31, -54); c.lineTo(-10, -54); c.lineTo(-10, -39); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(-4, -39); c.lineTo(-4, -54); c.lineTo(9, -54); c.lineTo(23, -39); c.closePath(); c.fill(); c.stroke();
+      c.lineWidth = 1.5; c.strokeStyle = "rgba(35,40,46,.5)"; c.beginPath(); c.moveTo(-7, -39); c.lineTo(-7, -15); c.moveTo(-3, -32); c.lineTo(3, -32); c.stroke();
+      c.fillStyle = "#F3E3B0"; c.fillRect(52, -30, 5, 6); c.fillStyle = "#A5382C"; c.fillRect(-57, -31, 4, 8);
+      [-35, 35].forEach(function (rx) { c.fillStyle = "#15181C"; c.beginPath(); c.arc(rx, -10, 11, 0, 7); c.fill(); c.fillStyle = "#C9CDD0"; c.beginPath(); c.arc(rx, -10, 5.6, 0, 7); c.fill(); });
+      c.restore();
+    }
+    function schild(x, g, k) {                                     /* Parkplatzschild */
+      var c = cx; c.save(); c.translate(x, g); c.scale(k, k);
+      c.strokeStyle = "#8A9097"; c.lineWidth = 4; c.lineCap = "round"; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -66); c.stroke();
+      c.fillStyle = "#1F5FA8"; c.fillRect(-15, -95, 30, 30); c.strokeStyle = "#fff"; c.lineWidth = 2; c.strokeRect(-12.6, -92.6, 25.2, 25.2);
+      c.fillStyle = "#fff"; c.font = "700 20px system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("P", 0, -79); c.restore();
+    }
     function vogel(x, y, s, f) { cx.beginPath(); cx.moveTo(x - 9 * s, y - f * 6 * s); cx.quadraticCurveTo(x - 4 * s, y - 2 * s, x, y); cx.quadraticCurveTo(x + 4 * s, y - 2 * s, x + 9 * s, y - f * 6 * s); cx.stroke(); }
     function zeichne(sek) {
       var c = cx, k = S.k, w = S.w / k, h = S.h / k, g = h - (S.sm ? 30 : 46), abend = cl((H.n - .12) / .66), i;
+      var an = sanft((S.e - .67) / .09), wg = S.weg + an * (w + 60) / 1.12;                                             /* die Parklücke kommt mit der Straße näher */
       c.setTransform(k * S.dpr, 0, 0, k * S.dpr, 0, 0); gestirne(w, h, g, sek);
       /* Wolken */
       wolken.forEach(function (o) {
@@ -1737,7 +1759,7 @@
       [[0, 0, 1], [-34, 13, .8], [-62, -7, .85]].forEach(function (v, n) { vogel(vx + v[0], h * (S.sm ? .355 : .2) + v[1] + Math.sin(sek * .8 + n) * 10, v[2], Math.sin(sek * 7 + n * 1.3)); });
       /* Häuserreihen: hinten langsam, vorne schneller */
       [[hinten, .35, 0], [vorn, 1, 1]].forEach(function (z) {
-        var R = z[0], off = (S.weg * z[1]) % R.w;
+        var R = z[0], off = (wg * z[1]) % R.w;
         for (var x0 = -off; x0 < w + 20; x0 += R.w) R.l.forEach(function (o) {
           var x = x0 + o.x; if (x + o.b < -90 || x > w + 40) return;
           var p = haus(o, x, g, z[2], abend);
@@ -1748,17 +1770,34 @@
       /* Straße */
       var gr = c.createLinearGradient(0, g, 0, h); gr.addColorStop(0, rgb(mix([220, 197, 145], [52, 54, 76], H.n))); gr.addColorStop(1, H.boden); c.fillStyle = gr; c.fillRect(0, g, w, h - g + 2);
       c.strokeStyle = H.haus[1].rand; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, g); c.lineTo(w, g); c.stroke();
-      c.strokeStyle = "rgba(255,255,255," + (.85 - .45 * H.n).toFixed(2) + ")"; c.lineWidth = 3; c.setLineDash([26, 22]); c.lineDashOffset = S.weg * 1.25; c.beginPath(); c.moveTo(0, g + 17); c.lineTo(w, g + 17); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = "rgba(255,255,255," + (.85 - .45 * H.n).toFixed(2) + ")"; c.lineWidth = 3; c.setLineDash([26, 22]); c.lineDashOffset = wg * 1.25; c.beginPath(); c.moveTo(0, g + 17); c.lineTo(w, g + 17); c.stroke(); c.setLineDash([]);
       /* Der Transporter fährt vor dem Handy vorbei */
-      var hoch = 220 / k; cx = bx; bx.setTransform(k * S.dpr, 0, 0, k * S.dpr, 0, 0); bx.clearRect(0, 0, w, hoch);
+      var hoch = 220 / k, g2 = c; cx = bx; bx.setTransform(k * S.dpr, 0, 0, k * S.dpr, 0, 0); bx.clearRect(0, 0, w, hoch);
       var ax = w * (.13 + S.t * .74), ay = g + 13 - (h - hoch), ak = S.sm ? 1.02 : 1.18;
-      wagen(ax, ay, ak); scheinwerfer(ax, ay, ak, w, hoch); cx = c;
+      /* Feierabend: an der Lücke vorbeifahren, rückwärts einparken, Licht aus */
+      var q = cl((S.e - .775) / .12), zur = q > 0 && q < 1, lx = Math.min(w * .56, w - 236 * ak), ein = sanft((q - .2) / .7);
+      S.fin = cl((S.e - .9) / .02);
+      ax += (lx + 158 * ak - ax) * sanft((S.e - .66) / .1); ax += (lx - ax) * sanft(q);
+      if (an > 0) {
+        var px = lx + (1 - an) * (w + 60), py = ay - 9;
+        schild(px - 84 * ak, py - 4, ak); pkw(px - 150 * ak, py, ak, "#7F9A86"); pkw(px + 150 * ak, py, ak, "#B9695A");
+      }
+      S.rad = wg + ax / ak; ay -= 9 * ein; wagen(ax, ay, ak);
+      if (S.e > .755 && S.e < .9) {                                /* Blinker und Rückfahrlicht */
+        c = cx; c.save(); c.translate(ax, ay); c.scale(ak, ak);
+        if (sek % .8 < .45) { c.fillStyle = "#FF9F1C"; c.fillRect(-67, -52, 4, 7); c.fillRect(61, -27, 6, 4); }
+        if (zur) { c.fillStyle = "#fff"; c.fillRect(-67, -32, 4, 6); }
+        c.restore(); c = g2;
+      }
+      scheinwerfer(ax, ay, ak, w, hoch);
+      if (zur) { c = cx; var rl = c.createRadialGradient(ax - 67 * ak, ay - 29 * ak, 0, ax - 67 * ak, ay - 29 * ak, 26 * ak); rl.addColorStop(0, "rgba(255,255,255,.85)"); rl.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = rl; c.beginPath(); c.arc(ax - 67 * ak, ay - 29 * ak, 26 * ak, 0, 7); c.fill(); }
+      cx = g2;
     }
     function lauf(ms) {
       if (!S.sicht || !root.classList.contains("story") || root.classList.contains("legal-open")) { S.an = false; S.zeit = 0; return; }
       var dt = S.zeit ? Math.min(.05, (ms - S.zeit) / 1000) : .016, y = window.scrollY; S.zeit = ms; S.clock += dt;
       var schub = Math.max(-900, Math.min(900, (y - S.alt) / dt * .28)); S.alt = y;
-      S.tempo += (46 + schub - S.tempo) * (1 - Math.exp(-dt * 4)); S.weg += S.tempo * dt;
+      S.tempo += (46 + schub - S.tempo) * (1 - Math.exp(-dt * 4)); S.weg += S.tempo * dt * (1 - sanft((S.e - .62) / .05));
       if (S.weg < 0) S.weg += 1e5;
       /* Tageszeit gleitet dem Scrollen nach, damit nichts springt */
       S.t = S.neu ? S.ziel : S.t + (S.ziel - S.t) * (1 - Math.exp(-dt * (S.roh >= 1 ? 16 : 7)));
