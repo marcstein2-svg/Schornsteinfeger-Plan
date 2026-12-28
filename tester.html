@@ -194,7 +194,7 @@
     /* Text wird hell, sobald der Himmel dahinter dunkel ist */
     .mo.story .stage { background: linear-gradient(#8698BA, #FFC484); }
     .mo.story .stage h2, .mo.story .stage h3, .mo.story .stage p, .mo.story .stage time { transition: color .45s ease; }
-    .mo.story .day p { color: #2F2A20; }
+    .mo.story .day p { color: #2F2A20; text-wrap: pretty; }
     .mo.story .day time { color: #6B4A10; }
     .mo.story .day .nacht h2, .mo.story .day .nacht h3 { color: #fff; }
     .mo.story .day .nacht p { color: #DDE1EA; }
@@ -298,6 +298,31 @@
       .mo.story .fahrbahn { z-index: 3; }
     }
 
+    /* Am PC steht neben dem Smartphone ein Laptop mit der Windows-Version */
+    .laptop { display: none; }
+    @media (min-width: 1001px) and (min-height: 520px) {
+      .mo.story .day .grid { grid-template-columns: minmax(270px, .72fr) 1.5fr; gap: 34px; }
+      .mo.story .show { justify-content: flex-start; align-items: flex-end; --lb: min(600px, 46vw, 88vh); }
+      .mo.story .laptop { display: block; position: relative; flex: none; width: var(--lb); margin-bottom: 34px; will-change: transform; }
+      .mo.story .lscr { position: relative; aspect-ratio: 1400 / 875; margin: 0 4.5%; border: 9px solid #14171B; border-top-width: 15px; border-bottom-width: 13px; border-radius: 15px 15px 5px 5px; background: #14171B; overflow: hidden; box-sizing: content-box; box-shadow: 0 0 0 1.5px #4A5058, 0 34px 70px -24px rgba(0,0,0,.6); }
+      .mo.story .lscr::before { content: ""; position: absolute; z-index: 1; left: 50%; top: -10px; width: 5px; height: 5px; margin-left: -2px; border-radius: 50%; background: #39414A; }
+      .mo.story .lscr img { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(0); transition: clip-path .7s cubic-bezier(.6,0,.2,1) .08s; }
+      .mo.story .lscr img.wait { clip-path: inset(0 0 0 100%); }
+      .mo.story .lfuss { position: relative; height: 15px; border-radius: 3px 3px 14px 14px; background: linear-gradient(#DDE0E4, #A9AEB5 45%, #7E848C); box-shadow: 0 16px 26px -10px rgba(0,0,0,.55); }
+      .mo.story .lfuss::before { content: ""; position: absolute; left: 50%; top: 0; width: 17%; height: 6px; margin-left: -8.5%; border-radius: 0 0 7px 7px; background: #8D939B; }
+      .mo.story .day .show .phone { flex: none; width: min(236px, 31vh, 19vw); width: min(236px, 31svh, 19vw); margin-left: calc(var(--lb) * -.17); padding: 7px; border-radius: 34px; }
+      .mo.story .day .show .scr { border-radius: 28px; }
+      .mo.story .day .show .island { top: 7px; height: 17px; }
+      .mo.story .day time { font-size: clamp(3.2rem, 6vw, 5.6rem); }
+    }
+    @media (min-width: 1261px) and (min-height: 520px) {
+      .mo.story .day .grid { grid-template-columns: minmax(270px, .72fr) minmax(0, 1.5fr); }
+      .mo.story .day .show .phone { margin-left: calc(var(--lb) * -.075); }
+    }
+    @media (min-width: 1600px) and (min-height: 760px) {
+      .mo.story .show { --lb: min(720px, 78vh); }
+      .mo.story .day .show .phone { width: min(262px, 31vh); }
+    }
     /* Handy im Querformat: Text links, rechts liegt auch das Smartphone quer */
     .day .scr picture { display: contents; }
     @media (max-height: 519px) {
