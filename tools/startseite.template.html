@@ -342,7 +342,51 @@
       .mo.story .show { --lb: min(720px, 78vh); }
       .mo.story .day .show .phone { width: min(262px, 31vh); }
     }
-    /* Musteranmeldung */
+    /* ---------- Fachrechner ---------- */
+    .extras { padding: 40px 0 24px; }
+    .extras h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.02em; margin: 0 0 8px; line-height: 1.15; }
+    .rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .rk { display: flex; flex-direction: column; background: #fff; border-radius: 26px; overflow: hidden; box-shadow: 0 20px 46px -22px rgba(60,45,20,.34); }
+    .szene { position: relative; background: linear-gradient(#DCEBF3, #F7F0DF); }
+    .szene > svg { display: block; width: 100%; height: auto; font-family: inherit; }
+    .rk:nth-child(2) .szene { background: #EFE7D6; }
+    .rt { display: flex; flex-direction: column; align-items: flex-start; flex: 1; padding: 24px 26px 28px; }
+    .rt h3 { margin: 0 0 8px; font-size: 1.28rem; line-height: 1.25; letter-spacing: -.01em; }
+    .rt p { margin: 0 0 18px; color: var(--mute); text-wrap: pretty; }
+    .rk .rt .mbtn { margin-top: auto; }
+    .bilanz { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 0 14px 18px; font-size: .95rem; }
+    .bilanz span { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; background: #fff; }
+    .bilanz .ok { background: #2E7D4F; color: #fff; }
+    .bilanz .dunkel { background: var(--dark); }
+    .kamin { transform-box: fill-box; transform-origin: 50% 100%; }
+    .rauch { opacity: .5; }
+    .rauch circle:nth-child(2) { transform: translate(14px, -10px); } .rauch circle:nth-child(3) { transform: translate(30px, -16px); }
+    .strom path { stroke-dasharray: 9 9; }
+    .mo .rk { opacity: 0; transform: translateY(34px); transition: opacity .6s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+    .mo .rk.in { opacity: 1; transform: none; }
+    .mo .rk + .rk { transition-delay: .12s; }
+    .mo .kamin { transform: translateY(33px); }
+    .mo .in .kamin { transform: none; transition: transform 1.5s cubic-bezier(.3,.1,.2,1) .7s; }
+    .mo .mass, .mo .zahl, .mo .bilanz .ok { opacity: 0; }
+    .mo .in .mass { opacity: 1; transition: opacity .5s ease 2s; }
+    .mo .in .zahl { opacity: 1; transition: opacity .6s ease 1s; }
+    .mo .bilanz .ok { transform: scale(.7); }
+    .mo .in .bilanz .ok { opacity: 1; transform: none; transition: opacity .3s ease 1.8s, transform .5s cubic-bezier(.3,1.6,.5,1) 1.8s; }
+    .mo .rauch circle { opacity: 0; }
+    .mo .in .rauch circle { animation: qualm 3.6s linear infinite 2.2s; }
+    .mo .in .rauch circle:nth-child(2) { animation-delay: 3.4s; } .mo .in .rauch circle:nth-child(3) { animation-delay: 4.6s; }
+    .mo .in .strom path { animation: luftzug 1s linear infinite; }
+    .mo .in .wind path { animation: wehen 5s ease-in-out infinite alternate; }
+    .mo .in .wind path:nth-child(2) { animation-delay: -2s; } .mo .in .wind path:nth-child(3) { animation-delay: -3.4s; }
+    .mo .in .flamme { transform-box: fill-box; transform-origin: 50% 100%; animation: flackern .7s ease-in-out infinite alternate; }
+    @keyframes qualm { 0% { opacity: 0; transform: translate(0, 4px) scale(.6); } 15% { opacity: .85; } 100% { opacity: 0; transform: translate(74px, -22px) scale(1.7); } }
+    .rauch circle { transform-box: fill-box; transform-origin: 50% 50%; }
+    @keyframes luftzug { to { stroke-dashoffset: -18; } }
+    @keyframes wehen { from { transform: translateX(-26px); } to { transform: translateX(26px); } }
+    @keyframes flackern { from { transform: scale(1, 1); } to { transform: scale(.9, 1.12); } }
+    @media (max-width: 760px) { .rgrid { grid-template-columns: 1fr; } .rt { padding: 20px 20px 24px; } }
+
+    /* Muster zum Ansehen */
     .mbtn { display: inline-flex; align-items: center; gap: 9px; margin-top: 14px; padding: 11px 17px; border-radius: 999px; background: var(--gold); color: var(--dark); font-size: .95rem; font-weight: 800; text-decoration: none; box-shadow: 0 12px 24px -12px rgba(70,45,5,.7); transition: transform .16s ease, filter .16s ease; }
     .mbtn:hover { filter: brightness(1.07); transform: translateY(-2px); }
     .mbtn .i { font-size: 1.2em; }
@@ -523,7 +567,7 @@
             <h2>Ein Arbeitstag mit der App</h2>
             <div class="steps">
               <div class="step"><time>06:45</time><h3>Vor dem Losfahren</h3><p>Du siehst, welche Häuser fällig sind, und lässt sie automatisch auf deine Tage verteilen.</p></div>
-              <div class="step"><time>07:05</time><h3>Anmelden</h3><p>Die Anmeldezettel sind fertig zum Drucken. Oder du meldest dich per WhatsApp an.</p><a class="mbtn" href="img/musteranmeldung.jpg" target="_blank" rel="noopener"><svg class="i"><use href="#i-qr"/></svg>Musteranmeldung ansehen</a></div>
+              <div class="step"><time>07:05</time><h3>Anmelden</h3><p>Die Anmeldezettel sind fertig zum Drucken. Oder du meldest dich per WhatsApp an.</p><a class="mbtn" data-m="muster" href="img/musteranmeldung.jpg" target="_blank" rel="noopener"><svg class="i"><use href="#i-qr"/></svg>Musteranmeldung ansehen</a></div>
               <div class="step"><time>08:35</time><h3>Unterwegs</h3><p>Der Tagesplan zeigt Uhrzeit, Adresse und Tätigkeit. Was fertig ist, hakst du ab.</p></div>
               <div class="step"><time>10:05</time><h3>Beim Kunden</h3><p>Der Kunde unterschreibt auf dem Display. Quittung und Zahlungsart hältst du gleich mit fest.</p></div>
               <div class="step"><time>16:00</time><h3>Feierabend</h3><p>Die Tagesabrechnung für den Betrieb ist mit wenigen Tipps fertig, auf Wunsch mit allen Unterschriften.</p></div>
@@ -561,6 +605,56 @@
           <div class="f"><span class="ic"><svg class="i"><use href="#i-list"/></svg></span><div><b>Restelisten</b><span>Jeder Ort mit offenen, angemeldeten und erledigten Häusern.</span></div></div>
           <div class="f"><span class="ic"><svg class="i"><use href="#i-clock"/></svg></span><div><b>Kasse &amp; Arbeitszeit</b><span>Kassenstand, Stunden, Urlaub und Monatsnachweis.</span></div></div>
           <div class="f"><span class="ic"><svg class="i"><use href="#i-calc"/></svg></span><div><b>Fachrechner</b><span>Schornsteinhöhe nach VDI 3781 Blatt 4 und Luftverbund nach TRGI.</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="extras">
+      <div class="wrap">
+        <h2>Und wenn gerechnet werden muss</h2>
+        <p class="sub">Zwei Fachrechner sind gleich mit dabei. Das Ergebnis druckst du fertig aus.</p>
+        <div class="rgrid">
+          <article class="rk">
+            <div class="szene" aria-hidden="true">
+              <svg viewBox="0 0 460 320" class="vdi">
+                <g class="wind" fill="none" stroke="#9FB9CB" stroke-width="3" stroke-linecap="round"><path d="M-40 34C70 34 120 18 200 20S360 44 500 34"/><path d="M-40 62C40 62 80 50 130 52"/><path d="M330 66C390 74 430 62 500 64"/></g>
+                <path d="M0 290H460" stroke="#B9A67C" stroke-width="3"/>
+                <path d="M122 290V158L230 67.3 338 158V290Z" fill="#EBDAB4" stroke="#B48A3C" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M108 169.7L230 67.3 352 169.7" fill="none" stroke="#8C6A2A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                <g fill="#fff" stroke="#B48A3C" stroke-width="2.4"><path d="M150 188h38v34h-38zM272 188h38v34h-38zM211 128h38v32h-38zM210 240h40v50h-40z"/></g>
+                <g class="rauch" fill="#8F897E"><circle cx="259" cy="28" r="6"/><circle cx="259" cy="28" r="8"/><circle cx="259" cy="28" r="7"/></g>
+                <g class="kamin"><rect x="250" y="38.7" width="18" height="54" fill="#5B626B" stroke="#22272D" stroke-width="2.4"/><rect x="246" y="35" width="26" height="7" rx="1.5" fill="#22272D"/></g>
+                <path class="first" d="M112 67.3H392" stroke="#C79A42" stroke-width="2.6" stroke-dasharray="8 6"/>
+                <g class="mass"><path d="M306 38.7V67.3M299 38.7h14M299 67.3h14" stroke="#B3372B" stroke-width="2.8" stroke-linecap="round"/><text x="322" y="60" fill="#B3372B" font-size="22" font-weight="850">1,19 m</text></g>
+                <text x="106" y="72" text-anchor="end" font-size="13" font-weight="700" fill="#8A651C">First</text>
+              </svg>
+              <div class="bilanz"><span>frei über Dach <b>2,20 m</b></span><span class="ok dunkel">über Gelände <b>10,47 m</b></span></div>
+            </div>
+            <div class="rt">
+              <h3>Schornsteinhöhe nach VDI 3781 Blatt 4</h3>
+              <p>Hausmaße, Dachform und Feuerstätte eingeben. Du siehst sofort, wie weit der Schornstein über den First muss, auf Wunsch auch mit Nachbargebäuden.</p>
+              <a class="mbtn" data-m="mVdi" href="img/muster-vdi.jpg" target="_blank" rel="noopener"><svg class="i"><use href="#i-list"/></svg>Musterausdruck ansehen</a>
+            </div>
+          </article>
+          <article class="rk">
+            <div class="szene" aria-hidden="true">
+              <svg viewBox="0 0 460 320" class="luft">
+                <g fill="#fff"><path d="M40 26H190V132H40z" fill="#FCEFD3"/><path d="M190 26H420V132H190zM40 132H420V176H40zM40 176H420V290H40z"/></g>
+                <g fill="none" stroke="#4B4336" stroke-width="5" stroke-linejoin="round" stroke-linecap="square"><path d="M40 26H420V290H40Z"/><path d="M190 26V132M40 132H98M134 132H296M332 132H420M40 176H226M262 176H420"/></g>
+                <g stroke="#9FC4DA" stroke-width="7"><path d="M80 26h50M330 26h54M110 290h70M280 290h70"/><path d="M420 141v26" stroke="#D9B66B"/></g>
+                <g class="strom" fill="none" stroke="#3E8FB8" stroke-width="4" stroke-linecap="round"><path d="M145 306V250C145 214 244 222 244 184V158C244 150 200 154 160 154H128C118 154 116 146 116 134V112"/><path d="M314 306V246C314 216 250 220 244 184"/><path d="M357 10V76C357 104 314 100 314 126V146C314 156 280 154 240 154"/><path d="M104 10V54"/><path d="M446 154H318"/></g>
+                <g class="therme"><rect x="93" y="62" width="34" height="44" rx="5" fill="#22272D"/><path class="flamme" d="M110 72c7 8 9 12 9 17a9 9 0 0 1-18 0c0-4 3-6 4-9 2 2 3 3 4 3 2-3 1-7 1-11z" fill="#F2A33A"/></g>
+                <g font-size="13.5" font-weight="750" fill="#3A3324"><text x="138" y="48">Küche</text><text x="206" y="50">Schlafzimmer</text><text x="54" y="159">Flur</text><text x="54" y="202">Wohnzimmer</text></g>
+                <g class="zahl" font-size="15" font-weight="850" fill="#2B7398"><text x="138" y="68">5,6</text><text x="206" y="71">7,5</text><text x="88" y="159.5">3,2</text><text x="54" y="223">12,6</text></g>
+              </svg>
+              <div class="bilanz"><span>Bedarf <b>25,6 m³/h</b></span><span class="ok"><svg class="i"><use href="#i-ok"/></svg>vorhanden <b>28,9 m³/h</b></span></div>
+            </div>
+            <div class="rt">
+              <h3>Verbrennungsluft nach TRGI 2018</h3>
+              <p>Räume, Türen und Feuerstätten eingeben. Der Rechner prüft den Luftverbund und zeigt, ob Schutzziel 1 und Schutzziel 2 erfüllt sind.</p>
+              <a class="mbtn" data-m="mLuft" href="img/muster-luft.jpg" target="_blank" rel="noopener"><svg class="i"><use href="#i-list"/></svg>Musterausdruck ansehen</a>
+            </div>
+          </article>
         </div>
       </div>
     </section>
@@ -659,6 +753,42 @@
       </div>
     </div>
   </dialog>
+  <dialog class="muster" id="mVdi" aria-labelledby="mVdiT">
+    <div class="mrahmen">
+      <button class="mzu" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="mblatt">
+        <img data-src="img/muster-vdi.jpg" width="1200" height="1697" alt="Musterausdruck einer Schornsteinhöhen-Berechnung mit Gebäudedaten, Ergebnis und Skizze">
+        <i class="mp" style="left:4.5%;top:27.6%">1</i><i class="mp" style="left:97%;top:41.4%">2</i><i class="mp" style="left:20%;top:55%">3</i>
+      </div>
+      <div class="mtext">
+        <h2 id="mVdiT">Die <em>Schornsteinhöhe</em> schwarz auf weiß</h2>
+        <ol>
+          <li><b>Das Gebäude</b><span>Dachform, Maße und Feuerstätte stehen in verständlichen Sätzen da.</span></li>
+          <li><b>Das Ergebnis</b><span>Höhe über First, freie Höhe über Dach und Mündungshöhe über Gelände.</span></li>
+          <li><b>Die Skizze</b><span>Maßstäblich gezeichnet. So versteht auch der Kunde, worum es geht.</span></li>
+        </ol>
+        <p class="mklein">Muster mit erfundenen Daten. Die Berechnung ist eine Planungshilfe, alle Maße sind vor Ort zu prüfen.</p>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="muster" id="mLuft" aria-labelledby="mLuftT">
+    <div class="mrahmen">
+      <button class="mzu" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="mblatt">
+        <img data-src="img/muster-luft.jpg" width="1200" height="1697" alt="Musterausdruck einer Verbrennungsluft-Berechnung mit Schutzzielen und Raumtabelle">
+        <i class="mp" style="left:48.6%;top:29.2%">1</i><i class="mp" style="left:92.5%;top:29.2%">2</i><i class="mp" style="left:4%;top:44%">3</i>
+      </div>
+      <div class="mtext">
+        <h2 id="mLuftT">Der <em>Luftverbund</em> auf einem Blatt</h2>
+        <ol>
+          <li><b>Schutzziel 1</b><span>Rauminhalt und Leistung, mit dem geforderten Wert daneben.</span></li>
+          <li><b>Schutzziel 2</b><span>Bedarf und anrechenbare Verbrennungsluft, mit Überschuss oder Fehlmenge.</span></li>
+          <li><b>Alle Räume</b><span>Jeder Raum steht mit seiner Luftmenge in der Tabelle. So ist die Rechnung nachvollziehbar.</span></li>
+        </ol>
+        <p class="mklein">Muster mit erfundenen Daten. Die Berechnung ist eine Planungshilfe und ersetzt keine Prüfung durch den Fachbetrieb.</p>
+      </div>
+    </div>
+  </dialog>
 <script>
   /* Rechtliche Seiten: oben beginnen; Rückfall für Browser ohne :has() */
   (function () {
@@ -684,17 +814,20 @@
   })();
 </script>
 <script>
-  /* Musteranmeldung: ohne Skript öffnet der Knopf einfach das Bild */
+  /* Muster: ohne Skript öffnet der Knopf einfach das Bild */
   (function () {
-    var d = document.getElementById("muster"), k = document.querySelector(".mbtn"), bild = d && d.querySelector("img"), vor = "";
-    if (!d || !k || !d.showModal) return;
-    k.addEventListener("click", function (e) {
-      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-      e.preventDefault(); if (!bild.src) bild.src = bild.dataset.src;
-      vor = document.body.style.overflow; document.body.style.overflow = "hidden"; d.showModal(); d.scrollTop = 0;
+    var vor = "";
+    document.querySelectorAll(".mbtn").forEach(function (k) {
+      var d = document.getElementById(k.dataset.m), bild = d && d.querySelector("img");
+      if (!d || !d.showModal) return;
+      k.addEventListener("click", function (e) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault(); if (!bild.src) bild.src = bild.dataset.src;
+        vor = document.body.style.overflow; document.body.style.overflow = "hidden"; d.showModal(); d.scrollTop = 0;
+      });
+      d.addEventListener("close", function () { document.body.style.overflow = vor; });
+      d.addEventListener("click", function (e) { if (e.target === d || e.target.classList.contains("mrahmen") || e.target.closest(".mzu")) d.close(); });
     });
-    d.addEventListener("close", function () { document.body.style.overflow = vor; });
-    d.addEventListener("click", function (e) { if (e.target === d || e.target.classList.contains("mrahmen") || e.target.closest(".mzu")) d.close(); });
   })();
   </script>
   <script>
@@ -987,6 +1120,7 @@
     }, { rootMargin: "0px 0px -8% 0px", threshold: .12 });
     $$(".f").forEach(function (f, i) { if (window.innerWidth > 640) f.style.setProperty("--d", (i % 3) * .09 + "s"); io.observe(f); });
     io.observe($(".scard"));
+    $$(".rk").forEach(function (e) { io.observe(e); });
 
     addEventListener("scroll", ask, { passive: true });
     addEventListener("resize", size);

@@ -323,7 +323,51 @@
       .mo.story .show { --lb: min(720px, 78vh); }
       .mo.story .day .show .phone { width: min(262px, 31vh); }
     }
-    /* Musteranmeldung */
+    /* ---------- Fachrechner ---------- */
+    .extras { padding: 40px 0 24px; }
+    .extras h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.02em; margin: 0 0 8px; line-height: 1.15; }
+    .rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .rk { display: flex; flex-direction: column; background: #fff; border-radius: 26px; overflow: hidden; box-shadow: 0 20px 46px -22px rgba(60,45,20,.34); }
+    .szene { position: relative; background: linear-gradient(#DCEBF3, #F7F0DF); }
+    .szene > svg { display: block; width: 100%; height: auto; font-family: inherit; }
+    .rk:nth-child(2) .szene { background: #EFE7D6; }
+    .rt { display: flex; flex-direction: column; align-items: flex-start; flex: 1; padding: 24px 26px 28px; }
+    .rt h3 { margin: 0 0 8px; font-size: 1.28rem; line-height: 1.25; letter-spacing: -.01em; }
+    .rt p { margin: 0 0 18px; color: var(--mute); text-wrap: pretty; }
+    .rk .rt .mbtn { margin-top: auto; }
+    .bilanz { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 0 14px 18px; font-size: .95rem; }
+    .bilanz span { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px; background: #fff; }
+    .bilanz .ok { background: #2E7D4F; color: #fff; }
+    .bilanz .dunkel { background: var(--dark); }
+    .kamin { transform-box: fill-box; transform-origin: 50% 100%; }
+    .rauch { opacity: .5; }
+    .rauch circle:nth-child(2) { transform: translate(14px, -10px); } .rauch circle:nth-child(3) { transform: translate(30px, -16px); }
+    .strom path { stroke-dasharray: 9 9; }
+    .mo .rk { opacity: 0; transform: translateY(34px); transition: opacity .6s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+    .mo .rk.in { opacity: 1; transform: none; }
+    .mo .rk + .rk { transition-delay: .12s; }
+    .mo .kamin { transform: translateY(33px); }
+    .mo .in .kamin { transform: none; transition: transform 1.5s cubic-bezier(.3,.1,.2,1) .7s; }
+    .mo .mass, .mo .zahl, .mo .bilanz .ok { opacity: 0; }
+    .mo .in .mass { opacity: 1; transition: opacity .5s ease 2s; }
+    .mo .in .zahl { opacity: 1; transition: opacity .6s ease 1s; }
+    .mo .bilanz .ok { transform: scale(.7); }
+    .mo .in .bilanz .ok { opacity: 1; transform: none; transition: opacity .3s ease 1.8s, transform .5s cubic-bezier(.3,1.6,.5,1) 1.8s; }
+    .mo .rauch circle { opacity: 0; }
+    .mo .in .rauch circle { animation: qualm 3.6s linear infinite 2.2s; }
+    .mo .in .rauch circle:nth-child(2) { animation-delay: 3.4s; } .mo .in .rauch circle:nth-child(3) { animation-delay: 4.6s; }
+    .mo .in .strom path { animation: luftzug 1s linear infinite; }
+    .mo .in .wind path { animation: wehen 5s ease-in-out infinite alternate; }
+    .mo .in .wind path:nth-child(2) { animation-delay: -2s; } .mo .in .wind path:nth-child(3) { animation-delay: -3.4s; }
+    .mo .in .flamme { transform-box: fill-box; transform-origin: 50% 100%; animation: flackern .7s ease-in-out infinite alternate; }
+    @keyframes qualm { 0% { opacity: 0; transform: translate(0, 4px) scale(.6); } 15% { opacity: .85; } 100% { opacity: 0; transform: translate(74px, -22px) scale(1.7); } }
+    .rauch circle { transform-box: fill-box; transform-origin: 50% 50%; }
+    @keyframes luftzug { to { stroke-dashoffset: -18; } }
+    @keyframes wehen { from { transform: translateX(-26px); } to { transform: translateX(26px); } }
+    @keyframes flackern { from { transform: scale(1, 1); } to { transform: scale(.9, 1.12); } }
+    @media (max-width: 760px) { .rgrid { grid-template-columns: 1fr; } .rt { padding: 20px 20px 24px; } }
+
+    /* Muster zum Ansehen */
     .mbtn { display: inline-flex; align-items: center; gap: 9px; margin-top: 14px; padding: 11px 17px; border-radius: 999px; background: var(--gold); color: var(--dark); font-size: .95rem; font-weight: 800; text-decoration: none; box-shadow: 0 12px 24px -12px rgba(70,45,5,.7); transition: transform .16s ease, filter .16s ease; }
     .mbtn:hover { filter: brightness(1.07); transform: translateY(-2px); }
     .mbtn .i { font-size: 1.2em; }
