@@ -187,7 +187,19 @@
     .mo .kopf.puff .russ { animation: puff 1.5s ease-out both; animation-delay: var(--p); }
     @keyframes puff { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: .5; } 100% { opacity: 0; transform: translate(var(--x), -58px) scale(2.3); } }
     .site { position: relative; }
-    .legal-open .leine { display: none; }
+    .legal-open .leine, .legal-open .sturz { display: none; }
+    /* Überraschung: kräftig an der Kehrkugel ziehen */
+    .griff, .sturz { display: none; }
+    .mo .griff { display: block; position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--lw) * 2.61 + 14px); pointer-events: auto; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    .mo .griff:active { cursor: grabbing; } .mo .leine.zu .griff { pointer-events: none; }
+    .mo .sturz.an { display: block; position: fixed; z-index: 40; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+    .sturz svg { position: absolute; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 0 .7px #E9C77F) drop-shadow(0 0 .7px #E9C77F); }
+    .sturz .sitz, .sturz.unten .fall, .sturz .froh, .sturz.gut .bums { display: none; } .sturz.unten .sitz { display: inline; } .sturz.gut .froh { display: inline; }
+    .sturz .b1, .sturz .b2 { transform-box: fill-box; transform-origin: 50% 0; animation: zappel .22s ease-in-out infinite alternate; } .sturz .b2 { animation-direction: alternate-reverse; }
+    @keyframes zappel { from { transform: rotate(-24deg); } to { transform: rotate(22deg); } }
+    .sturz .russ { z-index: -1; }
+    @media (min-width: 700px) { .sturz .rede.blase { max-width: 340px; } }
+    .sturz .rede { left: 0; top: 0; bottom: auto; white-space: normal; width: max-content; max-width: 210px; transform-origin: 34px 100%; } .sturz .rede::after { left: 40px; }
 
     .mo h1 .ln { display: block; overflow: hidden; padding: .04em 0 .16em; margin-bottom: -.2em; }
     .mo h1 .ln > * { display: block; animation: rise .9s cubic-bezier(.2,.8,.2,1) both; }
@@ -512,7 +524,26 @@
       <path d="M25 110.1h14l1.5 7h-17z" fill="#C79A42" stroke="#6E5320" stroke-width=".8"/>
       <rect x="28.5" y="127.1" width="7" height="13" rx="3.5" fill="none" stroke="#8C949B" stroke-width="2.6"/>
       <circle cx="32" cy="150.1" r="14.5" fill="url(#kugel)" stroke="#E9C77F" stroke-opacity=".55" stroke-width="1"/>
-    </svg></div></div>
+    </svg><div class="griff"></div></div></div>
+<div class="sturz" aria-hidden="true"><svg viewBox="0 0 100 140" stroke-linecap="round" stroke-linejoin="round">
+      <g class="fall">
+        <g class="b1"><path d="M51 90 43 118" stroke="#1B2026" stroke-width="11" fill="none"/><path d="M43 119h-9" stroke="#0B0D10" stroke-width="9"/></g>
+        <g class="b2"><path d="M65 90 74 117" stroke="#1B2026" stroke-width="11" fill="none"/><path d="M75 118h9" stroke="#0B0D10" stroke-width="9"/></g>
+      </g>
+      <g class="sitz"><path d="M54 128 88 131" stroke="#1B2026" stroke-width="12" fill="none"/><path d="M52 131 78 135" stroke="#14181D" stroke-width="11" fill="none"/><path d="M92 131v-9M82 134v-9" stroke="#0B0D10" stroke-width="9"/></g>
+      <g class="oben">
+        <path d="M43 56q15-9 30 0l3 36q-18 7-36 0z" fill="#20262D" stroke="#0B0D10" stroke-width="2"/>
+        <path d="M50 50q8 5 16 0l1 5q-9 5-18 0z" fill="#fff"/>
+        <g fill="#C79A42"><circle cx="54" cy="66" r="2"/><circle cx="64" cy="66" r="2"/><circle cx="54" cy="76" r="2"/><circle cx="64" cy="76" r="2"/></g>
+        <path d="M71 60 60 80 28 81" stroke="#2B323A" stroke-width="9" fill="none"/><path d="M45 60 38 70 28 70" stroke="#2B323A" stroke-width="9" fill="none"/>
+        <circle cx="26" cy="70" r="5.200" fill="#E3B98F"/><circle cx="26" cy="81" r="5.200" fill="#E3B98F"/>
+        <circle cx="58" cy="36" r="14.500" fill="#E3B98F"/><path d="M44 35q1 15 14 16 13-1 14-16-3 6-7 5-7-3-14 0-4 1-7-5z" fill="#4A3423"/>
+        <g class="fall"><circle cx="52.500" cy="32" r="3.400" fill="#fff"/><circle cx="63.500" cy="32" r="3.400" fill="#fff"/><circle cx="52.500" cy="32.600" r="1.500" fill="#14181D"/><circle cx="63.500" cy="32.600" r="1.500" fill="#14181D"/><ellipse cx="58" cy="43.500" rx="3.600" ry="4.600" fill="#5A1F1A"/></g>
+        <g class="sitz"><g class="bums" stroke="#14181D" stroke-width="1.900" fill="none"><path d="M50 30l5 5M55 30l-5 5M61 30l5 5M66 30l-5 5"/><path d="M54 44q2-2.500 4 0t4 0" stroke="#E9B9A8"/></g>
+        <g class="froh"><circle cx="52.500" cy="33" r="1.800" fill="#14181D"/><circle cx="63.500" cy="33" r="1.800" fill="#14181D"/><path d="M53.500 42q4.500 4.500 9 0" stroke="#fff" stroke-width="2.200" fill="none"/></g></g>
+      </g>
+      <g class="zylinder"><path d="M47 24V3q11-3 22 0v21z" fill="#14181D"/><path d="M47 19h22v4.500H47z" fill="#C79A42"/><path d="M39 25h38" stroke="#14181D" stroke-width="5"/></g>
+    </svg></div>
 
 <div class="site">
   <header class="hero">
@@ -1250,18 +1281,19 @@
 
     /* Kehrleine: folgt dem Scrollen mit etwas Trägheit, pendelt nach und
        verschwindet am Seitenende im Schornsteinkopf. */
-    var L = { y: null, a: 0, v: 0, dreh: 0, alt: 0, zeit: 0, an: false, drin: false };
+    var L = { y: null, a: 0, v: 0, dreh: 0, alt: 0, zeit: 0, an: false, drin: false, zieh: null, d: 0, sturz: null };
     function lower(ms) {
       L.an = false;
-      if (root.classList.contains("legal-open")) { L.zeit = 0; return; }
+      if (root.classList.contains("legal-open") || L.sturz) { L.zeit = 0; return; }
       var y = window.scrollY, vh = window.innerHeight, rest = Math.max(0, root.scrollHeight - vh - y), weg = root.scrollHeight - vh;
       var len = geraet.getBoundingClientRect().height || 90, ende = kopf.offsetHeight + 60, rand = kopf.offsetWidth * .16;
       var auf = kopf.getBoundingClientRect().top + rand, start = 14, mitte = Math.max(start, vh * .5 - len), ziel;
       if (rest > ende) ziel = start + (mitte - start) * cl(y / Math.max(1, weg - ende));
       else { var u = 1 - rest / ende; ziel = mitte + (vh - kopf.offsetHeight + rand + 26 - mitte) * u * u; }
+      ziel += L.d;
       var dt = L.zeit ? Math.min(.05, (ms - L.zeit) / 1000) : .016; L.zeit = ms;
       if (L.y === null) { L.y = -len; L.alt = y; }
-      var vor = L.y; L.y += (ziel - L.y) * (1 - Math.exp(-dt * 5));
+      var vor = L.y; L.y += (ziel - L.y) * (1 - Math.exp(-dt * (L.zieh ? 26 : 5)));
       var ds = y - L.alt; L.alt = y;
       L.v += (-46 * L.a - 3.2 * L.v) * dt + Math.max(-14, Math.min(14, ds * .3));
       L.a = Math.max(-7, Math.min(7, L.a + L.v * dt));
@@ -1271,9 +1303,70 @@
       stern.setAttribute("transform", "rotate(" + L.dreh.toFixed(1) + ")");
       leine.style.height = Math.min(vh, Math.max(0, auf)) + "px";
       var drin = L.y + len * .78 > auf;
-      if (drin !== L.drin) { L.drin = drin; kopf.classList.toggle("puff", drin); }
+      if (drin !== L.drin) { L.drin = drin; kopf.classList.toggle("puff", drin); leine.classList.toggle("zu", drin); }
       if (Math.abs(ziel - L.y) > .2 || Math.abs(L.a) > .04 || Math.abs(L.v) > .3) swing(); else L.zeit = 0;
     }
+    /* Überraschung: Wer kräftig an der Kehrkugel zieht, holt den Schornsteinfeger vom Dach */
+    var griff = $(".griff"), sturz = $(".sturz"), mann = $(".sturz svg"), oben = $(".sturz .oben"), hutE = $(".sturz .zylinder"), seil = $(".seil"), zugNr = 0;
+    var SPRUCH = [["Autsch!", "Bitte nicht am Seil ziehen."], ["Uff!", "Schon wieder du?"], ["Menno!", "Ich war fast fertig da oben."], ["Aua!", "Kehrtermin gibt es in der App!"]];
+    function sagen(text, ms) {
+      var e = document.createElement("span"); e.className = "blase rede"; e.textContent = text; sturz.appendChild(e);
+      e.style.transform = "translateY(-100%)"; e.animate([{ opacity: 0 }, { opacity: 1, offset: .08 }, { opacity: 1, offset: .92 }, { opacity: 0 }], { duration: ms, fill: "both" }).onfinish = function () { e.remove(); };
+      return e;
+    }
+    function reissen() {
+      if (L.sturz || !griff.animate) return;
+      var gr = window.innerWidth < 700 || window.innerHeight < 520 ? .78 : 1.05, lx = leine.getBoundingClientRect(), hand = 76 * gr;
+      L.sturz = { ab: 0, y: L.y, v: 260, gr: gr, x: lx.left + lx.width / 2 - 26 * gr, lang: L.y + 100 * gr, hand: hand, hut: 0, hv: 0, phase: 0, t: 0, alt: 0, dreh: 0, text: SPRUCH[zugNr++ % SPRUCH.length], rede: null };
+      L.zieh = null; L.d = 0;
+      mann.style.width = 100 * gr + "px"; mann.style.height = 140 * gr + "px"; mann.style.left = "0"; mann.style.top = "0";
+      seil.style.height = L.sturz.lang + "px"; sturz.className = "sturz an"; oben.removeAttribute("transform");
+      requestAnimationFrame(fallen);
+    }
+    function fallen(ms) {
+      var s = L.sturz; if (!s) return;
+      if (root.classList.contains("legal-open")) return fertig();
+      var dt = s.alt ? Math.min(.04, (ms - s.alt) / 1000) : .016, vh = window.innerHeight, g = s.gr; s.alt = ms; s.t += dt;
+      var len = geraet.getBoundingClientRect().height || 90, auf = kopf.getBoundingClientRect().top + kopf.offsetWidth * .16, boden = Math.min(vh - 2, auf + 8);
+      s.v += 1750 * dt; s.y += s.v * dt;                                                          /* die Kugel fällt und zieht das Seil hinter sich her */
+      zug.style.transform = "translateY(" + s.y.toFixed(1) + "px)"; geraet.style.transform = "rotate(" + Math.sin(s.t * 9) * 3 + "deg)"; leine.style.height = Math.min(vh, Math.max(0, auf)) + "px";
+      var oy = s.phase ? boden - 140 * g : s.y - s.lang - s.hand, kopfTiefer = s.phase ? 37 : 0, dreh = 0, sy = 1;
+      if (!s.phase && oy + 122 * g >= boden) {                                                    /* Landung */
+        s.phase = 1; s.t = 0; oy = boden - 140 * g; kopfTiefer = 37; sturz.classList.add("unten"); oben.setAttribute("transform", "translate(0 37)"); s.hut = -Math.min(oy + 60 * g, vh * .42) / g; s.rede = sagen(s.text[0], 1300);
+        for (var i = 0; i < 12; i++) {
+          var w = 16 + Math.random() * 26, d = (Math.random() - .35) * 130 * g;
+          var e = document.createElement("span"); e.className = "russ"; e.style.cssText = "width:" + w + "px;left:" + 50 * g + "px;top:" + 128 * g + "px"; sturz.appendChild(e);
+          e.animate([{ opacity: 0, transform: "translate(-50%,-50%) scale(.3)" }, { opacity: .7, transform: "translate(" + d * .6 + "px,-20px) scale(1)", offset: .25 }, { opacity: 0, transform: "translate(" + d + "px," + -(30 + Math.random() * 50) + "px) scale(1.5)" }], { duration: 900 + Math.random() * 700, easing: "ease-out", fill: "both" }).onfinish = (function (x) { return function () { x.remove(); }; })(e);
+        }
+      }
+      if (!s.phase) { dreh = Math.sin(s.t * 11) * 7; s.hut = Math.max(-34, s.hut - 46 * dt); }    /* im Fallen hebt der Zylinder ab */
+      else {
+        sy = 1 - .3 * Math.exp(-s.t * 7) * Math.cos(s.t * 22);
+        if (s.hut < 0) { s.hut = Math.min(0, s.hut + (s.t < .35 ? 40 : 250) * dt); if (s.hut === 0) s.setzt = s.t; }   /* … und segelt hinterher */
+        if (s.setzt && s.phase === 1 && s.t > Math.max(1.45, s.setzt + .25)) { s.phase = 2; s.t = 0; sturz.classList.add("gut"); s.rede = sagen(s.text[1], 2600); }
+      }
+      var hx = s.phase === 1 && s.hut < 0 ? Math.sin(s.t * 5.5) * Math.min(16, -s.hut * .3) : 0, gruss = 0;
+      if (s.phase === 2) {
+        gruss = Math.sin(Math.PI * cl((s.t - 1.5) / .9)); if (s.t > 2.7) oy += Math.pow((s.t - 2.7) * 26, 2);      /* Zylinder lüften und wieder verschwinden */
+        if (oy > vh + 60) return fertig();
+      }
+      hutE.setAttribute("transform", "translate(" + hx.toFixed(1) + " " + (kopfTiefer + s.hut - 11 * gruss).toFixed(1) + ") rotate(" + (hx * 1.3 + 16 * gruss).toFixed(1) + " 58 24)");
+      sturz.style.transform = "translate(" + s.x.toFixed(1) + "px," + oy.toFixed(1) + "px)"; mann.style.transform = "rotate(" + dreh.toFixed(1) + "deg) scaleY(" + sy.toFixed(3) + ")";
+      if (s.rede) { s.rede.style.left = Math.max(4, 58 * g - 48) + "px"; s.rede.style.top = (kopfTiefer - (s.phase === 2 ? 14 : -8)) * g + "px"; }
+      requestAnimationFrame(fallen);
+    }
+    function fertig() {                                                                           /* eine neue Kehrleine kommt von oben */
+      L.sturz = null; sturz.className = "sturz"; [].slice.call(sturz.querySelectorAll("span")).forEach(function (e) { e.remove(); });
+      seil.style.height = ""; L.y = null; L.a = L.v = 0; L.zeit = 0; swing();
+    }
+    griff.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse" && !L.sturz) { L.v += 16; swing(); } });
+    griff.addEventListener("pointerdown", function (e) { if (L.drin || L.sturz) return; e.preventDefault(); L.zieh = { y: e.clientY, x: e.clientX }; try { griff.setPointerCapture(e.pointerId); } catch (x) {} swing(); });
+    griff.addEventListener("pointermove", function (e) {
+      if (!L.zieh) return;
+      var dy = Math.max(0, e.clientY - L.zieh.y); L.d = 95 * (1 - Math.exp(-dy / 95)); L.a = Math.max(-7, Math.min(7, (L.zieh.x - e.clientX) * .12)); swing();
+      if (L.d > 44) reissen();                                                                    /* gut 60 Pixel gezogen: das Seil gibt nach */
+    });
+    ["pointerup", "pointercancel"].forEach(function (n) { griff.addEventListener(n, function () { if (L.zieh) { L.zieh = null; L.d = 0; swing(); } }); });
     function swing() { if (!L.an) { L.an = true; requestAnimationFrame(lower); } }
 
     function ask() { swing(); if (!tick) { tick = true; requestAnimationFrame(draw); } }
