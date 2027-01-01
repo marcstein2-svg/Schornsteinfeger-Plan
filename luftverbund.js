@@ -3812,7 +3812,7 @@ const f = ein ? 0.7 : 0.8;
           D.p = D.p || {};
 
           D.p.kn = k.nr;
-          D.p.en = k.name || "";
+          D.p.en = (S.owner && S.owner(k) || k).name || "";
           D.p.et = k.phone || "";
           D.p.ga = adr;
           D.p.ea = k.ownerAddr || adr;

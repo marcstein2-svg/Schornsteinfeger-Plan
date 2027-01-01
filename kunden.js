@@ -421,7 +421,7 @@
 
     if (!p) return null;
 
-    return {
+    return Object.assign({
       id: String(k.id || uid()),
       nr: fmtNr(p),
       name: String(k.name || ""),
@@ -437,7 +437,6 @@
       mailReg: (k.mailReg === true || k.mailReg === "true") && !(k.waReg === true || k.waReg === "true"),
       postReg: k.postReg === "karte" || k.postReg === "brief" ? k.postReg : "",
       group: String(k.group || "").trim().slice(0, 60),
-      ownerAddr: String(k.ownerAddr || ""),
       notes: String(k.notes || ""),
       hint: String(k.hint || ""),
       bossNote: String(k.bossNote || ""),
@@ -452,6 +451,46 @@
       last: cleanLast(k.last),
       created: k.created || new Date().toISOString(),
       updated: k.updated || new Date().toISOString()
+    }, ownerFields(k));
+  }
+
+  /* ---------- Eigentümer, der nicht im Haus wohnt ---------- */
+  /* Früher ein einziges Textfeld: „Max Müller, Hauptstr. 12, 50667 Köln“ -> Name, Straße, Hausnummer, PLZ, Ort */
+  function parseOwner(raw) {
+    var s = String(raw || "").replace(/[ \t]+/g, " ").trim(), o = { name: "", street: "", house: "", zip: "", city: "" }, m, st = "";
+    if (!s) return o;
+    var p = s.split(/\s*[,;\n]\s*/).filter(Boolean), z = -1;
+    p.forEach(function (t, i) { if (z < 0 && /^(D-?\s?)?\d{5}(\s|$)/i.test(t)) z = i; });
+    if (z >= 0) {
+      m = p[z].match(/^(?:D-?\s?)?(\d{5})\s*(.*)$/i); o.zip = m[1]; o.city = m[2] || p[z + 1] || "";
+      if (z > 0) { st = p[z - 1]; o.name = p.slice(0, z - 1).join(", "); }
+    } else if ((m = s.match(/^(.*\d+\s?[a-z]?)\s+(\d{5})\s+(.+)$/i))) {
+      o.zip = m[2]; o.city = m[3]; p = m[1].split(/\s*,\s*/); st = p.pop(); o.name = p.join(", ");
+    } else st = s;
+    m = st.match(/^(.*?[^\s\d])\s+(\d+\s?[a-z]?(?:\s?[-\/]\s?\d+\s?[a-z]?)?)$/i);
+    o.street = m ? m[1] : st; o.house = m ? m[2] : "";
+    return o;
+  }
+  function ownerFields(k) {
+    var g = function (v, n) { return String(v || "").replace(/\s+/g, " ").trim().slice(0, n || 80); };
+    var o = { name: g(k.ownerName), street: g(k.ownerStreet), house: g(k.ownerHouse, 20), zip: g(k.ownerZip, 10), city: g(k.ownerCity) };
+    if (!o.name && !o.street && !o.house && !o.zip && !o.city) o = parseOwner(k.ownerAddr);
+    return {
+      ownerName: o.name, ownerAnrede: ANREDE_KEYS.indexOf(k.ownerAnrede) > 0 ? k.ownerAnrede : "",
+      ownerStreet: o.street, ownerHouse: o.house, ownerZip: o.zip, ownerCity: o.city,
+      ownerAddr: [[o.street, o.house].filter(Boolean).join(" "), [o.zip, o.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")
+    };
+  }
+  /* Wohnt der Eigentümer woanders? null = nein. same: oben steht schon sein eigener Name */
+  function ownerOf(k) {
+    if (!k) return null;
+    var o = ownerFields(k);
+    if (!o.ownerName && !o.ownerAddr) return null;
+    var n = function (s) { var p = splitName(s); return (p.first + " " + p.last).trim().toLowerCase(); };
+    var same = !o.ownerName || n(o.ownerName) === n(k.name);
+    return {
+      name: same ? k.name || o.ownerName : o.ownerName, anrede: same ? k.anrede || o.ownerAnrede : o.ownerAnrede, nachname: same ? k.nachname : "", same: same,
+      street: [o.ownerStreet, o.ownerHouse].filter(Boolean).join(" "), town: [o.ownerZip, o.ownerCity].filter(Boolean).join(" "), city: o.ownerCity
     };
   }
 
@@ -866,6 +905,10 @@
     ".kv-wr>span:first-child{min-width:130px}" +
     ".kv-cw [hidden],.kv-wr[hidden]{display:none!important}" +
     ".kv-cyc select,.kv-cyc input{min-width:0;box-sizing:border-box;padding:8px;border:1px solid #d5dbe0;border-radius:10px;font:inherit;font-size:15px;background:#fff}" +
+    ".kv-own-t{display:block;margin-bottom:8px}.kv-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kv-seg.drei{grid-template-columns:repeat(3,1fr)}" +
+    ".kv-seg button{border:1.5px solid #d5dadf;background:#fff;border-radius:12px;padding:10px 12px;min-height:46px;text-align:left;font:inherit;color:inherit;cursor:pointer}.kv-seg.drei button{text-align:center;padding:10px 4px}.kv-seg button.on{border-color:#c79a42;background:#fbf0d6;box-shadow:inset 0 0 0 1px #c79a42}.kv-seg b{display:block;font-size:.92rem}.kv-seg span{display:block;font-size:.76rem;line-height:1.35;color:#5f6870;margin-top:2px}" +
+    ".kv-own-grid{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px 12px;margin-top:14px}.kv-own-grid .w{grid-column:1/-1}.kv-own-po{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px}.kv-own-grid input,.kv-own-grid select{width:100%}" +
+    ".kv-env{margin-top:12px;max-width:360px;background:#fff;border:1px solid #ddd3bb;border-radius:10px;padding:11px 15px;box-shadow:0 3px 10px rgba(60,45,20,.1);line-height:1.45}.kv-env small{display:block;color:#5f6870;font-weight:700;font-size:.74rem;margin-bottom:3px}" +
     ".kv-hintbox{padding:10px 12px;border:1px solid #ecd9a8;border-radius:12px;background:#fffaf0}" +
     ".kv-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:16px}" +
     ".kv-pickbtn{display:inline-flex;align-items:center;gap:8px}" +
@@ -1113,6 +1156,7 @@
         (k.waReg ? " 💬" : "") +
         (k.mailReg ? " 📧" : "") +
         (k.group ? " 🏘" : "") +
+        (ownerOf(k) ? " 📬" : "") +
         aptTag(k) +
         "</strong>" +
         (cityLine(k) ? '<span class="kv-sub">' + E(cityLine(k)) + "</span>" : "") +
@@ -1133,6 +1177,7 @@
         (k.waReg ? " 💬" : "") +
         (k.mailReg ? " 📧" : "") +
         (k.group ? " 🏘" : "") +
+        (ownerOf(k) ? " 📬" : "") +
         aptTag(k) +
         '<span class="kv-sub">' +
         E(cityLine(k) || NO_CITY) +
@@ -1515,7 +1560,7 @@
           insertOptions +
           '</select><p class="kv-hint">Z. B. nach 2.000 wird 2.001 vergeben.</p></div>'
         : "<div></div>") +
-      '<div class="field wide"><label for="kvName">Name (Eigentümer)</label>' +
+      '<div class="field wide"><label for="kvName" id="kvNameL">Name (Eigentümer)</label>' +
       '<input id="kvName" type="text" placeholder="Vor- und Nachname" autocomplete="off"></div>' +
       '<div class="field"><label for="kvAnrede">Anrede</label><select id="kvAnrede">' +
       ANREDEN.map(function (a) { return '<option value="' + a[0] + '">' + E(a[1]) + "</option>"; }).join("") +
@@ -1526,22 +1571,32 @@
       '<div class="field"><label for="kvHouse">Hausnummer</label><input id="kvHouse" type="text" autocomplete="off"></div>' +
       '<div class="field"><label for="kvZip">PLZ</label><input id="kvZip" type="text" inputmode="numeric" autocomplete="off"></div>' +
       '<div class="field"><label for="kvCity">Ort</label><input id="kvCity" type="text" autocomplete="off"></div>' +
+      '<div class="field wide kv-hintbox" id="kvOwnSec"><strong class="kv-own-t">Wo wohnt der Eigentümer?</strong>' +
+      '<div class="kv-seg" role="group" aria-label="Wo wohnt der Eigentümer?"><button type="button" data-own="0"><b>🏠 Im Haus</b><span>Post geht an die Adresse oben</span></button><button type="button" data-own="1"><b>📬 Woanders</b><span>Post geht an eine andere Adresse</span></button></div>' +
+      '<div id="kvOwnBox" hidden><div class="kv-own-grid">' +
+      '<div class="w"><label for="kvOwnName">Name des Eigentümers</label><input id="kvOwnName" type="text" autocomplete="off"></div>' +
+      '<div class="w" id="kvOwnAnrW"><label for="kvOwnAnr">Anrede</label><select id="kvOwnAnr">' +
+      ANREDEN.map(function (a) { return '<option value="' + a[0] + '">' + E(a[1]) + "</option>"; }).join("") + "</select></div>" +
+      '<div><label for="kvOwnStreet">Straße</label><input id="kvOwnStreet" type="text" autocomplete="off"></div>' +
+      '<div><label for="kvOwnHouse">Nr.</label><input id="kvOwnHouse" type="text" autocomplete="off"></div>' +
+      '<div class="w kv-own-po"><div><label for="kvOwnZip">PLZ</label><input id="kvOwnZip" type="text" inputmode="numeric" autocomplete="off"></div>' +
+      '<div><label for="kvOwnCity">Ort</label><input id="kvOwnCity" type="text" autocomplete="off"></div></div></div>' +
+      '<label style="margin-top:12px">So meldest du ihn an</label><div class="kv-seg drei" role="group" aria-label="So meldest du ihn an"><button type="button" data-ownvia="brief"><b>✉️ Brief</b></button><button type="button" data-ownvia="karte"><b>📮 Postkarte</b></button><button type="button" data-ownvia=""><b>🖨 Zettel</b></button></div>' +
+      '<p class="kv-hint" id="kvOwnVia"></p>' +
+      '<div class="kv-env"><small>So steht es auf dem Umschlag</small><div id="kvOwnPrev"></div></div><p class="kv-hint" id="kvOwnInfo"></p></div></div>' +
       '<div class="field wide"><label for="kvPhone">Telefon</label><input id="kvPhone" type="text" inputmode="tel" autocomplete="off"></div>' +
       '<div class="field wide"><label for="kvEmail">E-Mail</label><input id="kvEmail" type="email" inputmode="email" autocomplete="off" placeholder="name@beispiel.de"></div>' +
       '<div class="field wide kv-hintbox"><label class="kv-wa"><input type="checkbox" id="kvWa"><span>💬 Anmeldung immer per WhatsApp (statt Zettel)</span></label>' +
       '<label class="kv-wa" style="margin-top:8px"><input type="checkbox" id="kvMail"><span>📧 Anmeldung immer per E-Mail (statt Zettel)</span></label>' +
       '<p class="kv-hint">Termine dieses Kunden kommen nicht in den Druckpool, sondern in den WhatsApp- bzw. Mail-Pool. Dafür oben die Handynummer bzw. die E-Mail-Adresse eintragen.</p>' +
       '<label for="kvPost" style="margin-top:12px">✉️ Auf Papier anmelden mit</label><select id="kvPost"><option value="">Zettel zum Einwerfen</option><option value="karte">📮 Postkarte</option><option value="brief">✉️ Brief</option></select>' +
-      '<p class="kv-hint">Karten und Briefe gehen an die Adresse des Kunden oder, falls unten eingetragen, an die abweichende Anschrift des Eigentümers.</p></div>' +
+      '<p class="kv-hint">Karten und Briefe gehen an die Adresse des Kunden. Wohnt der Eigentümer woanders, stell das oben unter „Wo wohnt der Eigentümer?“ ein.</p></div>' +
       '<div class="field wide kv-hintbox"><label for="kvGroup">🏘 Gruppe – mehrere Häuser desselben Kunden</label>' +
       '<input id="kvGroup" type="text" list="kvGroupList" maxlength="60" autocomplete="off" placeholder="z. B. Müller Hof (bei allen Häusern gleich eintragen)">' +
       '<datalist id="kvGroupList"></datalist>' +
       '<p class="kv-hint">Häuser mit gleichem Gruppennamen werden am selben Tag direkt hintereinander eingeplant und zusammen angemeldet (ein Zettel / eine Nachricht).</p>' +
       '<button type="button" class="btn btn-gold kv-grppick" data-x="grppick">👥 Kunden für die Gruppe auswählen</button>' +
       '<div id="kvGroupInfo" class="kv-grpinfo"></div></div>' +
-      '<div class="field wide"><label for="kvOwner">Abweichende Anschrift des Eigentümers (optional)</label>' +
-      '<input id="kvOwner" type="text" placeholder="Straße, PLZ Ort" autocomplete="off">' +
-      '<p class="kv-hint">Leer lassen, wenn der Eigentümer im Haus wohnt.</p></div>' +
       '<div class="field wide kv-hintbox"><label for="kvHint">💡 Hinweise für unterwegs <span class="kv-hint" style="font-weight:600">(nur für dich – erscheinen im Kalender und in der Tagesübersicht, nie auf dem Zettel)</span></label>' +
       '<div class="kv-chips" id="kvHintChips">' +
       '<button type="button" class="btn btn-light" data-chip="🔑 Schlüssel: ">🔑 Schlüssel</button>' +
@@ -1729,8 +1784,43 @@
       if (e.target.id === "kvGroup" || e.target.id === "kvName") groupInfo();
     });
     groupInfo();
-    f("kvOwner").value = k ? k.ownerAddr : "";
     f("kvPost").value = (k && k.postReg) || "";
+    /* Eigentümer wohnt woanders: eigene Felder mit Vorschau der Anschrift */
+    var own = k ? ownerFields(k) : ownerFields({}), ownOn = !!(own.ownerName || own.ownerAddr), ownAuto = false;
+    [["kvOwnName", "ownerName"], ["kvOwnAnr", "ownerAnrede"], ["kvOwnStreet", "ownerStreet"], ["kvOwnHouse", "ownerHouse"], ["kvOwnZip", "ownerZip"], ["kvOwnCity", "ownerCity"]].forEach(function (x) { f(x[0]).value = own[x[1]]; });
+    function ownRec() {
+      if (!ownOn) return ownerFields({});
+      return ownerFields({ ownerName: f("kvOwnName").value, ownerAnrede: f("kvOwnAnr").value, ownerStreet: f("kvOwnStreet").value, ownerHouse: f("kvOwnHouse").value, ownerZip: f("kvOwnZip").value, ownerCity: f("kvOwnCity").value });
+    }
+    function ownPaint() {
+      var via = f("kvPost").value, nm = f("kvName").value.trim(), on = f("kvOwnName").value.trim();
+      ov.querySelectorAll("[data-own]").forEach(function (b) { var s = (b.getAttribute("data-own") === "1") === ownOn; b.classList.toggle("on", s); b.setAttribute("aria-pressed", s); });
+      ov.querySelectorAll("[data-ownvia]").forEach(function (b) { var s = b.getAttribute("data-ownvia") === via; b.classList.toggle("on", s); b.setAttribute("aria-pressed", s); });
+      f("kvOwnBox").hidden = !ownOn;
+      f("kvNameL").textContent = ownOn ? "Name am Haus (Bewohner oder Eigentümer)" : "Name (Eigentümer)";
+      f("kvOwnName").placeholder = nm ? "leer lassen, wenn es " + nm + " ist" : "Vor- und Nachname";
+      f("kvOwnAnrW").hidden = !on;
+      if (!ownOn) return;
+      var rec = Object.assign({ name: nm, anrede: f("kvAnrede").value, nachname: f("kvNach").value, street: f("kvStreet").value, house: f("kvHouse").value, zip: f("kvZip").value, city: f("kvCity").value }, ownRec());
+      var to = window.SPPost ? window.SPPost.recipient(rec, rec) : { lines: [], ok: true }, o = ownerOf(rec);
+      f("kvOwnPrev").innerHTML = to.lines.map(E).join("<br>") || "…";
+      f("kvOwnVia").textContent = via ? "" : "Der Zettel wird am Haus eingeworfen. Der Eigentümer bekommt ihn also nicht direkt.";
+      f("kvOwnInfo").innerHTML = (to.ok ? "" : '<strong style="color:#b3261e">Es fehlt noch etwas: Straße, PLZ und Ort eintragen.</strong><br>') +
+        "Im Brief steht als Termin-Adresse: <strong>" + E([streetLine(rec), cityLine(rec)].filter(Boolean).join(", ") || "Adresse oben") + "</strong>" + (o && !o.same && nm ? " (Bewohner: " + E(nm) + ")" : "");
+    }
+    ov.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-own],[data-ownvia]");
+      if (!b) return;
+      if (b.hasAttribute("data-ownvia")) { f("kvPost").value = b.getAttribute("data-ownvia"); ownAuto = false; ownPaint(); return; }
+      ownOn = b.getAttribute("data-own") === "1";
+      /* ein Zettel am Haus erreicht ihn nicht: Brief vorschlagen */
+      if (ownOn && !f("kvPost").value && !f("kvWa").checked && !f("kvMail").checked) { f("kvPost").value = "brief"; ownAuto = true; }
+      else if (!ownOn && ownAuto) { f("kvPost").value = ""; ownAuto = false; }
+      ownPaint();
+      if (ownOn && !f("kvOwnStreet").value) f("kvOwnName").focus();
+    });
+    ["input", "change"].forEach(function (t) { ov.addEventListener(t, function (e) { if (/^kv(Own\w+|Name|Anrede|Nach|Street|House|Zip|City|Post)$/.test(e.target.id || "")) { if (e.target.id === "kvPost") ownAuto = false; ownPaint(); } }); });
+    ownPaint();
     f("kvNotes").value = k ? k.notes : "";
     f("kvPay").checked = !!(k && k.payDirect);
     f("kvPayAmt").value = k && k.payAmount ? String(k.payAmount.toFixed(2)).replace(".", ",") : "";
@@ -2009,7 +2099,7 @@
           mailReg: f("kvMail").checked && !f("kvWa").checked,
           postReg: f("kvPost").value,
           group: f("kvGroup").value.trim(),
-          ownerAddr: f("kvOwner").value.trim(),
+          ownerAddr: "",
           notes: f("kvNotes").value.trim(),
           hint: f("kvHint").value.trim(),
           bossNote: f("kvBoss").value.trim(),
@@ -2034,6 +2124,7 @@
           created: k ? k.created : new Date().toISOString(),
           updated: new Date().toISOString()
         };
+        Object.assign(rec, ownRec());
 
         if (isNew) {
           var same = kunden.filter(function (x) {
@@ -2855,6 +2946,7 @@
     salutation: salutation,
     lastName: lastNameOf,
     splitName: splitName,
+    owner: ownerOf,
     cycleWorks: CYC_WORKS,
     undoCycle: undoCycle,
     /* Kunden-Bearbeitung von außen öffnen (z. B. aus einem Termin); onSaved(rec) nach dem Speichern */

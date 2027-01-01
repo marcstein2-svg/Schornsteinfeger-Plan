@@ -1,6 +1,6 @@
 {
   "name": "schornstein-planer-mobile",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "private": true,
   "description": "Schornstein Planer als App für iPhone/iPad und Android (Capacitor)",
   "author": "Marc-André Stein-Bakowski",

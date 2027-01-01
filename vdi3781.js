@@ -1254,7 +1254,7 @@
         const adr = S.addressLine(k);
         const p = D().p;
         p.kn = k.nr;
-        p.en = k.name || "";
+        p.en = (S.owner && S.owner(k) || k).name || "";
         p.ga = adr;
         p.ea = k.ownerAddr || adr;
         if (!p.n) p.n = [S.streetLine(k), k.name].filter(Boolean).join(" – ");

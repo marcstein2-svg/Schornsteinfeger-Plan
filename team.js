@@ -314,7 +314,7 @@
         var s0 = mins(a.time), e0 = s0 + (Number(a.duration) || 15), cl = apts.filter(function (x) { return x.date === a.date && !x.done && !x.missed && s0 < mins(x.time) + (Number(x.duration) || 15) && e0 > mins(x.time); })[0];
         if (cl) res.eng.push(dt(a) + ": " + (a.customer || "Termin") + " und " + (cl.customer || "Termin"));
         apts.push(a); T.got.push(id); res.bekommen++; pch = true;
-        if (g.pool && !(kl && (kl.waReg || kl.mailReg)) && pool.indexOf(id) < 0) pool.push(id);
+        if (g.pool && !(a.via ? a.via === "wa" || a.via === "mail" : kl && (kl.waReg || kl.mailReg)) && pool.indexOf(id) < 0) pool.push(id);
         return;
       }
       if (rec && rec.got.indexOf(id) >= 0) {

@@ -2068,6 +2068,13 @@
     .sp-pool-row small { display: block; color: #6c757d; font-weight: 600; }
     .sp-pool-why { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #e3f1e8; color: #2e6f45; font-size: .7rem; font-weight: 800; }
     .sp-pool-why.moved { background: #fbe3c2; color: #7a4600; }
+    .sp-send { margin: 0 0 14px; padding: 11px 12px; border: 1px solid #ecd9a8; border-radius: 12px; background: #fffaf0; }
+    .sp-send-t { font-size: .88rem; font-weight: 800; margin-bottom: 8px; }
+    .sp-send-b { display: flex; flex-wrap: wrap; gap: 7px; }
+    .sp-send-b button { flex: 1 1 auto; min-height: 42px; padding: 6px 11px; border: 1.5px solid #d5dadf; border-radius: 11px; background: #fff; font: inherit; font-size: .9rem; font-weight: 700; color: inherit; cursor: pointer; white-space: nowrap; }
+    .sp-send-b button.on { border-color: #c79a42; background: #fbf0d6; box-shadow: inset 0 0 0 1px #c79a42; }
+    .sp-send-i { margin-top: 8px; font-size: .82rem; line-height: 1.4; color: #5f6870; }
+    .sp-send-i b.bad { color: #a02f2f; }
     .sp-pool-end { display: flex; gap: 8px; align-items: center; }
     .sp-pool-via { width: auto; min-width: 0; min-height: 38px; padding: 4px 8px; border-radius: 9px; font-size: .84rem; font-weight: 700; }
     .sp-pool-all { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin: 4px 0 2px; font-size: .84rem; font-weight: 700; color: #6c757d; }
@@ -5071,6 +5078,7 @@
       <button class="sp-custedit" type="button" id="spAptPhotos" title="Fotos am Kunden" aria-label="Fotos am Kunden" hidden>📷</button>
       <div id="spAptWishInfo" hidden style="width:100%;font-size:.84rem;font-weight:700"></div>
     </div>
+    <div class="sp-send" id="spAptSend"><div class="sp-send-t">So wird der Termin angemeldet</div><div class="sp-send-b" role="group" aria-label="So wird der Termin angemeldet"><button type="button" data-send="zettel">🖨 Zettel</button><button type="button" data-send="karte">📮 Postkarte</button><button type="button" data-send="brief">✉️ Brief</button><button type="button" data-send="wa">💬 WhatsApp</button><button type="button" data-send="mail">📧 E-Mail</button></div><div class="sp-send-i" id="spAptSendInfo"></div></div>
     <div class="sp-form-grid">
       <div class="field"><label for="spAptDate">Datum</label><input id="spAptDate" type="date"></div>
       <div class="field"><label for="spAptTime">Uhrzeit</label><input id="spAptTime" type="time" step="60"></div>
@@ -8413,6 +8421,8 @@
     $("spMoveTime").addEventListener("input", updateMoveInfo);
     document.querySelectorAll("[data-mv]").forEach(b => b.addEventListener("click", () => moveQuick(b.dataset.mv)));
     $("spMoveFromApt").addEventListener("click", () => { const id = moduleState.editingId; closeModal(); openMoveModal(id); });
+    $("spAptSend").addEventListener("click", e => { const b = e.target.closest("[data-send]"); if (b) { moduleState.aptVia = b.dataset.send; paintSend(); } });
+    ["spAptStreet", "spAptHouse", "spAptZip", "spAptCity", "spAptCustomer"].forEach(i => $(i).addEventListener("input", () => paintSend()));
     $("spPrintFromApt").addEventListener("click", () => saveAppointment({ print: true }));
     $("spPoolFromApt").addEventListener("click", () => saveAppointment({ pool: true }));
     $("spPoolOpen").addEventListener("click", openPoolModal);
@@ -8721,7 +8731,7 @@
     const payBadge = a.payDirect && !a.done && !compact ? `<span class="sp-badge sp-badge-line sp-badge-pay">💶 zahlt vor Ort${a.payAmount > 0 ? " · " + esc(fmtEUR(a.payAmount)) : ""}</span>` : "";
     const nfBadge = isNoFuel(a) && !compact ? `<span class="sp-badge sp-badge-line sp-badge-nofuel" title="${esc(NOFUEL_TITLE)}">⛽ ohne Brennstoff</span>` : "";
     const signBadge = a.sign && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann">✍️ bestätigt</span>` : "";
-    const badgeLine = signBadge + nfBadge + payBadge + wishBadge + grpBadge + sweepBadge + (pooled && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">🗂 im Druckpool</span>` : "") + (waOpen && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">💬 per WhatsApp anmelden</span>` : "") + (mailOpen && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">📧 per E-Mail anmelden</span>` : "") + (ann === "ok" && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann">📲 angesagt</span>` : ann === "stale" && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann stale">📲 neu ansagen – Termin geändert</span>` : "") + (att > 1 && !compact ? `<span class="sp-badge sp-badge-line">${attemptLabel(att)}</span>` : "") + (stale && !compact ? `<span class="sp-badge sp-badge-line sp-badge-warn">⚠ Zettel neu drucken</span>` : "");
+    const badgeLine = signBadge + nfBadge + payBadge + wishBadge + grpBadge + sweepBadge + (pooled && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">🗂 im Druckpool</span>` : "") + (waOpen && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">💬 per WhatsApp anmelden</span>` : "") + (mailOpen && !compact ? `<span class="sp-badge sp-badge-line sp-badge-time">📧 per E-Mail anmelden</span>` : "") + (!compact && !a.done && !a.missed && !a.slip && !waOpen && !mailOpen && ann !== "ok" && viaOf(a) !== "zettel" ? `<span class="sp-badge sp-badge-line sp-badge-time">${viaOf(a) === "karte" ? "📮 per Postkarte anmelden" : "✉️ per Brief anmelden"}</span>` : "") + (ann === "ok" && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann">📲 angesagt</span>` : ann === "stale" && !compact ? `<span class="sp-badge sp-badge-line sp-badge-ann stale">📲 neu ansagen – Termin geändert</span>` : "") + (att > 1 && !compact ? `<span class="sp-badge sp-badge-line">${attemptLabel(att)}</span>` : "") + (stale && !compact ? `<span class="sp-badge sp-badge-line sp-badge-warn">⚠ Zettel neu drucken</span>` : "");
     const mark = (a.done ? "✔ " : a.missed ? "🚪 " : "") + (grpN > 1 && compact ? "🏘 " : "") + (pooled && compact ? "🗂 " : "") + (waOpen && compact ? "💬 " : "") + (mailOpen && compact ? "📧 " : "") + (hl && compact ? "💡 " : "") + (isNoFuel(a) && compact ? "⛽ " : "") + (stale && compact ? "⚠ " : "") + ((tbm || tam) && compact ? "🚗 " : "") + (wt && compact ? (wbad ? "⚠⏰ " : "⏰ ") : "");
     const btn = `<button type="button" class="sp-appt${compact ? " compact" : ""}${a.id === moduleState.selectedId ? " selected" : ""}${a.done ? " done" : ""}${a.missed ? " missed" : ""}" data-sp-open="${esc(a.id)}" data-date="${esc(a.date)}" data-time="${esc(a.time)}" title="${esc(title)}"><span class="sp-appt-time">${mark}${esc(a.time)}${badgeTime}${compact ? codeHtml : ""}</span>${compact ? "" : codeHtml}<span class="sp-appt-main"><strong>${esc(a.customer || "Ohne Kundennamen")}</strong>${badgeLine}${compact || !addr ? "" : `<small>${esc(addr)}</small>`}${hl && !compact ? `<span class="sp-hintline">💡 ${esc(hl)}</span>` : ""}${compact || !(tbm || tam) ? "" : `<small>🚗 ${tbm} Min. vorher · ${tam} Min. nachher</small>`}</span></button>`;
     if (compact) return btn;
@@ -8783,6 +8793,7 @@
     $("spPrintFromApt").textContent = who ? "🖨 Speichern & hier drucken" : "🖨 Speichern & drucken";
     $("spPoolFromApt").textContent = who ? `🗂 In den Druckpool von ${who.name}` : "🗂 Speichern & in Druckpool";
     $("spSaveAppointment").textContent = who ? `💾 Für ${who.name} speichern` : "💾 Nur speichern";
+    paintSend();
     if (box.hidden) return;
     let h = `<div class="tm-for-b" role="group" aria-label="Für wen?"><span>Für wen?</span><button type="button" data-for="" class="${who ? "" : "on"}">Mich</button>${ms.map(m => `<button type="button" data-for="${esc(m.id)}" class="${who === m ? "on" : ""}"><i style="background:${m.color}"></i>${esc(m.name)}</button>`).join("")}</div>`;
     if (who) {
@@ -9009,6 +9020,7 @@
     $("spAptNoFuel").checked = !!a?.noFuel;
     syncWorkOther();
     moduleState.aptCustomer = a?.kid ? { id: a.kid, nr: a.knr || "" } : null;
+    moduleState.aptVia = null;
     showAptCustomerInfo();
     updateAptWishInfo();
     $("spDeleteAppointment").hidden = !a;
@@ -9115,7 +9127,9 @@
     const el = $("spAptCustomerInfo"); if (!el) return;
     const c = moduleState.aptCustomer;
     const kr = c && window.SPKunden ? window.SPKunden.get(c.id) : null;
-    el.textContent = (c && c.nr ? `Kd-Nr ${c.nr}` : "") + (kr && kr.waReg ? " · 💬 Anmeldung per WhatsApp (kein Zettel)" : kr && kr.mailReg ? " · 📧 Anmeldung per E-Mail (kein Zettel)" : kr && kr.postReg ? " · " + VIA[kr.postReg] : "");
+    el.textContent = (c && c.nr ? `Kd-Nr ${c.nr}` : "") + "";
+    paintSend();
+    const ow = kr && window.SPKunden.owner ? window.SPKunden.owner(kr) : null; if (ow) el.textContent += " · 📬 Eigentümer wohnt woanders" + (ow.city ? " (" + ow.city + ")" : "");
     const eb = $("spAptEditCustomer"); if (eb) eb.hidden = !kr;
     const cr = $("spAptCall");
     if (cr) {
@@ -9178,6 +9192,7 @@
       if (k.travelBefore && !$("spAptTravelB").value) $("spAptTravelB").value = k.travelBefore;
       if (k.travelAfter && !$("spAptTravelA").value) $("spAptTravelA").value = k.travelAfter;
       if (k.bossNote || k.travelBefore || k.travelAfter) $("spAptMoreFields").open = true;
+      if (!moduleState.aptCustomer || moduleState.aptCustomer.id !== k.id) moduleState.aptVia = null;
       moduleState.aptCustomer = { id: k.id, nr: k.nr };
       showAptCustomerInfo();
     });
@@ -10224,9 +10239,36 @@
   const VIA = { zettel: "🖨 Zettel", karte: "📮 Postkarte", brief: "✉️ Brief" };
   const viaDefault = a => { const k = slipUnit(a).map(x => x.kid && window.SPKunden ? window.SPKunden.get(x.kid) : null).find(x => x && x.postReg); return k ? k.postReg : "zettel"; };
   const viaOf = a => { const m = slipUnit(a).find(x => VIA[x.via]); return m ? m.via : viaDefault(a); };
+  /* Alle Wege; am Termin gewählt geht vor, sonst gilt die Einstellung beim Kunden */
+  const SEND = { ...VIA, wa: "💬 WhatsApp", mail: "📧 E-Mail" };
+  const sendSet = a => { if (!a) return ""; const m = (grpOf(a) ? slipUnit(a) : [a]).find(x => SEND[x.via]); return m ? m.via : ""; };
+  const sendDefault = a => waByCust(a) ? "wa" : mailByCust(a) ? "mail" : viaDefault(a);
+  /* Auswahl im geöffneten Termin */
+  function aptSendDefault() {
+    const a = moduleState.editingId ? appointments().find(x => x.id === moduleState.editingId) : null, c = moduleState.aptCustomer, k = c && window.SPKunden ? window.SPKunden.get(c.id) : null;
+    if (a && c && a.kid === c.id) return sendDefault(a);
+    return k ? (k.waReg ? "wa" : k.mailReg ? "mail" : k.postReg || "zettel") : "zettel";
+  }
+  function paintSend() {
+    const box = $("spAptSend"); if (!box) return;
+    const a = moduleState.editingId ? appointments().find(x => x.id === moduleState.editingId) : null, c = moduleState.aptCustomer, k = c && window.SPKunden ? window.SPKunden.get(c.id) : null;
+    const def = aptSendDefault(), v = moduleState.aptVia || (a && sendSet(a)) || def, mate = !!moduleState.aptFor && !moduleState.editingId;
+    box.querySelectorAll("[data-send]").forEach(b => { const on = b.dataset.send === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    const f = { customer: $("spAptCustomer").value.trim(), street: $("spAptStreet").value.trim(), house: $("spAptHouse").value.trim(), zip: $("spAptZip").value.trim(), city: $("spAptCity").value.trim() };
+    const bad = t => `<b class="bad">${t}</b>`; let i = "";
+    if (v === "karte" || v === "brief") { const to = window.SPPost.recipient(k, f); i = to.ok ? "Geht an: <b>" + to.lines.map(esc).join(", ") + "</b>" : bad("Für die Post fehlen noch Name, Straße, PLZ oder Ort."); }
+    else if (v === "wa") { const u = a && a.kid === (c && c.id) ? unitCustomer(a) : k, p = u ? phoneList(u.phone)[0] : null; i = p ? "Geht an: <b>" + esc(p.raw) + "</b>" : bad("Beim Kunden steht noch keine Handynummer."); }
+    else if (v === "mail") { const u = a && a.kid === (c && c.id) ? mailCustomer(a) : k, m = custMail(u); i = m ? "Geht an: <b>" + esc(m) + "</b>" : bad("Beim Kunden steht noch keine E-Mail-Adresse."); }
+    else i = "Zettel zum Einwerfen am Haus." + (k && window.SPKunden.owner && window.SPKunden.owner(k) ? " " + bad("Der Eigentümer wohnt woanders und bekommt ihn nicht direkt.") : "");
+    if (k && v !== def) i += `<br>Gilt nur für diesen Termin. Beim Kunden ist ${SEND[def]} eingestellt.`;
+    $("spAptSendInfo").innerHTML = i;
+    const remote = v === "wa" || v === "mail";
+    $("spPoolFromApt").hidden = remote; $("spPrintFromApt").hidden = remote && mate;
+    if (!mate) $("spPrintFromApt").textContent = v === "wa" ? "💬 Speichern & senden" : v === "mail" ? "📧 Speichern & senden" : v === "karte" ? "📮 Speichern & drucken" : v === "brief" ? "✉️ Speichern & drucken" : "🖨 Speichern & drucken";
+  }
   function setVia(ids, v) {
     const byId = new Map(appointments().map(a => [a.id, a])), set = new Map();
-    ids.forEach(id => { const a = byId.get(id); if (a) slipUnit(a).forEach(x => set.set(x.id, v === viaDefault(a) ? undefined : v)); });
+    ids.forEach(id => { const a = byId.get(id); if (a) slipUnit(a).forEach(x => set.set(x.id, v === sendDefault(a) ? undefined : v)); });
     persist({ appointments: appointments().map(a => set.has(a.id) ? { ...a, via: set.get(a.id) } : a) });
   }
   /* Karte bzw. Brief: gleiche Angaben wie auf dem Zettel, dazu die Anschrift des Empfängers */
@@ -10234,8 +10276,14 @@
     const u = slipUnit(a), ks = u.map(x => x.kid && window.SPKunden ? window.SPKunden.get(x.kid) : null).filter(Boolean);
     const k = ks.find(x => x.postReg) || (a.kid && ks.find(x => x.id === a.kid)) || ks[0] || null, d = proposalData(a, s), nf = u.filter(isNoFuel);
     const ort = x => [x.zip, x.city].filter(Boolean).join(" "), str = x => [x.street, x.house].filter(Boolean).join(" "), eine = u.every(x => ort(x) === ort(a));
+    /* Eigentümer wohnt woanders: sein Name gehört nicht zur Terminadresse, der Bewohner wird als solcher genannt */
+    const own = k && window.SPKunden.owner ? window.SPKunden.owner(k) : null, bewohner = own && !own.same && !d.multi ? d.customer : "";
+    if (own) {
+      if (d.multi) d.addrLines = d.addrLines.map((l, i) => u[i] && u[i].customer && (own.same || u[i].customer === own.name) && l.startsWith(u[i].customer + ", ") ? l.slice(u[i].customer.length + 2) : l);
+      else d.customer = "";
+    }
     d.attemptText = attemptLabel(d.attempt); d.noFuelTitle = NOFUEL_TITLE; d.payText = d.pay ? payText(d.pay) : "";
-    return { a, d, to: window.SPPost.recipient(k, a), name: (k && k.name) || a.customer || "", hello: anredeFor(k, a, "mail"), today: iso(new Date()).split("-").reverse().join("."), knr: k ? k.nr : "",
+    return { a, d, to: window.SPPost.recipient(k, a), kid: k ? k.id : "", own, bewohner, name: (own && own.name) || (k && k.name) || a.customer || "", hello: own ? window.SPKunden.salutation(own, "mail") : anredeFor(k, a, "mail"), today: iso(new Date()).split("-").reverse().join("."), knr: k ? k.nr : "",
       places: eine ? [...new Set(u.map(str))].filter(Boolean).concat(ort(a) || []) : [...new Set(u.map(addrLine))],
       noFuel: nf.length ? (nf.length < u.length ? nf.map(str).join(", ") + ": " : "") + "Ohne Brennstoff prüfe ich nur die Abgaswege. Bitte melden Sie sich, sobald wieder Brennstoff da ist." : "",
       privat: !!(d.notes || d.pay) };
@@ -10270,6 +10318,7 @@
   function openPost(art, jobs, quiet) {
     window.SPPost.open(art, jobs, {
       other: v => openPost(v, jobs.map(j => ({ ...j })), quiet),
+      edit: quiet ? null : j => window.SPKunden.edit(j.kid, () => openPost(art, jobs.map(x => appointments().find(y => y.id === x.a.id)).filter(Boolean).map(x => postJob(x, settings())), quiet)),
       printed: done => {
         if (quiet) return;
         const list = done.map(j => appointments().find(x => x.id === j.a.id)).filter(Boolean);
@@ -10502,10 +10551,12 @@
   /* Kunden, die immer per WhatsApp angemeldet werden: kein Zettel, sondern WhatsApp-Pool */
   const isWaOne = a => { const k = a && a.kid && window.SPKunden ? window.SPKunden.get(a.kid) : null; return !!(k && k.waReg); };
   /* bei zusammengehörigen Häusern genügt ein WhatsApp-Kunde: die ganze Gruppe wird per WhatsApp angemeldet */
-  const isWa = a => isWaOne(a) || (!!grpOf(a) && slipUnit(a).some(isWaOne));
+  const waByCust = a => isWaOne(a) || (!!grpOf(a) && slipUnit(a).some(isWaOne));
+  const isWa = a => { const v = sendSet(a); return v ? v === "wa" : waByCust(a); };
   /* Kunden, die per E-Mail angemeldet werden: Mail-Pool (WhatsApp hat Vorrang, falls bei einer Gruppe beides vorkommt) */
   const isMailOne = a => { const k = a && a.kid && window.SPKunden ? window.SPKunden.get(a.kid) : null; return !!(k && k.mailReg); };
-  const isMail = a => !!a && !isWa(a) && (isMailOne(a) || (!!grpOf(a) && slipUnit(a).some(isMailOne)));
+  const mailByCust = a => !!a && !waByCust(a) && (isMailOne(a) || (!!grpOf(a) && slipUnit(a).some(isMailOne)));
+  const isMail = a => { const v = sendSet(a); return v ? v === "mail" : mailByCust(a); };
   /* kein Zettel: WhatsApp oder E-Mail */
   const isRemote = a => !!a && (isWa(a) || isMail(a));
   /* Kunde, dessen Handynummer für die Anmeldung gilt: bei Gruppen der WhatsApp-Kunde bzw. der erste mit Nummer */
@@ -12064,17 +12115,24 @@
       if (w.wishFrom && w.wishTo && toMin(w.wishFrom) >= toMin(w.wishTo)) return alert("Bei der Wunschzeit muss „Frühestens ab“ vor „Spätestens fertig bis“ liegen.");
       if (!aptWishOk(w, time, Number($("spAptDuration").value) || 15) && !confirm(`Der Kunde möchte ${aptWishText(w)}, der Termin liegt um ${time} Uhr. Trotzdem speichern?`)) return; }
     const item={ id:moduleState.editingId || uuid(), date,time, customer:$("spAptCustomer").value.trim(), street:$("spAptStreet").value.trim(), house:$("spAptHouse").value.trim(), zip:$("spAptZip").value.trim(), city:$("spAptCity").value.trim(), duration:Number($("spAptDuration").value)||15, notes:$("spAptNotes").value.trim(), payDirect: $("spAptPay").checked ? true : undefined, payAmount: $("spAptPay").checked && parseAmount($("spAptPayAmount").value) > 0 ? parseAmount($("spAptPayAmount").value) : undefined, hint:$("spAptHint").value.trim(), bossNote:$("spAptBossNote").value.trim(), travelBefore:clampTravel($("spAptTravelB").value), travelAfter:clampTravel($("spAptTravelA").value), wishFrom:$("spAptWishFrom").value || "", wishTo:$("spAptWishTo").value || "", works:selectedWorks(), workOther:$("spWorkOtherText").value.trim(), noFuel: ($("spWorkMessung").checked || $("spWorkFeststoff").checked) && $("spAptNoFuel").checked ? true : undefined, kid:moduleState.aptCustomer?.id||"", knr:moduleState.aptCustomer?.nr||"", ...(moduleState.pendingRetry && !moduleState.editingId ? { attempt: moduleState.pendingRetry.attempt, prevId: moduleState.pendingRetry.prevId } : {}), updatedAt:new Date().toISOString() };
+    const via = moduleState.aptVia, before = moduleState.editingId ? appointments().find(x => x.id === item.id) : null, wasRemote = !!before && isRemote(before);
+    if (via && moduleState.aptFor && !moduleState.editingId) item.via = via;
     if (moduleState.aptFor && !moduleState.editingId) return saveForMate(item, !!(opts && opts.pool) || (poolAutoOn() && !doPrint && !(opts && opts.plain)), doPrint);
     const list=appointments(); const idx=list.findIndex(x=>x.id===item.id); if(idx>=0) list[idx]={ ...list[idx], ...item }; else list.push(item);
-    persist({appointments:list}); moduleState.selectedId=item.id; moduleState.date=fromIso(date); closeModal(); render();
+    persist({appointments:list});
+    if (via) { setVia([item.id], via); Object.assign(item, { via: (appointments().find(x => x.id === item.id) || {}).via }); if (isRemote(item)) poolRemove([item.id]); }
+    moduleState.selectedId=item.id; moduleState.date=fromIso(date); closeModal(); render();
     const wasNew = !moduleState.editingIdBeforeSave;
     const afterSibs = sibs => {
     if (sibs.length) render();
-    if (doPrint) printAppointmentNow(item.id);
+    if (doPrint && isWa(item)) openMsgModal(item.id);
+    else if (doPrint && isMail(item)) openMailMsg(item.id);
+    else if (doPrint) printAppointmentNow(item.id);
     else {
       if (isMail(item) && !(opts && opts.pool)) { render(); showNotice(mailPending().some(x => slipUnit(item).some(m => m.id === x.id)) ? `📧 ${item.customer || "Der Kunde"} wird per E-Mail angemeldet${sibs.length ? " (" + (sibs.length + 1) + " Häuser zusammen)" : ""} – der Termin liegt im Mail-Pool (${mailPending().length}), kein Zettel nötig.` : ""); }
       else if (isWa(item) && !(opts && opts.pool)) { render(); showNotice(waPending().some(x => slipUnit(item).some(m => m.id === x.id)) ? `💬 ${item.customer || "Der Kunde"} wird per WhatsApp angemeldet${sibs.length ? " (" + (sibs.length + 1) + " Häuser zusammen)" : ""} – der Termin liegt im WhatsApp-Pool (${waPending().length}), kein Zettel nötig.` : ""); }
       else if ((wasNew && poolAutoOn() && !(opts && opts.plain)) || (opts && opts.pool)) { poolAdd([item.id], true); render(); showNotice(`🗂 ${sibs.length ? (sibs.length + 1) + " Häuser liegen" : "Der Termin liegt"} als ein Zettel im Druckpool (${poolItems().length}).`); }
+      else if (via && wasRemote) showNotice(`${VIA[viaOf(item)]}: So wird der Termin jetzt angemeldet. Er liegt noch nicht im Druckpool.`);
       else warnStale(item.id);
     }
     };
