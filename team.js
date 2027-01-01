@@ -431,7 +431,7 @@
   /* ============================================================
      TERMIN ÜBERGEBEN
      ============================================================ */
-  var KEEP = ["date", "time", "duration", "customer", "street", "house", "zip", "city", "works", "workOther", "notes", "hint", "bossNote", "travelBefore", "travelAfter", "wishFrom", "wishTo", "noFuel", "payDirect", "payAmount", "attempt", "slip", "created"];
+  var KEEP = ["date", "time", "duration", "customer", "street", "house", "zip", "city", "works", "workOther", "notes", "hint", "bossNote", "travelBefore", "travelAfter", "wishFrom", "wishTo", "noFuel", "payDirect", "payAmount", "attempt", "via", "slip", "created"];
   function give(list, to, opt) {
     var m = T && T.members[to]; if (!m || !list.length) return 0;
     var have = {}, now = Date.now(); customers().forEach(function (k) { have[k.id] = 1; });

@@ -20,6 +20,7 @@ const ASSETS = [
   "sicherung.js",
   "qrcode.js",
   "extras.js",
+  "post.js",
   "manifest.webmanifest",
   "apple-touch-icon.png",
   "icons/icon-192.png",
