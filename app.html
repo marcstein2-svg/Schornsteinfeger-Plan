@@ -2081,6 +2081,11 @@
     .sp-pool-row small { display: block; color: #6c757d; font-weight: 600; }
     .sp-pool-why { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #e3f1e8; color: #2e6f45; font-size: .7rem; font-weight: 800; }
     .sp-pool-why.moved { background: #fbe3c2; color: #7a4600; }
+    .sp-pool-end { display: flex; gap: 8px; align-items: center; }
+    .sp-pool-via { width: auto; min-width: 0; min-height: 38px; padding: 4px 8px; border-radius: 9px; font-size: .84rem; font-weight: 700; }
+    .sp-pool-all { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin: 4px 0 2px; font-size: .84rem; font-weight: 700; color: #6c757d; }
+    #spPoolPost:empty { display: none; }
+    @media (max-width: 520px) { .sp-pool-row { grid-template-columns: 1fr; gap: 6px; } .sp-pool-end { justify-content: space-between; } }
     .sp-pool-x { border: 1px solid #d5dadf; background: #fff; border-radius: 9px; padding: 4px 10px; cursor: pointer; font-weight: 800; }
     .sp-wishapt { margin-top: 12px; padding: 12px 14px; border: 1px solid #e3d3a8; border-radius: 12px; background: #fffaf0; }
     .sp-badge-time { background: #fff1c9; color: #7a5200; }
@@ -2932,6 +2937,7 @@
             <div class="sp-block" data-sp-ppanel="slip">
               <p class="sp-muted" style="margin:0 0 8px">Ein Termin als A5-Blatt (halbe A4-Seite im Querformat) oder alle Termine des Zeitraums, 2 pro A4-Seite. Einzelne Termine druckst du am schnellsten direkt im Kalender mit „🖨 Drucken“, mehrere über den Druckpool.</p>
               <div id="spProposalList" class="sp-proposal-list"></div>
+              <div class="field" style="max-width:340px;margin:0 0 10px"><label for="spPrintAs">Anmelden als</label><select id="spPrintAs"><option value="">Wie beim Kunden eingestellt</option><option value="zettel">🖨 Zettel zum Einwerfen</option><option value="karte">📮 Postkarte</option><option value="brief">✉️ Brief</option></select></div>
               <div class="sp-btnrow">
                 <button class="btn btn-primary" type="button" id="spPrintProposal" disabled>🖨 Ausgewählten Termin drucken</button>
                 <button class="btn btn-gold" type="button" id="spPrintRange">🖨 Alle Termine im Zeitraum (2 pro A4)</button>
@@ -4936,9 +4942,10 @@
 <div class="sp-modal-backdrop" id="spPoolModal" hidden>
   <div class="sp-modal" role="dialog" aria-modal="true" aria-labelledby="spPoolTitle">
     <h3 id="spPoolTitle">🗂 Druckpool</h3>
-    <p class="sp-muted" style="margin:0 0 10px">Hier sammeln sich die Anmeldezettel, die noch gedruckt werden müssen (neue und verschobene Termine). Gedruckt wird mit 2 Zetteln pro A4-Seite – so bleibt keine halbe Seite leer.</p>
+    <p class="sp-muted" style="margin:0 0 10px">Hier sammeln sich die Anmeldungen, die noch gedruckt werden müssen (neue und verschobene Termine). Zettel werden mit 2 Stück pro A4-Seite gedruckt. Soll eine Anmeldung mit der Post raus, wähle beim Termin Postkarte oder Brief.</p>
     <div id="spPoolInfo" style="font-weight:700;margin-bottom:6px"></div>
     <div id="spPoolList"></div>
+    <div class="sp-btnrow" id="spPoolPost" style="margin-top:10px"></div>
     <div class="sp-works-box" style="margin-top:12px">
       <div class="sp-works-title">Weitere Termine hinzufügen</div>
       <div class="sp-form-grid">
@@ -4952,7 +4959,7 @@
     <div class="sp-modal-actions">
       <button class="btn btn-light" type="button" id="spPoolClose">Schließen</button>
       <button class="btn btn-danger" type="button" id="spPoolClear">Pool leeren</button>
-      <button class="btn btn-primary" type="button" id="spPoolPrint">🖨 Druckpool drucken</button>
+      <button class="btn btn-primary" type="button" id="spPoolPrint">🖨 Zettel drucken</button>
     </div>
   </div>
 </div>
@@ -8443,6 +8450,11 @@
     $("spPoolOpen").addEventListener("click", openPoolModal);
     $("spPoolClose").addEventListener("click", closePoolModal);
     $("spPoolPrint").addEventListener("click", () => poolPrint());
+    $("spPoolList").addEventListener("change", e => {
+      const v = e.target.closest("[data-sp-via]"); if (!v) return;
+      const one = v.dataset.spVia; setVia(one ? [one] : poolItems().map(a => a.id), v.value); renderPool();
+    });
+    $("spPoolPost").addEventListener("click", e => { const b = e.target.closest("[data-sp-post]"); if (b) poolPost(b.dataset.spPost); });
     $("spPoolClear").addEventListener("click", () => { if (confirm("Alle Termine aus dem Druckpool nehmen? Die Termine selbst bleiben erhalten.")) { persist({ printPool: [], sweepPool: [] }); renderPool(); render(); } });
     $("spPoolAddRange").addEventListener("click", poolAddRange);
     bindMsg();
@@ -8825,7 +8837,7 @@
     mateList = list;
     try {
       const paper = leadsOf(list.filter(a => !isRemote(a)));
-      if (paper.length) printProposals(paper, true, paper.length === 1 ? "Terminvorschlag_" + paper[0].date + ".pdf" : "Anmeldezettel_" + m.name.replace(/[^A-Za-z0-9ÄÖÜäöüß-]/g, "") + ".pdf", [], m);
+      if (paper.length) printPaper(paper, paper.length === 1 ? "Terminvorschlag_" + paper[0].date + ".pdf" : "Anmeldezettel_" + m.name.replace(/[^A-Za-z0-9ÄÖÜäöüß-]/g, "") + ".pdf", { mate: m, all: list });
       list.forEach(a => { if (!isRemote(a)) a.slip = { date: a.date, win: timeWindow(a.time), n: slipUnit(a).length, nf: isNoFuel(a) ? 1 : 0 }; });
       return paper.length;
     } finally { mateList = null; }
@@ -9135,7 +9147,7 @@
     const el = $("spAptCustomerInfo"); if (!el) return;
     const c = moduleState.aptCustomer;
     const kr = c && window.SPKunden ? window.SPKunden.get(c.id) : null;
-    el.textContent = (c && c.nr ? `Kd-Nr ${c.nr}` : "") + (kr && kr.waReg ? " · 💬 Anmeldung per WhatsApp (kein Zettel)" : kr && kr.mailReg ? " · 📧 Anmeldung per E-Mail (kein Zettel)" : "");
+    el.textContent = (c && c.nr ? `Kd-Nr ${c.nr}` : "") + (kr && kr.waReg ? " · 💬 Anmeldung per WhatsApp (kein Zettel)" : kr && kr.mailReg ? " · 📧 Anmeldung per E-Mail (kein Zettel)" : kr && kr.postReg ? " · " + VIA[kr.postReg] : "");
     const eb = $("spAptEditCustomer"); if (eb) eb.hidden = !kr;
     const cr = $("spAptCall");
     if (cr) {
@@ -10240,11 +10252,68 @@
     const u = slipUnit(a), anyPrinted = u.some(x => x.slip);
     return u.some(x => x.slip ? (x.slip.date !== x.date || x.slip.win !== timeWindow(x.time) || (x.slip.n != null && x.slip.n !== u.length) || !!x.slip.nf !== isNoFuel(x)) : (u.length > 1 && anyPrinted));
   }
-  function markSlipPrinted(list) {
+  /* Wie wird angemeldet: Zettel (Normalfall), Postkarte oder Brief. Am Termin gewählt, sonst wie beim Kunden eingestellt */
+  const VIA = { zettel: "🖨 Zettel", karte: "📮 Postkarte", brief: "✉️ Brief" };
+  const viaDefault = a => { const k = slipUnit(a).map(x => x.kid && window.SPKunden ? window.SPKunden.get(x.kid) : null).find(x => x && x.postReg); return k ? k.postReg : "zettel"; };
+  const viaOf = a => { const m = slipUnit(a).find(x => VIA[x.via]); return m ? m.via : viaDefault(a); };
+  function setVia(ids, v) {
+    const byId = new Map(appointments().map(a => [a.id, a])), set = new Map();
+    ids.forEach(id => { const a = byId.get(id); if (a) slipUnit(a).forEach(x => set.set(x.id, v === viaDefault(a) ? undefined : v)); });
+    persist({ appointments: appointments().map(a => set.has(a.id) ? { ...a, via: set.get(a.id) } : a) });
+  }
+  /* Karte bzw. Brief: gleiche Angaben wie auf dem Zettel, dazu die Anschrift des Empfängers */
+  function postJob(a, s) {
+    const u = slipUnit(a), ks = u.map(x => x.kid && window.SPKunden ? window.SPKunden.get(x.kid) : null).filter(Boolean);
+    const k = ks.find(x => x.postReg) || (a.kid && ks.find(x => x.id === a.kid)) || ks[0] || null, d = proposalData(a, s), nf = u.filter(isNoFuel);
+    const ort = x => [x.zip, x.city].filter(Boolean).join(" "), str = x => [x.street, x.house].filter(Boolean).join(" "), eine = u.every(x => ort(x) === ort(a));
+    d.attemptText = attemptLabel(d.attempt); d.noFuelTitle = NOFUEL_TITLE; d.payText = d.pay ? payText(d.pay) : "";
+    return { a, d, to: window.SPPost.recipient(k, a), name: (k && k.name) || a.customer || "", hello: anredeFor(k, a, "mail"), today: iso(new Date()).split("-").reverse().join("."), knr: k ? k.nr : "",
+      places: eine ? [...new Set(u.map(str))].filter(Boolean).concat(ort(a) || []) : [...new Set(u.map(addrLine))],
+      noFuel: nf.length ? (nf.length < u.length ? nf.map(str).join(", ") + ": " : "") + "Ohne Brennstoff prüfe ich nur die Abgaswege. Bitte melden Sie sich, sobald wieder Brennstoff da ist." : "",
+      privat: !!(d.notes || d.pay) };
+  }
+  /* Druckt jede Anmeldung in ihrer Form. Zettel, Karten und Briefe brauchen anderes Papier: bei gemischten Listen wird nacheinander gedruckt */
+  function printPaper(list, fname, o) {
+    o = o || {};
+    list = leadsOf(list);
+    const s = o.mate ? { ...settings(), employeeName: o.mate.fullName, phone: o.mate.phone } : settings(), g = { zettel: [], karte: [], brief: [] };
+    list.forEach(a => {
+      let v = VIA[o.as] ? o.as : viaOf(a);
+      if (v === "zettel") { g.zettel.push(a); return; }
+      const j = postJob(a, s);
+      if (o.mate && !j.to.ok) { g.zettel.push(a); return; }   // Zettel für Kollegen gehen sofort raus: ohne Anschrift bleibt es beim Zettel
+      g[v].push(j);
+    });
+    const save = mateList, run = v => {
+      if (v === "zettel") { const old = mateList; mateList = o.mate ? o.all : old; try { printProposals(g.zettel, true, fname, [], o.mate); } finally { mateList = old; } return; }
+      openPost(v, g[v], !!o.mate);
+    };
+    const kinds = Object.keys(g).filter(v => g[v].length);
+    if (kinds.length === 1) { run(kinds[0]); return; }
+    const many = { zettel: n => `🖨 ${n} ${n === 1 ? "Zettel" : "Zettel"} drucken`, karte: n => `📮 ${n} ${n === 1 ? "Postkarte" : "Postkarten"} drucken`, brief: n => `✉️ ${n} ${n === 1 ? "Brief" : "Briefe"} drucken` };
+    const bg = window.SPExtras.sheet(`<div class="ex-head"><div><strong>Verschiedene Anmeldungen</strong><div class="ex-sub">Jede Art braucht anderes Papier. Drucke sie nacheinander.</div></div><button type="button" class="btn btn-light" data-x="close">Schließen</button></div><div style="display:grid;gap:8px">${kinds.map(v => `<button type="button" class="btn btn-primary" data-kind="${v}">${many[v](g[v].length)}</button>`).join("")}</div>`, "Anmeldungen drucken");
+    bg.addEventListener("click", e => {
+      if (e.target.closest('[data-x="close"]')) { bg.remove(); return; }
+      const b = e.target.closest("[data-kind]"); if (!b) return;
+      b.classList.remove("btn-primary"); b.classList.add("btn-light"); if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent += " ✓"; }
+      run(b.dataset.kind);
+    });
+  }
+  function openPost(art, jobs, quiet) {
+    window.SPPost.open(art, jobs, {
+      other: v => openPost(v, jobs.map(j => ({ ...j })), quiet),
+      printed: done => {
+        if (quiet) return;
+        const list = done.map(j => appointments().find(x => x.id === j.a.id)).filter(Boolean);
+        setTimeout(() => { markSlipPrinted(list, art); persist({ printLast: list.map(a => a.id), printLastAs: art }); render(); if (!$("spPoolModal").hidden) renderPool(); }, 400);
+      }
+    });
+  }
+  function markSlipPrinted(list, art) {
     const ids = new Set(); list.forEach(a => slipUnit(a).forEach(x => ids.add(x.id)));
     const sizeOf = new Map(); appointments().forEach(a => { if (ids.has(a.id)) sizeOf.set(a.id, slipUnit(a).length); });
     persist({
-      appointments: appointments().map(a => ids.has(a.id) ? { ...a, slip: { date: a.date, win: timeWindow(a.time), n: sizeOf.get(a.id) || 1, nf: isNoFuel(a) ? 1 : 0 } } : a),
+      appointments: appointments().map(a => ids.has(a.id) ? { ...a, slip: { date: a.date, win: timeWindow(a.time), n: sizeOf.get(a.id) || 1, nf: isNoFuel(a) ? 1 : 0, ...(art ? { via: art } : {}) } } : a),
       printPool: poolIds().filter(id => !ids.has(id))   // gedruckt = nicht mehr im Druckpool
     });
   }
@@ -10280,18 +10349,22 @@
   }
   function poolReason(a) { return !slipUnit(a).some(x => x.slip) ? ["neu", ""] : slipStale(a) ? ["verschoben", "moved"] : ["Zettel erneut", "moved"]; }
   function renderPool() {
-    const items = poolItems(), sw = sweepPoolItems(), n = items.length + sw.length, pages = Math.ceil(n / 2);
-    $("spPoolInfo").innerHTML = n
+    const items = poolItems(), sw = sweepPoolItems(), cnt = { zettel: 0, karte: 0, brief: 0 }; items.forEach(a => cnt[viaOf(a)]++);
+    const n = cnt.zettel + sw.length, total = items.length + sw.length, pages = Math.ceil(n / 2), post = [cnt.karte ? `${cnt.karte} ${cnt.karte === 1 ? "Postkarte" : "Postkarten"}` : "", cnt.brief ? `${cnt.brief} ${cnt.brief === 1 ? "Brief" : "Briefe"}` : ""].filter(Boolean).join(" · ");
+    $("spPoolInfo").innerHTML = !n && total ? post : (post ? post + " · " : "") + (n
       ? `${n} ${n === 1 ? "Zettel" : "Zettel"} = ${pages} A4-${pages === 1 ? "Seite" : "Seiten"}` + (n % 2 ? ` <span style="color:#8a5a00">· auf der letzten Seite ist noch Platz für 1 Zettel</span>` : ` <span style="color:#2e6f45">· Seiten voll belegt</span>`)
-      : "Der Druckpool ist leer.";
-    $("spPoolList").innerHTML = items.map(a => {
+      : "Der Druckpool ist leer.");
+    $("spPoolPost").innerHTML = (cnt.karte ? `<button type="button" class="btn btn-gold" data-sp-post="karte">📮 ${cnt.karte} ${cnt.karte === 1 ? "Postkarte" : "Postkarten"} drucken</button>` : "") + (cnt.brief ? `<button type="button" class="btn btn-gold" data-sp-post="brief">✉️ ${cnt.brief} ${cnt.brief === 1 ? "Brief" : "Briefe"} drucken</button>` : "");
+    const viaSel = (id, cur, lbl) => `<select class="sp-pool-via" data-sp-via="${esc(id)}" aria-label="${lbl}">${cur ? "" : '<option value="" disabled selected>verschieden</option>'}${Object.keys(VIA).map(v => `<option value="${v}"${v === cur ? " selected" : ""}>${VIA[v]}</option>`).join("")}</select>`;
+    const allVia = items.length && items.every(a => viaOf(a) === viaOf(items[0])) ? viaOf(items[0]) : "";
+    $("spPoolList").innerHTML = (items.length > 1 ? `<div class="sp-pool-all"><span>Alle als</span>${viaSel("", allVia, "Alle anmelden als")}</div>` : "") + items.map(a => {
       const [why, cls] = poolReason(a);
-      return `<div class="sp-pool-row"><div><strong>${esc(fmtDate(a.date))} · ${esc(a.time)} Uhr</strong><span class="sp-pool-why ${cls}">${esc(why)}</span><small>${esc(a.customer || "Ohne Kundennamen")}${unitAddrText(a)}</small></div><button type="button" class="sp-pool-x" data-sp-pool-del="${esc(a.id)}" title="Aus dem Druckpool nehmen" aria-label="Aus dem Druckpool nehmen">✕</button></div>`;
+      return `<div class="sp-pool-row"><div><strong>${esc(fmtDate(a.date))} · ${esc(a.time)} Uhr</strong><span class="sp-pool-why ${cls}">${esc(why)}</span><small>${esc(a.customer || "Ohne Kundennamen")}${unitAddrText(a)}</small></div><div class="sp-pool-end">${viaSel(a.id, viaOf(a), "Anmelden als")}<button type="button" class="sp-pool-x" data-sp-pool-del="${esc(a.id)}" title="Aus dem Druckpool nehmen" aria-label="Aus dem Druckpool nehmen">✕</button></div></div>`;
     }).join("") + sw.map(({ e, a }) => `<div class="sp-pool-row"><div><strong>${esc(fmtDate(e.date))} · ${esc(e.time)} Uhr</strong><span class="sp-pool-why">${SLIPS[e.type || "kehr"].icon} ${SLIPS[e.type || "kehr"].name}</span><small>${esc(a.customer || "Ohne Kundennamen")}${addrLine(a) ? " – " + esc(addrLine(a)) : ""}</small></div><button type="button" class="sp-pool-x" data-sp-sweep-del="${esc(a.id)}" data-type="${esc(e.type || "kehr")}" title="Aus dem Druckpool nehmen" aria-label="${SLIPS[e.type || "kehr"].name} aus dem Druckpool nehmen">✕</button></div>`).join("");
-    $("spPoolPrint").disabled = !n; $("spPoolClear").disabled = !n;
+    $("spPoolPrint").disabled = !n; $("spPoolPrint").hidden = !n && total > 0; $("spPoolClear").disabled = !total;
     $("spPoolAuto").checked = poolAutoOn();
     const last = (Array.isArray(data().printLast) ? data().printLast : []).filter(id => appointments().some(a => a.id === id));
-    $("spPoolLast").innerHTML = last.length ? `<span class="sp-muted">Zuletzt gedruckt: ${last.length} ${last.length === 1 ? "Zettel" : "Zettel"}</span> <button type="button" class="sp-linkbtn" id="spPoolReprint">🖨 nochmal drucken</button>` : "";
+    $("spPoolLast").innerHTML = last.length ? `<span class="sp-muted">Zuletzt gedruckt: ${last.length} ${data().printLastAs === "karte" ? (last.length === 1 ? "Postkarte" : "Postkarten") : data().printLastAs === "brief" ? (last.length === 1 ? "Brief" : "Briefe") : "Zettel"}</span> <button type="button" class="sp-linkbtn" id="spPoolReprint">🖨 nochmal drucken</button>` : "";
     const rp = $("spPoolReprint"); if (rp) rp.addEventListener("click", () => poolPrint(last));
   }
   function openPoolModal() {
@@ -10299,14 +10372,22 @@
     renderPool(); $("spPoolModal").hidden = false;
   }
   function closePoolModal() { $("spPoolModal").hidden = true; }
+  function poolPost(art) {
+    const list = poolItems().filter(a => viaOf(a) === art); if (!list.length) return;
+    openPost(art, list.map(a => postJob(a, settings())));
+  }
   function poolPrint(ids) {
+    if (ids && VIA[data().printLastAs]) {   // nochmal drucken: Karten bzw. Briefe
+      const l = ids.map(id => appointments().find(a => a.id === id)).filter(Boolean);
+      if (data().printLastAs !== "zettel") { openPost(data().printLastAs, l.map(a => postJob(a, settings()))); return; }
+    }
     const byId = new Map(appointments().map(a => [a.id, a]));
-    const list = (ids || poolItems().map(a => a.id)).map(id => byId.get(id)).filter(Boolean).sort((x, y) => (x.date + " " + x.time).localeCompare(y.date + " " + y.time));
+    const list = (ids || poolItems().filter(a => viaOf(a) === "zettel").map(a => a.id)).map(id => byId.get(id)).filter(Boolean).sort((x, y) => (x.date + " " + x.time).localeCompare(y.date + " " + y.time));
     const sweeps = ids ? [] : sweepPoolItems().map(({ e, a }) => sweepData(a, e.date, e.time, e.type));   // Kehr-Zettel nur beim normalen Pool-Druck (nicht beim "nochmal drucken")
     if (!list.length && !sweeps.length) return alert("Der Druckpool ist leer.");
     const keep = list.map(a => a.id);
     printProposals(list, true, `Anmeldezettel_Druckpool_${iso(new Date())}.pdf`, sweeps);
-    setTimeout(() => { persist({ printLast: keep }); if (!$("spPoolModal").hidden) renderPool(); }, 600);
+    setTimeout(() => { persist({ printLast: keep, printLastAs: "zettel" }); if (!$("spPoolModal").hidden) renderPool(); }, 600);
     closePoolModal();
   }
   function poolAddRange() {
@@ -12032,7 +12113,7 @@
     const a = appointments().find(x => x.id === id);
     if (!a) return;
     moduleState.selectedId = id;
-    printProposals([a], true, "Terminvorschlag_" + a.date + ".pdf");
+    printPaper([a], "Terminvorschlag_" + a.date + ".pdf");
   }
   function deleteAppointment() {
     if (!moduleState.editingId) return;
@@ -12760,7 +12841,7 @@
 
   function printProposal() {
     const a = appointments().find(x => x.id === moduleState.selectedId); if (!a) return;
-    printProposals([a], true, "Terminvorschlag_" + a.date + ".pdf");
+    printPaper([a], "Terminvorschlag_" + a.date + ".pdf", { as: $("spPrintAs").value });
   }
 
   function printRangeProposals() {
@@ -12769,7 +12850,7 @@
     const all = rangeAppointments(from, to), list = all.filter(a => !isRemote(a)), skipped = all.length - list.length;
     if (!all.length) return alert("In diesem Zeitraum sind keine Termine vorhanden.");
     if (!list.length) return alert("Alle Termine in diesem Zeitraum gehören WhatsApp- oder E-Mail-Kunden – sie werden über den WhatsApp- bzw. Mail-Pool angemeldet, nicht gedruckt.");
-    printProposals(list, true, `Terminvorschlaege_${from}_bis_${to}.pdf`);
+    printPaper(list, `Terminvorschlaege_${from}_bis_${to}.pdf`, { as: $("spPrintAs").value });
     if (skipped) setTimeout(() => showNotice(`💬📧 ${skipped} ${skipped === 1 ? "Termin" : "Termine"} von WhatsApp- oder E-Mail-Kunden nicht gedruckt – ${skipped === 1 ? "er liegt" : "sie liegen"} im WhatsApp- bzw. Mail-Pool.`), 900);
   }
 
@@ -12821,6 +12902,7 @@
   <script src="sicherung.js"></script>
   <script src="qrcode.js"></script>
   <script src="extras.js"></script>
+  <script src="post.js"></script>
   <script src="team.js"></script>
   <script src="start-hub.js"></script>
 </body>

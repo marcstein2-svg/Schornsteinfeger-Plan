@@ -435,6 +435,7 @@
       waReg: k.waReg === true || k.waReg === "true",
       email: String(k.email || "").trim() || ((String(k.phone || "").match(/[^\s,;<>()]+@[^\s,;<>()]+\.[^\s,;<>()]+/) || [""])[0]),
       mailReg: (k.mailReg === true || k.mailReg === "true") && !(k.waReg === true || k.waReg === "true"),
+      postReg: k.postReg === "karte" || k.postReg === "brief" ? k.postReg : "",
       group: String(k.group || "").trim().slice(0, 60),
       ownerAddr: String(k.ownerAddr || ""),
       notes: String(k.notes || ""),
@@ -1529,7 +1530,9 @@
       '<div class="field wide"><label for="kvEmail">E-Mail</label><input id="kvEmail" type="email" inputmode="email" autocomplete="off" placeholder="name@beispiel.de"></div>' +
       '<div class="field wide kv-hintbox"><label class="kv-wa"><input type="checkbox" id="kvWa"><span>💬 Anmeldung immer per WhatsApp (statt Zettel)</span></label>' +
       '<label class="kv-wa" style="margin-top:8px"><input type="checkbox" id="kvMail"><span>📧 Anmeldung immer per E-Mail (statt Zettel)</span></label>' +
-      '<p class="kv-hint">Termine dieses Kunden kommen nicht in den Druckpool, sondern in den WhatsApp- bzw. Mail-Pool. Dafür oben die Handynummer bzw. die E-Mail-Adresse eintragen.</p></div>' +
+      '<p class="kv-hint">Termine dieses Kunden kommen nicht in den Druckpool, sondern in den WhatsApp- bzw. Mail-Pool. Dafür oben die Handynummer bzw. die E-Mail-Adresse eintragen.</p>' +
+      '<label for="kvPost" style="margin-top:12px">✉️ Auf Papier anmelden mit</label><select id="kvPost"><option value="">Zettel zum Einwerfen</option><option value="karte">📮 Postkarte</option><option value="brief">✉️ Brief</option></select>' +
+      '<p class="kv-hint">Karten und Briefe gehen an die Adresse des Kunden oder, falls unten eingetragen, an die abweichende Anschrift des Eigentümers.</p></div>' +
       '<div class="field wide kv-hintbox"><label for="kvGroup">🏘 Gruppe – mehrere Häuser desselben Kunden</label>' +
       '<input id="kvGroup" type="text" list="kvGroupList" maxlength="60" autocomplete="off" placeholder="z. B. Müller Hof (bei allen Häusern gleich eintragen)">' +
       '<datalist id="kvGroupList"></datalist>' +
@@ -1727,6 +1730,7 @@
     });
     groupInfo();
     f("kvOwner").value = k ? k.ownerAddr : "";
+    f("kvPost").value = (k && k.postReg) || "";
     f("kvNotes").value = k ? k.notes : "";
     f("kvPay").checked = !!(k && k.payDirect);
     f("kvPayAmt").value = k && k.payAmount ? String(k.payAmount.toFixed(2)).replace(".", ",") : "";
@@ -2003,6 +2007,7 @@
           waReg: f("kvWa").checked,
           email: f("kvEmail").value.trim(),
           mailReg: f("kvMail").checked && !f("kvWa").checked,
+          postReg: f("kvPost").value,
           group: f("kvGroup").value.trim(),
           ownerAddr: f("kvOwner").value.trim(),
           notes: f("kvNotes").value.trim(),

@@ -431,6 +431,19 @@
     .mblatt { position: relative; height: min(88vh, 860px); aspect-ratio: 1100 / 1555; transform-origin: 30% 60%; }
     .mblatt img { display: block; width: 100%; height: 100%; border-radius: 4px; background: #fff; box-shadow: 0 40px 90px -20px rgba(0,0,0,.8); }
     .mp { position: absolute; width: 30px; height: 30px; margin: -15px; border-radius: 50%; background: var(--gold); color: var(--dark); font: 850 .95rem/30px Inter, system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 4px rgba(199,154,66,.28); }
+    #muster [data-p][hidden] { display: none; }
+    #muster .mrahmen { grid-template-rows: 1fr auto auto 1fr; column-gap: 44px; row-gap: 24px; }
+    #muster .mblatt { grid-column: 1; grid-row: 1 / -1; }
+    #muster .mtabs { grid-column: 2; grid-row: 2; }
+    #muster .mtext { grid-column: 2; grid-row: 3; }
+    .mtabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mtabs button { min-height: 42px; padding: 8px 15px; border: 1.5px solid rgba(255,255,255,.3); border-radius: 999px; background: none; color: #fff; font: 700 .9rem/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+    .mtabs button:hover { border-color: var(--lgold); }
+    .mtabs button[aria-pressed="true"] { border-color: var(--gold); background: var(--gold); color: var(--dark); }
+    .mtabs button:focus-visible { outline: 3px solid var(--lgold); outline-offset: 3px; }
+    .mblatt.karten { display: flex; flex-direction: column; justify-content: center; gap: 1.2%; }
+    .mblatt.karten > div { position: relative; }
+    .mblatt.karten img { height: auto; aspect-ratio: 148 / 105; box-shadow: 0 24px 60px -18px rgba(0,0,0,.8); }
     .mtext h2 { margin: 0 0 20px; font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
     .mtext h2 em { font-style: normal; color: var(--lgold); }
     .mtext ol { list-style: none; counter-reset: m; margin: 0 0 24px; padding: 0; display: grid; gap: 16px; }
@@ -457,6 +470,11 @@
       .muster { width: 100vw; height: 100%; margin: 0; overflow-y: auto; overscroll-behavior: contain; }
       .mrahmen { grid-template-columns: 1fr; gap: 26px; padding: 74px 20px 40px; }
       .mblatt { height: auto; width: 100%; }
+      #muster .mrahmen { grid-template-rows: none; row-gap: 22px; }
+      #muster .mblatt, #muster .mtabs, #muster .mtext { grid-column: 1; grid-row: auto; }
+      .mtabs { display: grid; grid-template-columns: 1fr 1fr; }
+      .mtabs button { padding: 8px 10px; }
+      .mblatt.karten { aspect-ratio: auto; gap: 14px; }
       .mp { width: 26px; height: 26px; margin: -13px; line-height: 26px; font-size: .85rem; }
       .mbtn { margin-top: 10px; padding: 9px 15px; font-size: .9rem; }
     }
@@ -481,6 +499,11 @@
       .muster { width: 100vw; height: 100%; margin: 0; overflow-y: auto; }
       .mrahmen { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; align-items: start; padding: 20px max(70px, calc(env(safe-area-inset-right) + 60px)) 24px max(24px, env(safe-area-inset-left)); }
       .mblatt { height: auto; width: 100%; }
+      #muster .mrahmen { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto 1fr; column-gap: 28px; row-gap: 16px; }
+      #muster .mblatt { grid-column: 1; grid-row: 1 / -1; }
+      #muster .mtabs { grid-column: 2; grid-row: 1; }
+      #muster .mtext { grid-column: 2; grid-row: 2; }
+      .mblatt.karten { aspect-ratio: auto; gap: 12px; }
       .mo.story .show { padding-top: 0; }
       .mo.story .saum { display: block; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 34px; background: var(--cream); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); pointer-events: none; }
       .mo.story .fahrbahn { z-index: 3; }
@@ -620,7 +643,7 @@
             <h2>Ein Arbeitstag mit der App</h2>
             <div class="steps">
               <div class="step"><time>06:45</time><h3>Vor dem Losfahren</h3><p>Du siehst, welche Häuser fällig sind, und lässt sie automatisch auf deine Tage verteilen.</p></div>
-              <div class="step"><time>07:05</time><h3>Anmelden</h3><p>Die Anmeldezettel sind fertig zum Drucken. Oder du meldest dich per WhatsApp an.</p><a class="mbtn" data-m="muster" href="img/musteranmeldung.jpg" target="_blank" rel="noopener"><svg class="i"><use href="#i-qr"/></svg>Musteranmeldung ansehen</a></div>
+              <div class="step"><time>07:05</time><h3>Anmelden</h3><p>Zettel, Postkarte oder Brief: Alles ist fertig zum Drucken. Oder du meldest dich per WhatsApp an.</p><a class="mbtn" data-m="muster" href="img/musteranmeldung.jpg" target="_blank" rel="noopener"><svg class="i"><use href="#i-qr"/></svg>Muster ansehen</a></div>
               <div class="step"><time>08:35</time><h3>Unterwegs</h3><p>Der Tagesplan zeigt Uhrzeit, Adresse und Tätigkeit. Was fertig ist, hakst du ab.</p></div>
               <div class="step"><time>10:05</time><h3>Beim Kunden</h3><p>Der Kunde unterschreibt auf dem Display. Quittung und Zahlungsart hältst du gleich mit fest.</p></div>
               <div class="step"><time>16:00</time><h3>Feierabend</h3><p>Die Tagesabrechnung für den Betrieb ist mit wenigen Tipps fertig, auf Wunsch mit allen Unterschriften.</p></div>
@@ -705,7 +728,7 @@
         <div class="fgrid">
           <div class="f"><span class="ic"><svg class="i"><use href="#i-cal"/></svg></span><div><b>Termine &amp; Tagesplan</b><span>Mit Kürzeln, Erledigt-Haken, Barzahlung und Hinweisen für unterwegs.</span></div></div>
           <div class="f"><span class="ic"><svg class="i"><use href="#i-zap"/></svg></span><div><b>Automatisch einplanen</b><span>Fällige Häuser nach Straße, Hausnummer und Wunschzeiten verteilt.</span></div></div>
-          <div class="f"><span class="ic"><svg class="i"><use href="#i-send"/></svg></span><div><b>Anmelden</b><span>Anmeldezettel in DIN A5 oder direkt per WhatsApp.</span></div></div>
+          <div class="f"><span class="ic"><svg class="i"><use href="#i-send"/></svg></span><div><b>Anmelden</b><span>Als Zettel, Postkarte oder Brief – oder direkt per WhatsApp.</span></div></div>
           <div class="f"><span class="ic"><svg class="i"><use href="#i-list"/></svg></span><div><b>Restelisten</b><span>Jeder Ort mit offenen, angemeldeten und erledigten Häusern.</span></div></div>
           <div class="f"><span class="ic"><svg class="i"><use href="#i-clock"/></svg></span><div><b>Kasse &amp; Arbeitszeit</b><span>Kassenstand, Stunden, Urlaub und Monatsnachweis.</span></div></div>
           <div class="f"><span class="ic"><svg class="i"><use href="#i-calc"/></svg></span><div><b>Fachrechner</b><span>Schornsteinhöhe nach VDI 3781 Blatt 4 und Luftverbund nach TRGI.</span></div></div>
@@ -791,17 +814,31 @@
   <dialog class="muster" id="muster" aria-labelledby="mTitel">
     <div class="mrahmen">
       <button class="mzu" type="button" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <div class="mblatt">
+      <div class="mtabs" role="group" aria-label="Art der Anmeldung"><button type="button" data-z="zettel" aria-pressed="true">Zettel</button><button type="button" data-z="karte2" aria-pressed="false">Postkarte zweiseitig</button><button type="button" data-z="karte1" aria-pressed="false">Postkarte einseitig</button><button type="button" data-z="brief" aria-pressed="false">Brief</button></div>
+      <div class="mblatt" data-p="zettel">
         <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="img/musteranmeldung.jpg" width="1100" height="1555" alt="Muster eines Anmeldezettels mit Firmenlogo, Terminvorschlag, Telefonnummer und QR-Code">
         <i class="mp" style="left:7%;top:4.2%">1</i><i class="mp" style="left:91.5%;top:40.8%">2</i><i class="mp" style="left:73.5%;top:81.4%">3</i>
       </div>
+      <div class="mblatt karten" data-p="karte2" hidden>
+        <div><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="img/muster-karte-text.jpg" width="1100" height="780" alt="Vorderseite einer Postkarte mit Terminvorschlag, Telefonnummer und QR-Code"><i class="mp" style="left:94%;top:36.5%">1</i><i class="mp" style="left:78%;top:69%">3</i></div>
+        <div><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="img/muster-karte-anschrift.jpg" width="1100" height="780" alt="Rückseite der Postkarte mit Absender, Anschrift und Feld für die Briefmarke"><i class="mp" style="left:43%;top:49%">2</i></div>
+      </div>
+      <div class="mblatt karten eine" data-p="karte1" hidden>
+        <div><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="img/muster-karte-einseitig.jpg" width="1100" height="780" alt="Einseitige Postkarte: links der Terminvorschlag, rechts Anschrift und Feld für die Briefmarke"><i class="mp" style="left:42.5%;top:37%">1</i><i class="mp" style="left:46%;top:49%">2</i><i class="mp" style="left:29%;top:67.5%">3</i></div>
+      </div>
+      <div class="mblatt" data-p="brief" hidden>
+        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="img/muster-brief.jpg" width="1100" height="1555" alt="Muster eines Briefes mit Anschrift für den Fensterumschlag, Anrede und Terminvorschlag">
+        <i class="mp" style="left:7.5%;top:23.5%">1</i><i class="mp" style="left:7.5%;top:40%">2</i><i class="mp" style="left:94%;top:52%">3</i>
+      </div>
       <div class="mtext">
-        <h2 id="mTitel">So sieht dein <em>Anmeldezettel</em> aus</h2>
-        <ol>
-          <li><b>Dein Logo</b><span>Einmal hinterlegen, dann steht es auf allen Ausdrucken.</span></li>
-          <li><b>Der Termin</b><span>Datum, Uhrzeit und Adresse kommen direkt aus deinem Plan.</span></li>
-          <li><b>Der QR-Code</b><span>Dein Kunde scannt ihn und kann dich anrufen, dir schreiben oder den Termin in seinen Kalender eintragen.</span></li>
-        </ol>
+        <div data-p="zettel"><h2 id="mTitel">So sieht dein <em>Anmeldezettel</em> aus</h2>
+        <ol><li><b>Dein Logo</b><span>Einmal hinterlegen, dann steht es auf allen Ausdrucken.</span></li><li><b>Der Termin</b><span>Datum, Uhrzeit und Adresse kommen direkt aus deinem Plan.</span></li><li><b>Der QR-Code</b><span>Dein Kunde scannt ihn und kann dich anrufen, dir schreiben oder den Termin in seinen Kalender eintragen.</span></li></ol></div>
+        <div data-p="karte2" hidden><h2>Die Anmeldung als <em>Postkarte</em></h2>
+        <ol><li><b>Vorne der Termin</b><span>Mit deinem Logo, den Arbeiten und deiner Telefonnummer.</span></li><li><b>Hinten die Anschrift</b><span>Sie kommt aus deinen Kundendaten. Wohnt der Eigentümer woanders, geht die Karte dorthin.</span></li><li><b>Der QR-Code</b><span>Anrufen, schreiben oder in den Kalender eintragen: Das klappt auch von der Karte aus.</span></li></ol></div>
+        <div data-p="karte1" hidden><h2>Eine Seite, <em>alles drauf</em></h2>
+        <ol><li><b>Links der Termin</b><span>Kurz und gut lesbar, mit deiner Telefonnummer.</span></li><li><b>Rechts die Anschrift</b><span>Du bedruckst nur eine Seite und musst das Papier nicht wenden.</span></li><li><b>Der QR-Code</b><span>Er ist auch hier dabei, wenn du ihn eingeschaltet hast.</span></li></ol></div>
+        <div data-p="brief" hidden><h2>Die Anmeldung als <em>Brief</em></h2>
+        <ol><li><b>Passt ins Fenster</b><span>Falten, einstecken, fertig: Die Anschrift sitzt im Fenster des Umschlags.</span></li><li><b>Persönliche Anrede</b><span>Deine Kunden werden mit Namen angeschrieben.</span></li><li><b>Der Termin</b><span>Auch Hinweise und der Betrag bei Zahlung vor Ort finden hier Platz.</span></li></ol></div>
         <a class="btn gold" href="termin.html#20271215~0800~0900~491713920012~Tom_Becker~Schornsteinfegermeister_Max_Mustermann~KM" target="_blank" rel="noopener"><svg class="i"><use href="#i-qr"/></svg>Das sieht dein Kunde</a>
         <p class="mklein"><span class="nurpc">Du sitzt am PC? Dann scann den Code einfach mit deinem Handy. </span>Muster mit erfundenen Daten.</p>
       </div>
@@ -872,13 +909,19 @@
   (function () {
     var vor = "";
     document.querySelectorAll(".mbtn").forEach(function (k) {
-      var d = document.getElementById(k.dataset.m), bild = d && d.querySelector("img");
+      var d = document.getElementById(k.dataset.m), bilder = d ? [].slice.call(d.querySelectorAll("img")) : [], tabs = d ? [].slice.call(d.querySelectorAll(".mtabs button")) : [];
+      function zeigen(z) {
+        tabs.forEach(function (t) { t.setAttribute("aria-pressed", t.dataset.z === z); });
+        d.querySelectorAll("[data-p]").forEach(function (x) { x.hidden = x.dataset.p !== z; });
+      }
+      function laden() { bilder.forEach(function (b) { if (b.dataset.src) { b.src = b.dataset.src; b.removeAttribute("data-src"); } }); }
       if (!d || !d.showModal) return;
       k.addEventListener("click", function (e) {
         if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-        e.preventDefault(); if (bild.dataset.src) { bild.src = bild.dataset.src; bild.removeAttribute("data-src"); }
+        e.preventDefault(); laden(); if (tabs.length) zeigen(tabs[0].dataset.z);
         vor = document.body.style.overflow; document.body.style.overflow = "hidden"; d.showModal(); d.scrollTop = 0;
       });
+      tabs.forEach(function (t) { t.addEventListener("click", function () { zeigen(t.dataset.z); }); });
       d.addEventListener("close", function () { document.body.style.overflow = vor; });
       d.addEventListener("click", function (e) { if (e.target === d || e.target.classList.contains("mrahmen") || e.target.closest(".mzu")) d.close(); });
     });

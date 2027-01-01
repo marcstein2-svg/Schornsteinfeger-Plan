@@ -407,6 +407,19 @@
     .mblatt { position: relative; height: min(88vh, 860px); aspect-ratio: 1100 / 1555; transform-origin: 30% 60%; }
     .mblatt img { display: block; width: 100%; height: 100%; border-radius: 4px; background: #fff; box-shadow: 0 40px 90px -20px rgba(0,0,0,.8); }
     .mp { position: absolute; width: 30px; height: 30px; margin: -15px; border-radius: 50%; background: var(--gold); color: var(--dark); font: 850 .95rem/30px Inter, system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 4px rgba(199,154,66,.28); }
+    #muster [data-p][hidden] { display: none; }
+    #muster .mrahmen { grid-template-rows: 1fr auto auto 1fr; column-gap: 44px; row-gap: 24px; }
+    #muster .mblatt { grid-column: 1; grid-row: 1 / -1; }
+    #muster .mtabs { grid-column: 2; grid-row: 2; }
+    #muster .mtext { grid-column: 2; grid-row: 3; }
+    .mtabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mtabs button { min-height: 42px; padding: 8px 15px; border: 1.5px solid rgba(255,255,255,.3); border-radius: 999px; background: none; color: #fff; font: 700 .9rem/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+    .mtabs button:hover { border-color: var(--lgold); }
+    .mtabs button[aria-pressed="true"] { border-color: var(--gold); background: var(--gold); color: var(--dark); }
+    .mtabs button:focus-visible { outline: 3px solid var(--lgold); outline-offset: 3px; }
+    .mblatt.karten { display: flex; flex-direction: column; justify-content: center; gap: 1.2%; }
+    .mblatt.karten > div { position: relative; }
+    .mblatt.karten img { height: auto; aspect-ratio: 148 / 105; box-shadow: 0 24px 60px -18px rgba(0,0,0,.8); }
     .mtext h2 { margin: 0 0 20px; font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
     .mtext h2 em { font-style: normal; color: var(--lgold); }
     .mtext ol { list-style: none; counter-reset: m; margin: 0 0 24px; padding: 0; display: grid; gap: 16px; }
@@ -433,6 +446,11 @@
       .muster { width: 100vw; height: 100%; margin: 0; overflow-y: auto; overscroll-behavior: contain; }
       .mrahmen { grid-template-columns: 1fr; gap: 26px; padding: 74px 20px 40px; }
       .mblatt { height: auto; width: 100%; }
+      #muster .mrahmen { grid-template-rows: none; row-gap: 22px; }
+      #muster .mblatt, #muster .mtabs, #muster .mtext { grid-column: 1; grid-row: auto; }
+      .mtabs { display: grid; grid-template-columns: 1fr 1fr; }
+      .mtabs button { padding: 8px 10px; }
+      .mblatt.karten { aspect-ratio: auto; gap: 14px; }
       .mp { width: 26px; height: 26px; margin: -13px; line-height: 26px; font-size: .85rem; }
       .mbtn { margin-top: 10px; padding: 9px 15px; font-size: .9rem; }
     }
@@ -457,6 +475,11 @@
       .muster { width: 100vw; height: 100%; margin: 0; overflow-y: auto; }
       .mrahmen { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; align-items: start; padding: 20px max(70px, calc(env(safe-area-inset-right) + 60px)) 24px max(24px, env(safe-area-inset-left)); }
       .mblatt { height: auto; width: 100%; }
+      #muster .mrahmen { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto 1fr; column-gap: 28px; row-gap: 16px; }
+      #muster .mblatt { grid-column: 1; grid-row: 1 / -1; }
+      #muster .mtabs { grid-column: 2; grid-row: 1; }
+      #muster .mtext { grid-column: 2; grid-row: 2; }
+      .mblatt.karten { aspect-ratio: auto; gap: 12px; }
       .mo.story .show { padding-top: 0; }
       .mo.story .saum { display: block; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 34px; background: var(--cream); -webkit-mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); mask-image: linear-gradient(transparent, rgba(0,0,0,.7) 70%, #000); pointer-events: none; }
       .mo.story .fahrbahn { z-index: 3; }
