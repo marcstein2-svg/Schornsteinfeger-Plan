@@ -148,19 +148,20 @@
     var K = window.SPKunden, full = String(raw || "").replace(/\s+/g, " ").trim();
     if (!full || !K || !K.splitName) return full ? [full] : [];
     var s = K.splitName(full), key = anrede || s.key, last = s.last || String(nachname || "").trim(), first = s.first || "";
+    var ti = last.match(/^(?:(?:Prof|Dr|Dipl|Ing|med|jur|rer|nat|phil)\b[.\-]*\s*)+(?=\S)/i);   // „Dr. Sommer“ + „Eva“ -> „Dr. Eva Sommer“
+    if (ti && first) { first = ti[0].trim() + " " + first; last = last.slice(ti[0].length); }
     var n = (first + " " + last).trim();
-    if ((key === "herr" || key === "frau") && !first) return [(key === "herr" ? "Herrn " : "Frau ") + n];
-    if (key === "herr") return ["Herrn", n];
-    if (key === "frau") return ["Frau", n];
+    if (key === "herr" || key === "frau") return [(key === "herr" ? "Herrn " : "Frau ") + n];
     if (key === "familie") return ["Familie " + n];
-    if (key === "eheleute") return ["Frau und Herrn", n];
+    if (key === "eheleute") return ["Frau und Herrn " + n];
     return [key === "firma" ? full : n];
   }
   /* k = Kunde (oder null), a = Termin. ok = vollständig genug für die Post */
   function recipient(k, a) {
-    var who = person(k ? k.name : a.customer, k && k.anrede, k && k.nachname), adr;
-    var own = k && String(k.ownerAddr || "").trim();
-    if (own) adr = own.split(/\s*[,;\n]\s*/).filter(Boolean);
+    /* Wohnt der Eigentümer woanders, steht nur er in der Anschrift, nicht der Name vom Haus */
+    var own = k && window.SPKunden && window.SPKunden.owner ? window.SPKunden.owner(k) : null, adr;
+    var who = own ? person(own.name, own.anrede, own.nachname) : person(k ? k.name : a.customer, k && k.anrede, k && k.nachname);
+    if (own) adr = [own.street, own.town].filter(Boolean);
     else {
       var q = k && (k.street || k.city) ? k : a;
       adr = [[q.street, q.house].filter(Boolean).join(" "), [q.zip, q.city].filter(Boolean).join(" ")].filter(Boolean);
@@ -216,7 +217,7 @@
     var box = y, wT = hasQr ? W - 26 : W;
     hints.forEach(function (h) { var q = wrapMax(h.t, hz, h.b, wT, 3, 6); y += v ? 0.6 : 1; q.l.forEach(function (l) { y += hl; F.t(X, y, l, q.z, { b: h.b, c: h.c }); }); });
     var ph = v > 1 ? 8 : 9.5, foot = Math.max(y + (v > 1 ? 3.6 : 4.4), 97 - ph - 3.5); y = foot;
-    F.t(X, y, "Passt der Termin nicht? Rufen Sie mich bitte an, wir finden gerne einen anderen.", 8, { fit: wT });
+    F.t(X, y, j.own ? "Bitte sagen Sie auch den Bewohnern Bescheid. Passt der Termin nicht? Rufen Sie mich bitte an." : "Passt der Termin nicht? Rufen Sie mich bitte an, wir finden gerne einen anderen.", 8, { fit: wT });
     var py = y + 2; F.r(X, py, 58, ph, { f: PALE, s: GOLD, lw: 0.3 });
     F.t(X + 3, py + ph * 0.62, "Telefon", 7, { c: MUTE }); F.t(X + 35, py + ph * 0.68, d.phone, 13, { b: true, al: "c", fit: 42 });
     F.t(X + 63, py + ph * 0.36, "Mit freundlichen Grüßen", 7.5); F.t(X + 63, py + ph * 0.84, d.employee, 9.5, { b: true, fit: wT - 63 });
@@ -294,7 +295,7 @@
     y += 8; F.t(X, y, "Ihr Schornsteinfeger kommt …", 18, { b: true });
     y += g(9); F.t(X, y, j.hello, z); y += g(6.8);
     var biz = words(d.business, true); if (biz.length) biz[biz.length - 1].t += ",";
-    y = flow(F, words("als Schornsteinfegergeselle im Auftrag von").concat(biz, words("Schornsteinfegermeister, möchte ich Sie darüber informieren, dass bei Ihnen die nächste"), onWorks(d), words("ansteht.")), X, y, W, z, ld) + g(1.2);
+    y = flow(F, words("als Schornsteinfegergeselle im Auftrag von").concat(biz, words("Schornsteinfegermeister, möchte ich Sie darüber informieren, dass " + (j.own ? (d.multi ? "in Ihren Häusern (siehe Terminadressen)" : "in Ihrem Haus (siehe Terminadresse)") : "bei Ihnen") + " die nächste"), onWorks(d), words("ansteht.")), X, y, W, z, ld) + g(1.2);
     F.t(X, y, "Hiermit schlage ich Ihnen folgenden Termin vor:", z);
     var top = y + g(4.5), xR = X + 103; F.r(X, top, W, 7, { f: DARK }); F.t(X + 5, top + 4.9, "Ihr Terminvorschlag", 10.5, { b: true, c: "#ffffff" });
     y = top + 7 + g(5.5); F.t(X + 5, y, "Datum", 8, { c: MUTE }); F.t(xR, y, "Uhrzeit", 8, { c: MUTE });
@@ -302,6 +303,7 @@
     y += g(4); F.l(X + 5, y, X + W - 5, y, "#d5d9dd", 0.2);
     y += g(5); F.t(X + 5, y, d.multi ? "Terminadressen" : "Terminadresse", 8, { c: MUTE });
     [d.customer].concat(d.addrLines).filter(Boolean).forEach(function (l) { wrap(l, 11 * k, true, W - 10).forEach(function (t) { y += g(5.1); F.t(X + 5, y, t, 11 * k, { b: true }); }); });
+    if (j.bewohner) { y += g(4.8); F.t(X + 5, y, "Bewohner: " + j.bewohner, 9.5 * k, { fit: W - 10 }); }
     if (d.notes) { y = flow(F, [{ t: "Hinweis:", b: true }].concat(words(d.notes)), X + 5, y + g(6), W - 10, 9.5 * k, 4.5 * k) - 4.5 * k; }
     y += g(4.5); F.r(X, top, W, y - top, { s: DARK, lw: 0.35 });
     var box = function (title, text, f, c, str) {
@@ -313,7 +315,7 @@
     if (d.hint) box("Hinweis zur Feststoffmessung:", d.hint, PALE, GOLD);
     if (d.payText) box("Bezahlung vor Ort:", d.payText, "#edf6ee", "#3d8b4f");
     y += g(8.5);
-    wrap("Sollten Sie an diesem Termin verhindert sein, rufen Sie mich bitte an – wir vereinbaren gerne einen alternativen Termin. Sie erreichen mich unter:", z, false, W).forEach(function (l, i) { if (i) y += ld; F.t(X, y, l, z); });
+    wrap(j.own ? "Bitte sorgen Sie dafür, dass wir an diesem Termin ins Haus kommen, und sagen Sie auch den Bewohnern Bescheid. Passt der Termin nicht, rufen Sie mich bitte an. Sie erreichen mich unter:" : "Sollten Sie an diesem Termin verhindert sein, rufen Sie mich bitte an – wir vereinbaren gerne einen alternativen Termin. Sie erreichen mich unter:", z, false, W).forEach(function (l, i) { if (i) y += ld; F.t(X, y, l, z); });
     y += g(4); F.r(X, y, W, 11, { f: PALE, s: GOLD, lw: 0.3 }); F.t(X + 5, y + 7, "Telefon", 9, { c: MUTE }); F.t(X + W / 2, y + 7.6, d.phone, 16, { b: true, al: "c", fit: 100 });
     y += 11 + g(11); F.t(X, y, "Mit freundlichen Grüßen", z); F.t(X, y + g(13), d.employee, z, { b: true });
     var end = y + g(13) + 2;
@@ -366,7 +368,7 @@
   var css = document.createElement("style");
   css.textContent = ".pk-prev{background:#e9ecef;border-radius:14px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.pk-prev figure{margin:0;flex:1 1 250px;max-width:400px}.pk-prev.brief figure{max-width:300px}" +
     ".pk-prev svg{display:block;width:100%;height:auto;background:#fff;box-shadow:0 4px 14px rgba(20,24,28,.18)}.pk-prev figcaption{font-size:.76rem;font-weight:700;color:#5f6870;margin:0 0 5px}" +
-    ".pk-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.pk-seg button{border:1.5px solid #d5dadf;background:#fff;border-radius:12px;padding:10px 12px;text-align:left;font:inherit;color:inherit;cursor:pointer}.pk-seg button.on{border-color:#c79a42;background:#fbf5e7;box-shadow:inset 0 0 0 1px #c79a42}.pk-seg b{display:block;font-size:.95rem}.pk-seg span{display:block;font-size:.78rem;line-height:1.35;color:#5f6870}" +
+    ".pk-fix{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pk-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}.pk-seg button{border:1.5px solid #d5dadf;background:#fff;border-radius:12px;padding:10px 12px;text-align:left;font:inherit;color:inherit;cursor:pointer}.pk-seg button.on{border-color:#c79a42;background:#fbf5e7;box-shadow:inset 0 0 0 1px #c79a42}.pk-seg b{display:block;font-size:.95rem}.pk-seg span{display:block;font-size:.78rem;line-height:1.35;color:#5f6870}" +
     ".pk-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:9px 0 0;font-weight:700;font-size:.88rem}.pk-nav button{min-width:44px}" +
     ".pk-opt{margin:12px 0 0;display:grid;gap:10px}.pk-note{margin:10px 0 0;padding:10px 13px;border-radius:12px;background:#fff3dc;color:#7a4600;font-size:.86rem;line-height:1.45;font-weight:600}.pk-note b{display:block}.pk-help{margin:10px 0 0;font-size:.84rem;line-height:1.5;color:#5f6870}";
   document.head.appendChild(css);
@@ -382,8 +384,8 @@
     good.forEach(function (j, i) { j.nr = good.length > 1 ? i + 1 + "/" + good.length : ""; });
     var html = '<div class="ex-head"><strong>' + N[2] + " " + (good.length === 1 ? N[0] : good.length + " " + N[1]) + ' drucken</strong><button type="button" class="btn btn-light" data-x="close">Schließen</button></div>';
     if (good.length && art === "karte") html += '<div class="pk-seg" role="group" aria-label="Postkarte"><button type="button" data-x="zwei"><b>Zweiseitig</b><span>Termin vorne, Anschrift hinten</span></button><button type="button" data-x="eins"><b>Einseitig</b><span>Termin und Anschrift auf einer Seite</span></button></div>';
-    if (good.length) html += '<div class="pk-prev ' + art + '"></div>' + (good.length > 1 ? '<div class="pk-nav"><button type="button" class="btn btn-light" data-x="prev" aria-label="Vorherige">‹</button><span></span><button type="button" class="btn btn-light" data-x="next" aria-label="Nächste">›</button></div>' : "");
-    if (bad.length) html += '<div class="pk-note"><b>Anschrift unvollständig: ' + names(bad) + "</b>Straße, PLZ und Ort in der Kundenverwaltung ergänzen. " + (bad.length === 1 ? "Der Termin bleibt" : "Die Termine bleiben") + " so lange im Druckpool.</div>";
+    if (good.length) html += '<div class="pk-prev ' + art + '"></div>' + (good.length > 1 ? '<div class="pk-nav"><button type="button" class="btn btn-light" data-x="prev" aria-label="Vorherige">‹</button><span></span><button type="button" class="btn btn-light" data-x="next" aria-label="Nächste">›</button></div>' : "") + (opt.edit ? '<div class="pk-nav"><button type="button" class="btn btn-light" data-x="edit">✏️ Empfänger ändern</button></div>' : "");
+    if (bad.length) html += '<div class="pk-note"><b>Anschrift unvollständig: ' + names(bad) + "</b>Straße, PLZ und Ort ergänzen. " + (bad.length === 1 ? "Der Termin bleibt" : "Die Termine bleiben") + " so lange im Druckpool." + (opt.edit ? '<span class="pk-fix">' + bad.map(function (j, i) { return j.kid && i < 6 ? '<button type="button" class="btn btn-light" data-x="fix" data-i="' + i + '">✏️ ' + E(j.name || "Kunde") + "</button>" : ""; }).join("") + "</span>" : "") + "</div>";
     if (soon.length) html += '<div class="pk-note"><b>Termin schon bald: ' + soon.slice(0, 5).map(function (j) { return E(j.name || "ohne Namen") + " (" + dayText(j.d.iso) + ")"; }).join(", ") + (soon.length > 5 ? " …" : "") + "</b>Die Post braucht oft bis zu drei Werktage. Vielleicht besser einwerfen oder anrufen.</div>";
     if (art === "karte" && good.some(function (j) { return j.d.last; })) html += '<div class="pk-note"><b>3. und letzte Anmeldung: ' + names(good.filter(function (j) { return j.d.last; })) + "</b>Besser als Brief schicken, denn eine Postkarte kann jeder lesen.</div>";
     if (priv.length) html += '<div class="pk-note"><b>Steht nicht auf der Karte: ' + names(priv) + "</b>Hinweise für den Kunden und Beträge lässt die App weg, weil eine Postkarte jeder lesen kann. Sollen sie mit, nimm den Brief.</div>";
@@ -402,7 +404,8 @@
         q("#pkWenden").hidden = o.seiten === "eins";
         ["zwei", "eins"].forEach(function (v) { var b = q('[data-x="' + v + '"]'), on = (v === "eins") === (o.seiten === "eins"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
       }
-      if (q(".pk-nav")) { q(".pk-nav span").textContent = at + 1 + " von " + good.length; }
+      if (q('[data-x="edit"]')) q('[data-x="edit"]').hidden = !j.kid;
+      if (q(".pk-nav span")) { q(".pk-nav span").textContent = at + 1 + " von " + good.length; }
       q(".pk-help").innerHTML = art === "brief"
         ? "Zweimal falten, oberes Drittel nach außen: Die Anschrift sitzt dann im Fenster eines Umschlags <strong>DIN lang mit Fenster</strong>. Beim Drucken <strong>100 %</strong> (Tatsächliche Größe) wählen."
         : "Die Post verlangt für Postkarten festes Papier ab <strong>150 g/m²</strong>. Beim Drucken <strong>100 %</strong> (Tatsächliche Größe)" + (o.seiten === "auto" ? " und <strong>beidseitig, über die lange Kante</strong> wählen." : " wählen.") + (o.seiten === "hand" ? " Erst die Textseiten drucken, den Stapel wenden, dann die Adressseiten." + (good.length > 1 ? " Die kleine Nummer muss auf beiden Seiten gleich sein." : "") + " Am besten vorher mit normalem Papier probieren." : "");
@@ -421,6 +424,7 @@
       if (x === "close") { bg.remove(); return; }
       if (x === "prev" || x === "next") { at = (at + (x === "next" ? 1 : good.length - 1)) % good.length; paint(); return; }
       if (x === "zwei" || x === "eins") { choose(x === "eins"); return; }
+      if (x === "edit" || x === "fix") { var je = x === "edit" ? good[at] : bad[+b.getAttribute("data-i")]; bg.remove(); opt.edit(je); return; }
       if (x === "other") { bg.remove(); opt.other(art === "karte" ? "brief" : "karte"); return; }
       if (x !== "go") return;
       var name = (good.length === 1 ? N[0] : N[1]) + "_" + good[0].d.iso;
