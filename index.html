@@ -1447,6 +1447,14 @@
       transform: translateY(0);
     }
 
+    .footer-app { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .footer-app button {
+      border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: rgba(255,255,255,.07);
+      color: #e7eaed; padding: 10px 14px; min-height: 42px; font: inherit; font-size: .86rem; font-weight: 700; cursor: pointer;
+    }
+    .footer-app button:hover { background: rgba(255,255,255,.14); color: #fff; }
+    .footer-app button[hidden] { display: none; }
+
     /* =====================================================
        TABLET
     ===================================================== */
@@ -5182,6 +5190,13 @@
       >
         ☕ Schornstein Planer unterstützen
       </a>
+
+      <!-- WEITEREMPFEHLEN / BEWERTEN -->
+
+      <div class="footer-app">
+        <button type="button" id="spShareApp">📣 App weiterempfehlen</button>
+        <button type="button" id="spRateApp" hidden>⭐ App bewerten</button>
+      </div>
 
     </div>
 

@@ -507,17 +507,32 @@ function init(C) {
   document.addEventListener("touchcancel", function () { sw = null; }, { passive: true });
 
   /* ---------- 6b) Android: Zurück-Taste / Zurück-Geste ---------- */
-  // Kein Seiten-Zurück: erst ein offenes Fenster schließen, sonst die App in den Hintergrund legen.
+  // Erst ein offenes Fenster schließen, dann zur Startseite, dort nach zweimal Drücken in den Hintergrund.
+  var lastBack = 0;
+  function backHint() {
+    var old = document.getElementById("spBackHint"); if (old) old.remove();
+    var t = document.createElement("div");
+    t.id = "spBackHint"; t.className = "sp-toast"; t.setAttribute("role", "status");
+    t.textContent = "Zum Verlassen noch einmal drücken";
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 2500);
+  }
   if (platform === "android") {
     try {
       var app = plugin("App");
       if (app && typeof app.addListener === "function") {
         app.addListener("backButton", function () {
+          if (document.documentElement.classList.contains("sp-locked")) { call("App", "minimizeApp").catch(function () {}); return; }
           if (openModal) { openModal(); return; }
           if (anyDialogOpen()) {
             document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
             return;
           }
+          var M = window.SPMenu;
+          if (M && M.current && M.current() !== "home") { M.go("home"); return; }
+          if (Date.now() - lastBack > 2500) { lastBack = Date.now(); backHint(); return; }
+          lastBack = 0;
+          var h = document.getElementById("spBackHint"); if (h) h.remove();
           call("App", "minimizeApp").catch(function () {});
         });
       }
