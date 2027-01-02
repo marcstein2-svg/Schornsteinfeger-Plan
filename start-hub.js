@@ -882,6 +882,37 @@
   showView(lastView());
   fromHash();
 
+  /* ============================================================
+     APP WEITEREMPFEHLEN UND BEWERTEN (Fußbereich)
+     ============================================================ */
+  (function () {
+    var share = document.getElementById("spShareApp"), rate = document.getElementById("spRateApp");
+    var URL_APP = "https://schornstein-planer.de";
+    var TEXT = "Ich plane meine Arbeit im Kehrbezirk mit dem Schornstein Planer: Termine, Anmeldungen, Restelisten und Arbeitszeit in einer App. Schau sie dir hier an: " + URL_APP;
+    var C = window.Capacitor, native = !!(C && C.isNativePlatform && C.isNativePlatform());
+    var store = native ? { ios: "https://apps.apple.com/de/app/id6848236635?action=write-review", android: "https://play.google.com/store/apps/details?id=de.schornsteinfeger.planer" }[C.getPlatform()] : "";
+
+    function copy() {
+      var ok = function () { toast("Text mit Link kopiert. Jetzt in eine Nachricht einfügen."); };
+      var old = function () {
+        var t = document.createElement("textarea"); t.value = TEXT; t.style.cssText = "position:fixed;opacity:0";
+        document.body.appendChild(t); t.select();
+        var done = false; try { done = document.execCommand("copy"); } catch (e) {}
+        t.remove();
+        if (done) ok(); else toast("Link zum Weitergeben: schornstein-planer.de");
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(TEXT).then(ok, old); else old();
+    }
+    if (share) share.addEventListener("click", function () {
+      if (!navigator.share) { copy(); return; }
+      navigator.share({ title: "Schornstein Planer", text: TEXT }).catch(function (e) { if (!e || e.name !== "AbortError") copy(); });
+    });
+    if (rate && store) {
+      rate.hidden = false;
+      rate.addEventListener("click", function () { window.open(store, "_blank"); });
+    }
+  })();
+
   window.SPMenu = {
     open: function () { setMenu(true); },
     close: function () { setMenu(false); },
